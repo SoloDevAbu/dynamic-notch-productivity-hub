@@ -1,0 +1,41 @@
+{
+  "name": "dynamic-notch",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:rust": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
+    "test:e2e": "playwright test",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "react": "^19",
+    "react-dom": "^19",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2",
+    "tailwind-merge": "^3",
+    "lucide-react": "^0.545.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@playwright/test": "^1.56",
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "vite": "^7",
+    "typescript": "^5.9",
+    "vitest": "^4",
+    "jsdom": "^27",
+    "@testing-library/react": "^16",
+    "@testing-library/dom": "^10"
+  }
+}
