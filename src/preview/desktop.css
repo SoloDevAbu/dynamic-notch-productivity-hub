@@ -93,6 +93,11 @@
   padding: 0 9px;
   gap: 2px;
 }
+.controls > button {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
 .controls button:hover,
 .platform:hover {
   background: #ffffff14;
@@ -100,11 +105,6 @@
 .controls button[aria-pressed="true"] {
   background: #f8f8fa;
   color: #191821;
-}
-.controls > button {
-  display: grid;
-  place-items: center;
-  padding: 0 10px;
 }
 @media (max-width: 850px) {
   .menubar {

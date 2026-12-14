@@ -13,7 +13,7 @@
     "test:e2e": "playwright test",
     "tauri": "tauri",
     "build:desktop": "tsc --noEmit && vite build --mode desktop",
-    "lint": "biome lint src tests *.config.ts"
+    "lint": "biome lint src tests vite.config.ts playwright.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.4.4",

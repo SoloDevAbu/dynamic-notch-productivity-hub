@@ -22,6 +22,9 @@ input[type="range"],
 input[type="color"] {
   cursor: pointer;
 }
+button {
+  font: inherit;
+}
 button:disabled {
   cursor: default;
   opacity: 0.4;
@@ -31,9 +34,6 @@ select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-button {
-  font: inherit;
 }
 .notch {
   position: absolute;
@@ -159,10 +159,24 @@ button {
     background 0.14s,
     color 0.14s;
 }
+.paper svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 9px;
+}
+.drop svg,
+.placeholder svg {
+  margin-bottom: 7px;
+}
 .panel button svg {
   width: 17px;
   height: 17px;
   stroke-width: 1.8;
+}
+.panel nav button {
+  height: 34px;
+  min-width: 35px;
+  flex-shrink: 0;
 }
 .panel button:hover {
   color: white;
@@ -179,11 +193,6 @@ button {
   justify-content: space-between;
   overflow-x: auto;
   scrollbar-width: none;
-}
-.panel nav button {
-  height: 34px;
-  min-width: 35px;
-  flex-shrink: 0;
 }
 .panel nav button svg {
   width: 19px;
@@ -266,11 +275,6 @@ button {
   height: 13px;
   border-radius: 0 0 0 5px;
 }
-.paper svg {
-  width: 16px;
-  height: 16px;
-  margin-top: 9px;
-}
 .paper b {
   font-size: 10px;
   letter-spacing: 0.7px;
@@ -299,10 +303,6 @@ button {
   border: 1.5px dashed var(--accent);
   border-radius: 18px;
   pointer-events: none;
-}
-.drop svg,
-.placeholder svg {
-  margin-bottom: 7px;
 }
 .drop strong,
 .placeholder strong {
@@ -343,7 +343,7 @@ button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  .panel button {
+    transition: none;
   }
 }
