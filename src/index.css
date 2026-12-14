@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
+
+:root {
+  --primary: #b6fa68;
+  --primary-foreground: #161911;
+  color-scheme: dark;
+}

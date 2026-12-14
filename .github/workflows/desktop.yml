@@ -1,0 +1,67 @@
+name: Desktop checks
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            extension: exe
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            bundle: dmg
+            extension: dmg
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: rustup default stable
+      - name: Verify native architecture
+        run: |
+          rustc -vV | grep -Fx "host: ${{ matrix.target }}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install chromium
+      - run: pnpm build
+      - name: React tests
+        run: pnpm test --reporter=default --reporter=junit --outputFile.junit=reports/frontend.xml
+      - name: Browser interaction and screenshots
+        run: pnpm test:e2e
+      - name: Rust tests
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          pnpm test:rust 2>&1 | tee reports/rust.log
+      - name: Exercise native WebView and IPC
+        run: |
+          pnpm tauri build --debug --no-bundle --features smoke -- --locked
+          node scripts/native-smoke.mjs
+      - name: Build release installer
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-${{ matrix.target }}
+          path: |
+            reports/
+            test-results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
+          if-no-files-found: error
