@@ -1,0 +1,59 @@
+import defaults from "./defaults.json";
+import ranges from "./ranges.json";
+
+export type Settings = Omit<typeof defaults, "disabled" | "hidden" | "widgetSettings"> & {
+  disabled: string[];
+  hidden: string[];
+  widgetSettings: Record<string, { showDescription: boolean }>;
+};
+export const initial: Settings = defaults;
+export const choices = {
+  initial: ["idle", "compact", "expanded"],
+  theme: ["system", "dark", "light"],
+  fullscreen: ["hide", "show"],
+  shortcut: [
+    "CommandOrControl+Shift+Space",
+    "Alt+Shift+N",
+    "CommandOrControl+Shift+J",
+    "Alt+Shift+D",
+  ],
+};
+export const visible = (s: Settings) =>
+  s.order.filter((id) => !s.disabled.includes(id) && !s.hidden.includes(id));
+export function validate(input: unknown): Settings {
+  if (!input || typeof input !== "object") return initial;
+  const raw = input as Record<string, unknown>;
+  if (raw.version !== 1 && raw.version !== undefined && raw.version !== 0) return initial;
+  const s = structuredClone(initial);
+  for (const [k, v] of Object.entries(raw)) {
+    if (!Object.hasOwn(s, k)) continue;
+    if (typeof s[k as keyof Settings] === "boolean" && typeof v === "boolean")
+      Object.assign(s, { [k]: v });
+    if (Object.hasOwn(ranges, k) && typeof v === "number" && Number.isFinite(v)) {
+      const [min, max] = ranges[k as keyof typeof ranges];
+      Object.assign(s, { [k]: Math.max(min, Math.min(max, Math.round(v))) });
+    }
+    if (
+      Object.hasOwn(choices, k) &&
+      typeof v === "string" &&
+      choices[k as keyof typeof choices].includes(v)
+    )
+      Object.assign(s, { [k]: v });
+  }
+  if (typeof raw.accent === "string" && /^#[\da-f]{6}$/i.test(raw.accent)) s.accent = raw.accent;
+  if (typeof raw.display === "string" && raw.display.length <= 120) s.display = raw.display;
+  for (const key of ["order", "hidden", "disabled"] as const) {
+    const list = raw[key];
+    if (Array.isArray(list)) s[key] = [...new Set(list.filter((id) => initial.order.includes(id)))];
+  }
+  s.order = [...new Set([...s.order, ...initial.order])];
+  const options = raw.widgetSettings;
+  for (const id of s.order) {
+    const pref = options && typeof options === "object" ? Reflect.get(options, id) : undefined;
+    if (typeof pref?.showDescription === "boolean")
+      s.widgetSettings[id] = { showDescription: pref.showDescription };
+  }
+  if (typeof raw.defaultWidget === "string") s.defaultWidget = raw.defaultWidget;
+  if (!visible(s).includes(s.defaultWidget)) s.defaultWidget = visible(s)[0] ?? "";
+  return s;
+}

@@ -1,12 +1,349 @@
 @import "tailwindcss";
-
 @theme inline {
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: #161621;
 }
-
 :root {
-  --primary: #b6fa68;
-  --primary-foreground: #161911;
-  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  color: #f6f6f8;
+  user-select: none;
+  line-height: 1.35;
+}
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+button,
+select,
+input[type="range"],
+input[type="color"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button {
+  font: inherit;
+}
+.notch {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  background: #000;
+  color: white;
+  isolation: isolate;
+  container-type: inline-size;
+  box-shadow: 0 10px 30px #08052017;
+}
+.notch:not([data-mode="expanded"]) {
+  cursor: pointer;
+}
+.face,
+.hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hit {
+  z-index: 2;
+}
+.face:has(.idle, .compact, .drop) {
+  pointer-events: none;
+}
+.idle {
+  display: grid;
+  place-items: end center;
+  height: 100%;
+  padding-bottom: 7px;
+}
+.idle span {
+  width: 31px;
+  height: 3px;
+  background: #29292b;
+  border-radius: 4px;
+}
+[data-mode="hovered"] .idle span {
+  background: var(--accent);
+}
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 19px;
+  height: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.compact strong {
+  font-weight: 550;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact small {
+  color: #c3c2cd;
+  font-size: 12px;
+  max-width: 38%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact i {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.compact progress {
+  width: 54px;
+  accent-color: var(--accent);
+  height: 6px;
+}
+.accent,
+.compact svg,
+.placeholder svg,
+.drop svg {
+  color: var(--accent);
+}
+.panel {
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr) 48px;
+  height: 100%;
+  padding: 14px 22px 11px;
+  gap: 10px;
+  min-width: 280px;
+}
+.panel header,
+.panel button,
+.panel nav {
+  display: flex;
+  align-items: center;
+}
+.panel header {
+  gap: 6px;
+  padding-left: 4px;
+}
+.panel h1 {
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+  margin: 0 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.sample {
+  font-size: 11px;
+  color: #aaaab2;
+  background: #1c1c1f;
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.panel button {
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  color: #aaaab3;
+  border-radius: 10px;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.panel button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+.panel button:hover {
+  color: white;
+  background: #202023;
+}
+.panel button[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 17%, black);
+}
+.panel nav {
+  border-top: 1px solid #232325;
+  padding: 11px 0 0;
+  gap: 4px;
+  justify-content: space-between;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.panel nav button {
+  height: 34px;
+  min-width: 35px;
+  flex-shrink: 0;
+}
+.panel nav button svg {
+  width: 19px;
+  height: 19px;
+}
+.content,
+.widget {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.widget {
+  display: grid;
+  place-items: center;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  max-height: 200px;
+}
+.shelf > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #151516;
+  padding: 7px;
+  min-width: 0;
+}
+.shelf strong {
+  font-size: 13px;
+  letter-spacing: -0.14px;
+  font-weight: 500;
+  margin-top: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shelf small,
+.placeholder small,
+.drop small {
+  color: #93939c;
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.paper,
+.photo {
+  height: 54px;
+  flex-shrink: 0;
+  box-shadow: 0 5px 12px #0005;
+}
+.photo {
+  width: 72px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 2px solid #efeff3;
+  transform: rotate(5deg);
+}
+.paper {
+  width: 43px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%);
+}
+.paper:before {
+  content: "";
+  background: #ffffff88;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 0 0 0 5px;
+}
+.paper svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 9px;
+}
+.paper b {
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  margin-bottom: 4px;
+}
+.pdf {
+  background: linear-gradient(#ff8a7f, #e74743);
+  transform: rotate(-6deg);
+}
+.zip {
+  background: linear-gradient(#b49bff, #7451dc);
+  transform: rotate(-4deg);
+}
+.drop,
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+}
+.drop {
+  margin: 18px;
+  height: calc(100% - 36px);
+  background: color-mix(in srgb, var(--accent) 9%, black);
+  border: 1.5px dashed var(--accent);
+  border-radius: 18px;
+  pointer-events: none;
+}
+.drop svg,
+.placeholder svg {
+  margin-bottom: 7px;
+}
+.drop strong,
+.placeholder strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 550;
+}
+.error {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px;
+  border-radius: 12px;
+  background: #7c2238;
+  color: white;
+  font-size: 13px;
+  z-index: 5;
+}
+@container (max-width: 475px) {
+  .panel {
+    padding-inline: 12px;
+  }
+  .panel nav button {
+    min-width: 30px;
+  }
+  .shelf strong {
+    font-size: 11px;
+  }
+  .shelf {
+    gap: 6px;
+  }
+  .sample {
+    display: none;
+  }
+  .panel header {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

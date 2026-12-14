@@ -37,6 +37,9 @@ jobs:
           rustc -vV | grep -Fx "host: ${{ matrix.target }}"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
+      - run: pnpm lint
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: pnpm build
       - name: React tests
         run: pnpm test --reporter=default --reporter=junit --outputFile.junit=reports/frontend.xml
@@ -47,12 +50,17 @@ jobs:
           set -o pipefail
           mkdir -p reports
           pnpm test:rust 2>&1 | tee reports/rust.log
+      - name: Rust lint
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --all-features -- -D warnings
       - name: Exercise native WebView and IPC
         run: |
-          pnpm tauri build --debug --no-bundle --features smoke -- --locked
+          set -o pipefail
+          pnpm tauri build --debug --no-bundle --features smoke -- --locked 2>&1 | tee reports/smoke-build.log
           node scripts/native-smoke.mjs
       - name: Build release installer
-        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+        run: |
+          set -o pipefail
+          pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked 2>&1 | tee reports/release.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

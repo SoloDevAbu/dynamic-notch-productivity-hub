@@ -1,0 +1,242 @@
+dialog {
+  margin: auto;
+  width: min(820px, 96vw);
+  height: min(600px, 94vh);
+  background: none;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  color: inherit;
+  box-shadow: 0 25px 100px #0c07155c;
+}
+dialog::backdrop {
+  background: #0d0b1633;
+  backdrop-filter: blur(8px);
+}
+.prefs {
+  --bg: #fbfbfc;
+  --side: #efeff2;
+  --ink: #19191f;
+  --dim: #676770;
+  --line: #e3e3e8;
+  color-scheme: light;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  accent-color: var(--accent);
+}
+dialog .prefs {
+  height: 100%;
+}
+.prefs[data-theme="dark"] {
+  --bg: #18181b;
+  --side: #202024;
+  --ink: #f2f2f4;
+  --dim: #aeacb8;
+  --line: #323237;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .prefs[data-theme="system"] {
+    --bg: #18181b;
+    --side: #202024;
+    --ink: #f2f2f4;
+    --dim: #aeacb8;
+    --line: #323237;
+    color-scheme: dark;
+  }
+}
+.prefs aside {
+  padding: 24px 13px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+.prefs aside strong {
+  display: block;
+  margin: 4px 12px 26px;
+  font-size: 16px;
+  letter-spacing: -0.5px;
+}
+.prefs aside button,
+.widget-row > div,
+.prefs header,
+.row,
+.slider,
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prefs aside button {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 9px;
+  font-weight: 500;
+  margin-bottom: 3px;
+  text-align: left;
+}
+.prefs aside button span,
+.widget-row strong {
+  flex: 1;
+}
+.prefs button:not(.switch, .reset):hover {
+  background: var(--line);
+}
+.prefs aside button[aria-current] {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.prefs svg {
+  width: 17px;
+  height: 17px;
+}
+.prefs main {
+  overflow: auto;
+  padding: 0 30px 24px;
+}
+.prefs header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  justify-content: space-between;
+  padding: 23px 0 16px;
+}
+.prefs h2 {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  font-weight: 620;
+}
+.prefs header button,
+.widget-row button:not(.switch) {
+  padding: 6px;
+  border-radius: 7px;
+}
+.row,
+.widget-row,
+.prefs details {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+  min-height: 56px;
+  justify-content: space-between;
+  font-weight: 500;
+}
+.row small,
+.prefs p,
+.widget-row label {
+  display: block;
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.row > span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.prefs p {
+  margin-block: 15px;
+}
+.prefs select,
+.prefs .reset {
+  background: var(--side);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  height: 32px;
+  max-width: 55%;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.switch {
+  border-radius: 20px;
+  background: #8e8e9670;
+  padding: 3px;
+  width: 36px;
+  height: 21px;
+  flex: none;
+}
+.switch[data-state="checked"] {
+  background: var(--accent);
+}
+.switch span {
+  display: block;
+  width: 15px;
+  height: 15px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0002;
+}
+.switch span[data-state="checked"] {
+  transform: translateX(15px);
+}
+.slider {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+.slider input {
+  width: clamp(70px, 16vw, 155px);
+}
+.slider output {
+  text-align: right;
+  width: 57px;
+}
+.swatches button,
+.swatches input {
+  width: 21px;
+  height: 21px;
+  border-radius: 100%;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+.widget-row label {
+  margin-left: 27px;
+}
+.widget-row input {
+  vertical-align: middle;
+}
+.prefs summary {
+  cursor: pointer;
+}
+.prefs pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  margin-top: 12px;
+  user-select: text;
+}
+@media (max-width: 680px) {
+  .prefs {
+    grid-template-columns: 55px 1fr;
+    font-size: 13px;
+  }
+  .prefs aside button span,
+  .prefs aside strong,
+  .prefs aside svg + span + svg {
+    display: none;
+  }
+  .prefs aside {
+    padding: 18px 6px;
+  }
+  .prefs main {
+    padding: 0 13px 16px;
+  }
+  .widget-row > div {
+    gap: 2px;
+  }
+  .swatches {
+    gap: 4px;
+  }
+  .slider {
+    gap: 3px;
+  }
+}

@@ -1,0 +1,94 @@
+import { Suspense, useEffect, useRef } from "react";
+import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { registry } from "./registry";
+import { change, openSettings } from "../engine/bridge";
+import { engine, useHub } from "../engine/state";
+import { visible } from "../settings/model";
+
+export function Panel({ reduced }: { reduced: boolean }) {
+  const { settings: s, widget: id } = useHub();
+  const w = registry.get(id);
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    strip.current
+      ?.querySelector("[aria-pressed=true]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    return w?.activate?.(engine.present);
+  }, [w]);
+  const Icon = w?.icon ?? Boxes;
+  return (
+    <section className="panel" aria-label="Widgets">
+      <header>
+        <Icon className="accent" size={20} />
+        <h1>{w?.name ?? "Widgets"}</h1>
+        <span className="sample">Preview</span>
+        <div className="flex-1" />
+        <button
+          type="button"
+          aria-label="Pin expanded"
+          aria-pressed={s.pinned}
+          onClick={() => change({ pinned: !s.pinned })}
+        >
+          <Pin />
+        </button>
+        <button type="button" aria-label="Open settings" onClick={openSettings}>
+          <Settings2 />
+        </button>
+        <button type="button" aria-label="Collapse" onClick={() => engine.send("escape")}>
+          <ChevronUp />
+        </button>
+      </header>
+      <div className="content">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.div
+            key={id}
+            className="widget"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.14 }}
+          >
+            {w ? (
+              <Suspense fallback={null}>
+                <w.Expanded
+                  widget={w}
+                  showDescription={s.widgetSettings[id]?.showDescription ?? true}
+                />
+              </Suspense>
+            ) : (
+              <button type="button" onClick={openSettings}>
+                Choose widgets in settings
+              </button>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <nav
+        aria-label="Widget navigation"
+        ref={strip}
+        onWheel={(e) => {
+          if (e.deltaY) e.currentTarget.scrollLeft += e.deltaY;
+        }}
+      >
+        {visible(s).map((key) => {
+          const item = registry.get(key);
+          return (
+            item && (
+              <button
+                type="button"
+                key={key}
+                title={item.name}
+                aria-label={item.name}
+                aria-pressed={key === id}
+                onClick={() => engine.select(key)}
+              >
+                <item.icon />
+              </button>
+            )
+          );
+        })}
+      </nav>
+    </section>
+  );
+}

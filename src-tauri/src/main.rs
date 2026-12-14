@@ -2,79 +2,225 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
+mod activity;
+mod config;
+mod geometry;
+mod platform;
+mod shell;
+
+use config::Settings;
+use geometry::Environment;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+#[derive(Clone, serde::Serialize)]
+struct Snapshot {
+    settings: Settings,
+    environment: Environment,
+}
+type State = Mutex<Snapshot>;
+
+fn snapshot(app: &AppHandle) -> Snapshot {
+    app.state::<State>().lock().unwrap().clone()
+}
+#[tauri::command]
+fn bootstrap(app: AppHandle) -> Snapshot {
+    snapshot(&app)
+}
+
+fn publish(app: &AppHandle, next: Snapshot) {
+    *app.state::<State>().lock().unwrap() = next.clone();
+    let _ = app.emit("preferences", next);
+}
 
 #[tauri::command]
-fn check_setup() -> &'static str {
-    "Local check passed"
+fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String> {
+    let old = snapshot(&app);
+    let mut json = serde_json::to_value(&old.settings).map_err(|e| e.to_string())?;
+    let fields = changes.as_object().ok_or("Expected preference changes")?;
+    json.as_object_mut().unwrap().extend(fields.clone());
+    let next: Settings = serde_json::from_value(json).map_err(|e| e.to_string())?;
+    next.validate()?;
+    let environment = geometry::inspect(&app, &next, String::new())?;
+    if let Err(error) =
+        shell::apply(&app, &old.settings, &next).and_then(|()| config::save(&app, &next))
+    {
+        let _ = shell::apply(&app, &next, &old.settings);
+        return Err(error);
+    }
+    publish(
+        &app,
+        Snapshot {
+            settings: next.clone(),
+            environment,
+        },
+    );
+    Ok(next)
+}
+
+#[tauri::command]
+fn resize(
+    window: WebviewWindow,
+    width: f64,
+    height: f64,
+    radius: f64,
+    visible: bool,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Overlay only".into());
+    }
+    let app = window.app_handle();
+    let state = app.state::<State>();
+    let s = state.lock().unwrap();
+    if !visible
+        || !s.settings.enabled
+        || (s.settings.fullscreen == "hide" && s.environment.fullscreen)
+    {
+        drop(s);
+        return window.hide().map_err(|e| e.to_string());
+    }
+    let d = s.environment.selected.clone();
+    let frame = d.frame(&s.settings, width, height, radius)?;
+    drop(s);
+    platform::place(&window, frame, &d)?;
+    if !window.is_visible().unwrap_or(false) {
+        window.show().map_err(|e| e.to_string())?
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn open_settings(app: AppHandle) {
+    shell::settings(&app)
+}
+#[tauri::command]
+fn interactive(window: WebviewWindow, active: bool) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Overlay only".into());
+    }
+    window.set_focusable(active).map_err(|e| e.to_string())?;
+    if active {
+        window.set_focus().map_err(|e| e.to_string())?
+    }
+    Ok(())
 }
 
 #[cfg(feature = "smoke")]
 #[tauri::command]
-fn smoke_passed(app: tauri::AppHandle) {
-    println!("Native check passed");
-    app.exit(0);
-}
-
-#[cfg(any(test, not(feature = "smoke")))]
-fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
-    builder.invoke_handler(tauri::generate_handler![check_setup])
+fn smoke_passed(window: WebviewWindow) {
+    println!(
+        "Overlay {:?}, top={}, visible={:?}, decorated={:?}, position={:?}, scale={:?}",
+        window.inner_size(),
+        platform::on_top(&window),
+        window.is_visible(),
+        window.is_decorated(),
+        window.outer_position(),
+        window.scale_factor()
+    );
+    let ok = window.label() == "main"
+        && window.is_visible().unwrap_or(false)
+        && platform::on_top(&window)
+        && !window.is_decorated().unwrap_or(true)
+        && window
+            .inner_size()
+            .is_ok_and(|s| s.width >= 370 && s.height >= 240)
+        && window.app_handle().tray_by_id("hub").is_some();
+    if ok {
+        shell::settings(window.app_handle());
+        {
+            let settings = window
+                .app_handle()
+                .get_webview_window("settings")
+                .expect("settings window");
+            if settings.is_visible().unwrap_or(false) {
+                println!("Native check passed");
+            } else {
+                eprintln!("Settings did not open");
+                window.app_handle().exit(1);
+                return;
+            }
+        }
+    } else {
+        eprintln!("Overlay validation failed")
+    }
+    window.app_handle().exit(if ok { 0 } else { 1 });
 }
 
 fn main() {
-    let builder = tauri::Builder::default();
-    #[cfg(not(feature = "smoke"))]
-    let builder = register(builder);
-
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            shell::settings(app)
+        }))
+        .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, event| {
+                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        shell::action(app, "toggle");
+                    }
+                })
+                .build(),
+        )
+        .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            shell::setup(app.handle())?;
+            #[cfg(feature = "smoke")]
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(35));
+                    eprintln!("Native UI check timed out");
+                    handle.exit(1)
+                });
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "settings" => {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+            tauri::WindowEvent::Focused(false) if window.label() == "main" => {
+                let _ = window.emit("action", "outside");
+            }
+            _ => {}
+        });
     #[cfg(feature = "smoke")]
     let builder = builder
-        .invoke_handler(tauri::generate_handler![check_setup, smoke_passed])
         .on_page_load(|window, payload| {
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+            if window.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
                 window
                     .eval(include_str!("smoke.js"))
-                    .expect("inject smoke check");
+                    .expect("inject native smoke check");
             }
         })
-        .setup(|app| {
-            let handle = app.handle().clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_secs(30));
-                eprintln!("Native UI check timed out");
-                handle.exit(1);
-            });
-            Ok(())
-        });
-
+        .invoke_handler(tauri::generate_handler![
+            bootstrap,
+            update,
+            resize,
+            interactive,
+            open_settings,
+            smoke_passed
+        ]);
+    #[cfg(not(feature = "smoke"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        bootstrap,
+        update,
+        resize,
+        interactive,
+        open_settings
+    ]);
     builder
-        .run(tauri::generate_context!())
-        .expect("launch Dynamic Notch");
-}
-
-#[cfg(test)]
-mod tests {
-    use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
-
-    #[test]
-    fn registered_command_responds_through_ipc() {
-        let app = super::register(mock_builder())
-            .build(mock_context(noop_assets()))
-            .unwrap();
-        let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
-            .build()
-            .unwrap();
-        let request = tauri::webview::InvokeRequest {
-            cmd: "check_setup".into(),
-            callback: tauri::ipc::CallbackFn(0),
-            error: tauri::ipc::CallbackFn(1),
-            url: window.url().unwrap(),
-            body: Default::default(),
-            headers: Default::default(),
-            invoke_key: INVOKE_KEY.to_string(),
-        };
-        let response = get_ipc_response(&window, request).unwrap();
-        assert_eq!(
-            response.deserialize::<String>().unwrap(),
-            "Local check passed"
-        );
-    }
+        .build(tauri::generate_context!())
+        .expect("launch Dynamic Notch")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if matches!(_event, tauri::RunEvent::Reopen { .. }) {
+                shell::settings(_app)
+            }
+        });
 }

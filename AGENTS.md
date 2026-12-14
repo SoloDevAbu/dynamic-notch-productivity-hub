@@ -1,8 +1,9 @@
-# Development instructions
+# Dynamic Notch development
 
-- Keep this stage limited to environment setup and the placeholder until the owner approves feature work.
-- Use the existing checkout. Cloud tasks are isolated. Create a worktree only on explicit request.
-- In Cloud run `bash scripts/cloud-install.sh` on first setup and source `scripts/cloud-env.sh` in each shell. Use Node 24, pinned pnpm and stable Rust. Keep both lockfiles current.
-- Preserve offline runtime behavior. Bundle all fonts, icons and code. Avoid external APIs, telemetry, CDNs and new network capabilities. Keep smoke automation behind the Rust smoke feature.
-- Run `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e` from the root. Inspect screenshots under test-results. See README.md for native WebView checks and installer commands.
-- Inspect the run matching the branch and SHA with `gh run list` and `gh run view RUN_ID --log-failed`. Report platform failures and unrun checks separately. Keep generated reports, builds and credentials out of Git.
+- Phase 1 covers the offline overlay, widget contracts and settings. Keep productivity features behind the owner's next phase approval. All widget content in this phase is illustrative.
+- Work from the isolated checkout. Only add worktrees when explicitly requested. Use Node 24, the pinned pnpm and stable Rust. See README.md for Cloud initialization.
+- Use the browser target for visual work. Keep simulator imports behind the Vite desktop build boundary. Never fall back to simulated native services in a desktop build.
+- Keep OS calls in Rust, React interactions in src/engine and settings defaults in src/settings/defaults.json. Update validation on both sides. Require a migration for incompatible preference changes.
+- Preserve offline operation and minimum permissions. Review direct and transitive licenses and update docs/THIRD_PARTY_LICENSES.md when adding dependencies.
+- Run pnpm lint, pnpm build, pnpm test, pnpm test:rust, pnpm test:e2e, Cargo fmt and Clippy as documented in docs/TESTING.md. Inspect screenshots and the matching Actions SHA. Distinguish native smoke results from real hardware verification.
+- Keep generated test results, credentials and installers out of Git.

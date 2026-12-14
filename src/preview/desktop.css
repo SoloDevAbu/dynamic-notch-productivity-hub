@@ -1,0 +1,142 @@
+.desktop {
+  background: #625b80 url(./alpine.webp) center / cover;
+  position: fixed;
+  inset: 0;
+}
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+.menubar,
+.menubar span,
+.controls,
+.states,
+.platform {
+  display: flex;
+  align-items: center;
+}
+.menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  padding: 0 20px;
+  height: 31px;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: #201c2e;
+  background: #fff2;
+  backdrop-filter: blur(20px);
+}
+.menubar span {
+  gap: 12px;
+}
+.menubar svg,
+.controls svg {
+  width: 18px;
+  height: 18px;
+}
+.windows .menubar {
+  top: auto;
+  bottom: 0;
+  height: 40px;
+  background: #191923aa;
+  color: white;
+}
+.controls {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px;
+  gap: 9px;
+  background: rgba(20, 19, 29, 0.8);
+  backdrop-filter: blur(26px);
+  box-shadow:
+    0 9px 38px #0e0a2340,
+    inset 0 0 0 1px #ffffff26;
+  border-radius: 20px;
+  color: #eeeef5;
+}
+.windows .controls {
+  bottom: 60px;
+}
+.controls button,
+.platform {
+  padding: 0 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 500;
+  height: 36px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.platform {
+  position: relative;
+  gap: 7px;
+}
+.platform select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.platform:focus-within {
+  outline: 2px solid white;
+}
+.states {
+  border-inline: 1px solid #ffffff24;
+  padding: 0 9px;
+  gap: 2px;
+}
+.controls button:hover,
+.platform:hover {
+  background: #ffffff14;
+}
+.controls button[aria-pressed="true"] {
+  background: #f8f8fa;
+  color: #191821;
+}
+.controls > button {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+@media (max-width: 850px) {
+  .menubar {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .platform span {
+    display: none;
+  }
+  .controls,
+  .states {
+    gap: 0;
+  }
+  .controls button,
+  .platform,
+  .states {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .controls {
+    padding: 5px;
+  }
+  .controls > button {
+    padding: 0 5px;
+  }
+}
+@media (max-height: 390px) {
+  .controls {
+    bottom: 6px;
+  }
+  .menubar {
+    display: none;
+  }
+}
