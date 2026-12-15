@@ -58,6 +58,7 @@ const { getState: get, setState: set } = useHub;
 export function createEngine() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
+  let holds = 0;
   let queue: Activity[] = [];
   let inside = false,
     locked = false,
@@ -86,7 +87,14 @@ export function createEngine() {
   function collapseLater() {
     clearTimeout(timer);
     const { settings, mode } = get();
-    if (!inside && !locked && !settings.pinned && settings.autoCollapse && mode === "expanded")
+    if (
+      !inside &&
+      !locked &&
+      !holds &&
+      !settings.pinned &&
+      settings.autoCollapse &&
+      mode === "expanded"
+    )
       timer = setTimeout(rest, settings.collapseDelay);
   }
   function send(event: Event) {
@@ -123,7 +131,7 @@ export function createEngine() {
         else collapseLater();
         break;
       case "outside":
-        if (s.autoCollapse && !locked && !s.pinned && mode === "expanded") rest();
+        if (s.autoCollapse && !locked && !holds && !s.pinned && mode === "expanded") rest();
         break;
       case "escape":
         locked = false;
@@ -141,7 +149,7 @@ export function createEngine() {
         move("expanded");
         break;
       case "drop":
-        if (s.drag && mode !== "hidden" && mode !== "drop") {
+        if (s.drag && visible(s).includes("shelf") && mode !== "hidden" && mode !== "drop") {
           beforeDrop = mode === "hovered" ? base : mode;
           move("drop");
         }
@@ -174,6 +182,18 @@ export function createEngine() {
   }
   return {
     send,
+    hold() {
+      clearTimeout(timer);
+      holds++;
+      let active = true;
+      return () => {
+        if (active) {
+          active = false;
+          holds--;
+          collapseLater();
+        }
+      };
+    },
     finish(generation: number) {
       if (generation === get().generation && get().phase !== get().mode) set({ phase: get().mode });
     },

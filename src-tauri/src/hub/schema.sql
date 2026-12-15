@@ -1,0 +1,21 @@
+CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE shelf (
+ id TEXT PRIMARY KEY, source TEXT UNIQUE NOT NULL, managed INTEGER NOT NULL, title TEXT NOT NULL,
+ kind TEXT NOT NULL, size INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+);
+CREATE TABLE clipboard (
+ id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, body TEXT NOT NULL,
+ kind TEXT NOT NULL, size INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+);
+CREATE TABLE attachments (
+ id TEXT PRIMARY KEY REFERENCES clipboard(id) ON DELETE CASCADE, bytes INTEGER NOT NULL
+);
+CREATE TABLE notes (
+ id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, markdown INTEGER NOT NULL,
+ pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, modified INTEGER NOT NULL
+);
+CREATE INDEX shelf_age ON shelf(pinned DESC,created DESC);
+CREATE INDEX clip_age ON clipboard(pinned DESC,created DESC);
+CREATE INDEX notes_recent ON notes(pinned DESC,modified DESC);
+CREATE INDEX notes_age ON notes(pinned DESC,created DESC);
+PRAGMA user_version=1;

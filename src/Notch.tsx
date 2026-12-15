@@ -4,6 +4,7 @@ import { ArrowDownToLine, Boxes, FolderInput } from "lucide-react";
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
 import { dimensions, transition } from "./engine/animation";
+import { failure } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
 
@@ -56,7 +57,7 @@ export function Notch() {
   useEffect(() => {
     const resize = () => setWidth(innerWidth);
     function key(e: KeyboardEvent) {
-      if (e.key === "Escape") engine.send("escape");
+      if (!e.defaultPrevented && e.key === "Escape") engine.send("escape");
     }
     const release = () => engine.send("unlock");
     window.addEventListener("resize", resize);
@@ -119,6 +120,14 @@ export function Notch() {
       }}
       onDrop={(e) => {
         e.preventDefault();
+        if (
+          import.meta.env.MODE !== "desktop" &&
+          mode === "drop" &&
+          e.dataTransfer?.files?.length
+        ) {
+          const files = Array.from(e.dataTransfer.files);
+          void import("./preview/mock").then((m) => m.drop(files)).catch(failure);
+        }
         engine.send("endDrop");
       }}
     >
@@ -140,7 +149,7 @@ export function Notch() {
           ) : mode === "drop" ? (
             <div className="drop">
               <FolderInput size={36} />
-              <strong>Drop zone preview</strong>
+              <strong>Add to File Shelf</strong>
               <small>Files stay where they are</small>
             </div>
           ) : mode === "compact" || mode === "activity" ? (

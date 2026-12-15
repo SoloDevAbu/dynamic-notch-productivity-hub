@@ -1,0 +1,28 @@
+{
+  "shelf": {
+    "limit": 100,
+    "days": 7,
+    "managed": false,
+    "thumbnails": true,
+    "sort": "created",
+    "grid": false
+  },
+  "clipboard": {
+    "limit": 200,
+    "days": 7,
+    "enabled": false,
+    "paused": false,
+    "mb": 4,
+    "interval": 750,
+    "types": ["text", "url", "code", "image", "files"],
+    "exclude": "",
+    "sensitive": true
+  },
+  "notes": {
+    "markdown": true,
+    "preview": false,
+    "font": 14,
+    "sort": "modified",
+    "shortcut": "CommandOrControl+Alt+N"
+  }
+}

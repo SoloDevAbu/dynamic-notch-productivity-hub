@@ -89,7 +89,7 @@ test("preferences, keyboard, persistence and scaled layouts", async ({ page }, i
   await page.keyboard.press("Control+Shift+Space");
   await state(page, "expanded");
   await page.getByLabel("Simulated display").selectOption("MacBook");
-  await expect(page.locator(".notch")).toHaveCSS("height", "310px");
+  await expect(page.locator(".notch")).toHaveCSS("height", "402px");
   await capture(page, info, "physical-simulation");
   await page.getByLabel("Simulated display").selectOption("Windows");
   await page.setViewportSize({ width: 390, height: 680 });

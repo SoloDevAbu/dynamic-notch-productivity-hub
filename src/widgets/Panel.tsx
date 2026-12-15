@@ -1,13 +1,16 @@
 import { Suspense, useEffect, useRef } from "react";
 import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import "../hub/hub.css";
 import { registry } from "./registry";
 import { change, openSettings } from "../engine/bridge";
 import { engine, useHub } from "../engine/state";
 import { visible } from "../settings/model";
 
 export function Panel({ reduced }: { reduced: boolean }) {
-  const { settings: s, widget: id } = useHub();
+  const { settings: s, activity, widget: id } = useHub();
+  const release = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => release.current?.(), []);
   const w = registry.get(id);
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -22,7 +25,13 @@ export function Panel({ reduced }: { reduced: boolean }) {
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
-        <span className="sample">Preview</span>
+        {activity?.id === "operation" ? (
+          <span role="status" className="notice">
+            {activity.title}
+          </span>
+        ) : (
+          !["clipboard", "notes", "shelf"].includes(id) && <span className="sample">Preview</span>
+        )}
         <div className="flex-1" />
         <button
           type="button"
@@ -39,7 +48,16 @@ export function Panel({ reduced }: { reduced: boolean }) {
           <ChevronUp />
         </button>
       </header>
-      <div className="content">
+      <div
+        className="content"
+        onFocusCapture={(e) => {
+          if (e.target.matches("input,textarea,select")) release.current ??= engine.hold();
+        }}
+        onBlurCapture={() => {
+          release.current?.();
+          release.current = undefined;
+        }}
+      >
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={id}

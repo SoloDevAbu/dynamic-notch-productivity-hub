@@ -36,6 +36,8 @@ export interface Widget {
 }
 const Placeholder = lazy(() => import("./Placeholder"));
 const Shelf = lazy(() => import("./Shelf"));
+const History = lazy(() => import("./History"));
+const Notes = lazy(() => import("./Notes"));
 const entries: [string, string, LucideIcon, string, string][] = [
   ["shelf", "File Shelf", Folder, "A temporary space for files", "3 items"],
   ["clipboard", "Clipboard Manager", Clipboard, "Recent copies in one place", "12 snippets"],
@@ -69,10 +71,12 @@ export const registry = buildRegistry(
     icon,
     description,
     sample,
-    compact: sample,
+    compact: priority < 3 ? "" : sample,
     priority,
-    permissions: [],
-    capabilities: [],
-    Expanded: id === "shelf" ? Shelf : Placeholder,
+    permissions:
+      id === "shelf" ? ["selected files"] : id === "clipboard" ? ["opt-in clipboard"] : [],
+    capabilities: priority < 3 ? ["search", "pin", "persist"] : [],
+    Expanded:
+      id === "shelf" ? Shelf : id === "clipboard" ? History : id === "notes" ? Notes : Placeholder,
   })),
 );
