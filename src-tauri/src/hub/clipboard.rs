@@ -197,7 +197,7 @@ impl Db {
             tx.execute("INSERT INTO attachments VALUES(?1,?2)", params![key, bytes])?;
         }
         tx.commit()?;
-        self.clean()?;
+        self.expire()?;
         Ok(true)
     }
     pub fn capture(&mut self) -> Result<bool> {
@@ -251,7 +251,7 @@ impl Db {
             ),
         };
         let ctx = ClipboardContext::new()?;
-        self.echo = Some(match kind.as_str() {
+        let written = match kind.as_str() {
             "files" => {
                 ctx.set_files(serde_json::from_str(&body)?)?;
                 digest("files", body.as_bytes())
@@ -266,7 +266,8 @@ impl Db {
                 ctx.set_text(body)?;
                 hash
             }
-        });
+        };
+        self.echo = self.prefs.clipboard.active().then_some(written);
         Ok(())
     }
 }

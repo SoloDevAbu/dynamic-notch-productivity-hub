@@ -519,7 +519,7 @@ function ModuleSettings({ module }: { module: Module }) {
           </p>
           <Row
             title="Record clipboard"
-            detail="Only new copies are captured. Turning this off keeps saved history."
+            detail="Only new copies are captured. Hiding the widget keeps recording active. Turning this off retains saved history."
           >
             <Toggle
               label="Record clipboard"
@@ -542,6 +542,7 @@ function ModuleSettings({ module }: { module: Module }) {
               aria-label="Excluded apps"
               maxLength={500}
               placeholder="Example, Mail"
+              key={c.exclude}
               defaultValue={c.exclude}
               onBlur={(e) => void configure("clipboard", { exclude: e.currentTarget.value })}
             />

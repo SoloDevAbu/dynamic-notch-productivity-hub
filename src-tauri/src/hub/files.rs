@@ -107,7 +107,11 @@ impl Db {
                 .unwrap_or("file")
                 .to_lowercase()
         };
-        self.sql.execute("INSERT INTO shelf(id,source,managed,title,kind,size,created) VALUES(?1,?2,?3,?4,?5,?6,?7)",params![key,source,managed,name,kind,size as i64,now()])?;
+        self.sql.execute(
+            "INSERT INTO shelf(id,source,managed,title,kind,size,created)
+             VALUES(?1,?2,?3,?4,?5,?6,?7)",
+            params![key, source, managed, name, kind, size as i64, now()],
+        )?;
         Ok(true)
     }
     pub fn add_many(&mut self, paths: Vec<PathBuf>) -> Result<Value> {
@@ -126,6 +130,9 @@ impl Db {
 }
 
 pub fn thumbnail(path: PathBuf, large: bool) -> Result<Value> {
+    // Bound peak memory even when many thumbnails enter the viewport together.
+    static DECODER: Mutex<()> = Mutex::new(());
+    let _guard = DECODER.lock().map_err(|_| "Preview unavailable")?;
     if path.metadata()?.len() > 32 * 1024 * 1024 {
         return Err("File too large".into());
     }

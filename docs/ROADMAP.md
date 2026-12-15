@@ -10,4 +10,4 @@
 - Phase 7 — Calendar, reminders and quick actions.
 - Phase 8 — Advanced file tools, automation and extensibility.
 
-Phase 2 requires owner approval. Example content in Phase 1 does not access user files, clipboard, media or system metrics.
+Phase 2 is under review. Complete the real-device checks in TESTING.md and get owner approval before beginning Phase 3.

@@ -35,3 +35,13 @@ Desktop checks run on pushes, pull requests and manual dispatch. Match the commi
 ## Manual verification
 
 On both platforms, launch twice, open and close settings, change the shortcut, test tray actions, disable and recover the overlay, and confirm preferences after restart. Check pointer behavior in the transparent corners, Escape after keyboard activation, file drag cancellation and automatic collapse. Test login, sleep, monitor removal, full-screen switching and a real camera housing on a MacBook. Compare idle CPU and memory using Activity Monitor or Task Manager with settings closed, then during repeated expansion. Browser screenshots cannot establish those results.
+
+## Phase 2 verification
+
+Vitest covers nested interaction locks and draft recovery including stale write acknowledgments. Rust uses isolated temporary databases and synthetic files for migrations, storage safety, thumbnails, expiration, filters, persistence, literal search, managed copies and export protection. The indexed search test prints a local timing with cargo test --manifest-path src-tauri/Cargo.toml indexed_page -- --nocapture.
+
+Playwright uses browser fixtures. The checks archives include expanded, grid, files-added, clipboard, copied, notes, editor, markdown and settings screenshots. Check the production boundary after pnpm build:desktop by verifying dist has no mock, Desktop or alpine assets. Run pnpm build again before Playwright.
+
+CI explicitly runs the ignored system_clipboard test on disposable Windows and macOS runners. It overwrites and clears the system clipboard. Keep this test off personal desktops. It exercises a change notification and native capture and restoration with synthetic contents. The Tauri smoke feature uses a separate temporary database, checks default recording and shortcut registration and exercises note save, search and deletion over IPC.
+
+On actual machines, drag multiple files and folders into the collapsed notch, cancel a drag, drop a row into Finder or Explorer and another app, and verify the source still exists. Repeat in managed mode. Move a reference and reopen the panel. With synthetic data only, check exclusion behavior, image and file restoration, pause and resume, global note hotkey delivery, editor focus, draft recovery on restart, and canceled and conflicting exports. Verify the installed packages offline. These checks require interactive desktop sessions.

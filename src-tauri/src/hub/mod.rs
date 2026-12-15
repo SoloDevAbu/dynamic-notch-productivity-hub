@@ -20,7 +20,8 @@ struct Hub {
     watch: Mutex<Option<clipboard_rs::WatcherShutdown>>,
 }
 fn db(app: &AppHandle) -> Result<MutexGuard<'_, Option<Db>>> {
-    app.state::<Hub>()
+    app.try_state::<Hub>()
+        .ok_or("Initializing")?
         .inner()
         .db
         .lock()
@@ -184,13 +185,14 @@ fn configure(app: &AppHandle, module: Module, changes: Value) -> Result<Value> {
         return Err(e);
     }
     if restart {
+        db(app)?.store()?.echo = None;
         *guard = watcher;
     }
     if after != before && before != "Off" {
         keys.unregister(before)?;
     }
+    db(app)?.store()?.expire()?;
     app.emit("hub-preferences", &next)?;
-    db(app)?.store()?.clean()?;
     Ok(data)
 }
 fn run(app: &AppHandle, request: Request) -> Result<Value> {
@@ -308,7 +310,7 @@ fn run(app: &AppHandle, request: Request) -> Result<Value> {
                         ),
                         [id],
                     )?;
-                    d.clean()?;
+                    d.expire()?;
                 }
                 Remove { module, id, all } => d.remove(module, id, all)?,
                 Copy { module, id } => d.copy(module, &id)?,
@@ -335,8 +337,20 @@ pub async fn productivity(app: AppHandle, request: Request) -> std::result::Resu
         Request::Copy { .. } => "Could not copy item",
         _ => "Local storage unavailable. Check disk space and permissions",
     };
+    let changed = matches!(
+        request,
+        Request::Remove { .. }
+            | Request::Clean
+            | Request::Save { .. }
+            | Request::Pick { .. }
+            | Request::Pin { .. }
+    );
     tauri::async_runtime::spawn_blocking(move || {
-        run(&app, request).map_err(|_| message.to_string())
+        let value = run(&app, request).map_err(|_| message.to_string())?;
+        if changed {
+            let _ = app.emit("hub-changed", "all");
+        }
+        Ok(value)
     })
     .await
     .map_err(|_| "Task failed".to_string())?

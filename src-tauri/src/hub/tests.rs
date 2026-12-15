@@ -148,7 +148,7 @@ fn note_save_search_rename_export_and_remove() -> Result<()> {
     assert!(files::export(&path, "replace").is_err());
     assert_eq!(fs::read_to_string(path)?, "**Topic**");
     d.remove(Notes, Some(key), false)?;
-    assert!(d.note(&note["id"].to_string()).is_err());
+    assert!(d.note(note["id"].as_str().unwrap()).is_err());
     assert_eq!(list(&d, Notes, "")["total"], 0);
     Ok(())
 }
@@ -212,6 +212,62 @@ fn system_clipboard() -> Result<()> {
     d.copy(Clipboard, &key)?;
     assert!(ctx.get_text()? == "offline sample");
     assert!(!d.capture()?);
+    let file = tmp.path().join("example.txt");
+    fs::write(&file, "example")?;
+    ctx.set_files(vec![file.to_string_lossy().into_owned()])?;
+    assert!(d.capture()?);
+    assert_eq!(
+        d.list(Clipboard, "example.txt".into(), "files".into(), 0)?["total"],
+        1
+    );
     ctx.clear()?;
+    Ok(())
+}
+
+#[test]
+fn migrate_v1_notes_and_search_literal_quotes() -> Result<()> {
+    let tmp = tempdir()?;
+    let db = rusqlite::Connection::open(tmp.path().join("hub.sqlite"))?;
+    db.execute_batch(include_str!("schema.sql"))?;
+    let key = id();
+    db.execute(
+        "INSERT INTO notes VALUES(?1,'Field','a \"quote\" here',1,0,1,1)",
+        [&key],
+    )?;
+    drop(db);
+    let d = Db::open(tmp.path().into())?;
+    assert_eq!(list(&d, Notes, "\"quote\"")["total"], 1);
+    assert_eq!(list(&d, Notes, "iel")["total"], 1);
+    assert_eq!(list(&d, Notes, "* OR")["total"], 0);
+    d.save(&key, "Next", "updated", false)?;
+    assert_eq!(list(&d, Notes, "iel")["total"], 0);
+    assert_eq!(list(&d, Notes, "te")["total"], 1);
+    Ok(())
+}
+
+#[test]
+fn indexed_page_of_one_thousand_notes() -> Result<()> {
+    let tmp = tempdir()?;
+    let d = Db::open(tmp.path().into())?;
+    d.sql.execute_batch("BEGIN")?;
+    for i in 0..1000 {
+        let body = if i % 10 == 0 {
+            "field guide"
+        } else {
+            "checklist"
+        };
+        d.save(&id(), &format!("Note {i}"), body, false)?;
+    }
+    d.sql.execute_batch("COMMIT")?;
+    let start = std::time::Instant::now();
+    for _ in 0..100 {
+        let page = d.list(Notes, "field".into(), "".into(), 40)?;
+        assert_eq!(page["total"], 100);
+        assert_eq!(page["items"].as_array().unwrap().len(), 40);
+    }
+    println!(
+        "100 indexed 40-row queries across 1000 notes: {:?}",
+        start.elapsed()
+    );
     Ok(())
 }

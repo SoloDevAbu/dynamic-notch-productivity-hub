@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 async function capture(page: Page, info: TestInfo, name: string) {
-  await page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+  await page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
 }
 test.use({ viewport: { width: 1080, height: 740 } });
 test.beforeEach(async ({ page }) => {
@@ -53,7 +53,7 @@ test("clipboard consent, history, keyboard, filters, pause and deletion", async 
   for (const name of ["File Shelf", "Quick Notes", "Storage", "Clipboard"]) {
     await settings.getByRole("button", { name, exact: true }).click();
     await expect(settings.getByRole("heading", { name, exact: true })).toBeVisible();
-    await capture(page, info, "settings-" + name.replace(" ", "-"));
+    await capture(page, info, `settings-${name.replace(" ", "-")}`);
   }
   await settings.getByRole("switch", { name: "Record clipboard" }).click();
   await expect(settings.getByRole("switch", { name: "Pause recording" })).toBeVisible();

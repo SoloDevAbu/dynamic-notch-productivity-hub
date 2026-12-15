@@ -108,7 +108,11 @@ impl Db {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&root, fs::Permissions::from_mode(0o700))?;
         }
-        fs::create_dir_all(root.join("objects"))?;
+        let objects = root.join("objects");
+        fs::create_dir_all(&objects)?;
+        if !objects.symlink_metadata()?.is_dir() {
+            return Err("Invalid objects directory".into());
+        }
         let file = root.join("hub.sqlite");
         let mut sql = Connection::open(&file)?;
         #[cfg(unix)]
@@ -118,14 +122,16 @@ impl Db {
         }
         sql.execute_batch("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;")?;
         let version: u32 = sql.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        match version {
-            0 => {
-                let tx = sql.transaction()?;
-                tx.execute_batch(include_str!("schema.sql"))?;
-                tx.commit()?
-            }
-            1 => {}
-            _ => return Err("Unsupported database version".into()),
+        if version > 2 {
+            return Err("Unsupported database version".into());
+        }
+        for migration in [include_str!("schema.sql"), include_str!("search.sql")]
+            .iter()
+            .skip(version as usize)
+        {
+            let tx = sql.transaction()?;
+            tx.execute_batch(migration)?;
+            tx.commit()?;
         }
         let raw: Option<String> = sql
             .query_row(
@@ -145,7 +151,9 @@ impl Db {
             prefs,
             echo: None,
         };
-        db.clean()?;
+        db.expire()?;
+        // Locked files (e.g. open in an editor on Windows) must not disable the hub.
+        let _ = db.sweep();
         Ok(db)
     }
     pub fn configure(&mut self, prefs: Preferences) -> Result<()> {
@@ -164,6 +172,11 @@ impl Db {
         Ok(self.root.join("objects").join(key))
     }
     pub fn clean(&mut self) -> Result<()> {
+        self.expire()?;
+        self.sweep()
+    }
+    pub fn expire(&mut self) -> Result<()> {
+        let mut objects = Vec::new();
         let tx = self.sql.transaction()?;
         for (table, limit, days) in [
             ("shelf", self.prefs.shelf.limit, self.prefs.shelf.days),
@@ -178,10 +191,34 @@ impl Db {
             } else {
                 now() - i64::from(days) * 86_400_000
             };
-            tx.execute(&format!("DELETE FROM {table} WHERE pinned=0 AND (created<?1 OR id IN (SELECT id FROM {table} WHERE pinned=0 ORDER BY created DESC,rowid DESC LIMIT -1 OFFSET ?2))"),params![cutoff,limit])?;
+            let owned = if table == "shelf" {
+                "managed=1"
+            } else {
+                "kind='image'"
+            };
+            let mut stmt = tx.prepare(&format!(
+                "DELETE FROM {table} WHERE pinned=0 AND
+              (created<?1 OR id IN (SELECT id FROM {table} WHERE pinned=0
+              ORDER BY created DESC,rowid DESC LIMIT -1 OFFSET ?2)) RETURNING id,{owned}"
+            ))?;
+            let mut rows = stmt.query(params![cutoff, limit])?;
+            while let Some(row) = rows.next()? {
+                if row.get::<_, bool>(1)? {
+                    objects.push(row.get::<_, String>(0)?);
+                }
+            }
         }
         tx.commit()?;
-        let mut used=self.sql.prepare("SELECT 1 FROM shelf WHERE managed=1 AND id=?1 UNION ALL SELECT 1 FROM attachments WHERE id=?1")?;
+        // A failed unlink is retried on the hourly sweep. Never use the source path.
+        for key in objects {
+            let _ = fs::remove_dir_all(self.object(&key)?);
+        }
+        Ok(())
+    }
+    fn sweep(&self) -> Result<()> {
+        let mut used=self.sql.prepare(
+            "SELECT 1 FROM shelf WHERE managed=1 AND id=?1 UNION ALL SELECT 1 FROM attachments WHERE id=?1"
+        )?;
         for entry in fs::read_dir(self.root.join("objects"))? {
             let entry = entry?;
             let key = entry.file_name().to_string_lossy().into_owned();
@@ -227,7 +264,23 @@ impl Db {
         } else {
             format!("{order} DESC")
         };
-        let mut stmt=self.sql.prepare(&format!("SELECT id,pinned,created,{fields},count(*) OVER() FROM {table} WHERE (?1='' OR instr(lower({filter}),lower(?1))>0) AND (?2='' OR kind=?2) ORDER BY pinned DESC,{sort},rowid DESC LIMIT 40 OFFSET ?3"))?;
+        // Never interpret the user's input as FTS operators. Trigrams require three characters.
+        let indexed = matches!(module, Module::Notes) && q.chars().count() >= 3;
+        let search = if indexed {
+            "rowid IN (SELECT rowid FROM note_search WHERE note_search MATCH ?1)".to_owned()
+        } else {
+            format!("(?1='' OR instr(lower({filter}),lower(?1))>0)")
+        };
+        let q = if indexed {
+            format!(r#""{}""#, q.replace('"', r#""""#))
+        } else {
+            q
+        };
+        let mut stmt = self.sql.prepare(&format!(
+            "SELECT id,pinned,created,{fields},count(*) OVER() FROM {table}
+             WHERE {search} AND (?2='' OR kind=?2)
+             ORDER BY pinned DESC,{sort},rowid DESC LIMIT 40 OFFSET ?3"
+        ))?;
         let mut rows = stmt.query(params![q, kind, offset])?;
         let mut items = vec![];
         let mut total = 0u32;
@@ -246,19 +299,37 @@ impl Db {
                 }
             }
             total = r.get(10)?;
-            items.push(json!({"id":key,"pinned":r.get::<_,bool>(1)?,"created":r.get::<_,i64>(2)?,"title":title,"kind":r.get::<_,String>(4)?,"size":size,"managed":managed,"missing":missing,"modified":r.get::<_,i64>(8)?,"markdown":r.get::<_,bool>(9)?}));
+            items.push(json!({
+                "id":key, "pinned":r.get::<_,bool>(1)?, "created":r.get::<_,i64>(2)?,
+                "title":title, "kind":r.get::<_,String>(4)?, "size":size, "managed":managed,
+                "missing":missing, "modified":r.get::<_,i64>(8)?, "markdown":r.get::<_,bool>(9)?
+            }));
         }
         Ok(json!({"items":items,"total":total}))
     }
     pub fn note(&self, key: &str) -> Result<Value> {
-        Ok(self.sql.query_row("SELECT title,body,markdown FROM notes WHERE id=?1",[key],|r|Ok(json!({"id":key,"title":r.get::<_,String>(0)?,"body":r.get::<_,String>(1)?,"markdown":r.get::<_,bool>(2)?})))?)
+        Ok(self.sql.query_row(
+            "SELECT title,body,markdown FROM notes WHERE id=?1",
+            [key],
+            |r| {
+                Ok(json!({
+                   "id":key, "title":r.get::<_,String>(0)?,
+                   "body":r.get::<_,String>(1)?, "markdown":r.get::<_,bool>(2)?
+                }))
+            },
+        )?)
     }
     pub fn save(&self, key: &str, title: &str, body: &str, markdown: bool) -> Result<()> {
         uuid::Uuid::parse_str(key)?;
         if title.len() > 500 || body.len() > 1024 * 1024 {
             return Err("Note too large".into());
         }
-        self.sql.execute("INSERT INTO notes(id,title,body,markdown,created,modified) VALUES(?1,?2,?3,?4,?5,?5) ON CONFLICT(id) DO UPDATE SET title=?2,body=?3,markdown=?4,modified=?5",params![key,title,body,markdown,now()])?;
+        self.sql.execute(
+            "INSERT INTO notes(id,title,body,markdown,created,modified)
+             VALUES(?1,?2,?3,?4,?5,?5)
+             ON CONFLICT(id) DO UPDATE SET title=?2,body=?3,markdown=?4,modified=?5",
+            params![key, title, body, markdown, now()],
+        )?;
         Ok(())
     }
     pub fn remove(&mut self, module: Module, key: Option<String>, all: bool) -> Result<()> {

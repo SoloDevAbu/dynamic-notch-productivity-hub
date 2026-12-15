@@ -207,7 +207,9 @@ export default function Notes() {
   const [menu, set] = useState<Item>();
   const page = usePage("notes", q);
   function create() {
-    open({ id: crypto.randomUUID(), title: "", body: "", markdown: notes.markdown });
+    const next = { id: crypto.randomUUID(), title: "", body: "", markdown: notes.markdown };
+    stage(next);
+    open(next);
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: one creation per shortcut event
   useEffect(() => {

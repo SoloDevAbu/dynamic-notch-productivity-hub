@@ -32,26 +32,11 @@
 .tools {
   gap: 5px;
 }
-.hub .tools > button,
-.foot button,
 .pager {
   gap: 4px;
   white-space: nowrap;
 }
-.hub .tools > button:not(:has(:only-child)) {
-  padding-inline: 8px;
-}
-.hub .tools > button:has(svg) {
-  padding-inline: 7px;
-}
-.hub > .tools > button[aria-pressed="true"]:last-child {
-  color: #161121;
-  background: var(--accent);
-  font-weight: 600;
-  padding-inline: 11px;
-}
-.find,
-.hub select {
+.find {
   border: 1px solid #ffffff0e;
   background: #18181c;
   color: #adadb7;
@@ -64,38 +49,12 @@
   gap: 7px;
   min-width: 60px;
 }
-.find svg {
-  flex-shrink: 0;
-}
-.find:focus-within {
-  border-color: var(--accent);
-}
-.hub input,
-.hub textarea,
-.markdown,
-.options pre,
-.prefs input {
+.markdown {
   user-select: text;
   -webkit-user-select: text;
 }
-.hub input {
-  min-width: 0;
-  flex: 1;
-  outline: none;
-  color: white;
-}
-.hub input::placeholder,
-.hub textarea::placeholder {
-  color: #96969f;
-}
-.hub select {
-  font-size: 12px;
-  max-width: 94px;
-  padding-inline: 6px;
-}
 .results,
-.markdown,
-.editor textarea {
+.markdown {
   overflow: auto;
   flex: 1;
   min-height: 0;
@@ -109,31 +68,122 @@
   margin-bottom: 4px;
   gap: 1px;
 }
-.entry:hover,
-.entry:focus-within {
-  background: #202024;
-}
-.entry .primary {
-  flex: 1;
-  min-width: 0;
-  height: auto;
-  gap: 11px;
-  color: white;
-  text-align: left;
-  padding: 8px 6px;
-  justify-content: flex-start;
-}
-.entry .primary:hover,
-.entry button[aria-pressed="true"] {
-  background: transparent;
-}
-.entry .primary > svg {
-  color: #aaaab3;
-}
 .caption {
   flex: 1;
   min-width: 0;
   max-width: 100%;
+}
+.foot,
+.group-title {
+  font-size: 11px;
+  color: #9b9ba6;
+}
+.tile {
+  width: 34px;
+  height: 35px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #252736;
+  color: #a5bcff;
+  overflow: hidden;
+}
+.foot {
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 17px;
+  padding: 0 4px;
+}
+.group-title {
+  display: block;
+  margin: 3px 3px 6px;
+  font-weight: 550;
+}
+.nothing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 100%;
+  color: #bbb9c5;
+  border: 1px dashed #37373f;
+  border-radius: 13px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 7px;
+  align-content: start;
+}
+.markdown {
+  width: 100%;
+  border-radius: 11px;
+  line-height: 1.45;
+  background: #161619;
+  padding: 10px 13px;
+  resize: none;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.options {
+  width: min(310px, 92vw);
+  height: auto;
+  max-height: 92vh;
+  overflow: auto;
+  background: #1b1b20;
+  border: 1px solid #343439;
+  color: #f7f7fa;
+  border-radius: 15px;
+  padding: 10px;
+  font-size: 13px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.foot button {
+  gap: 4px;
+  white-space: nowrap;
+}
+.hub select {
+  border: 1px solid #ffffff0e;
+  background: #18181c;
+  color: #adadb7;
+  height: 31px;
+  border-radius: 10px;
+  padding: 0 9px;
+}
+.find svg {
+  flex-shrink: 0;
+}
+.hub input,
+.hub textarea,
+.options pre,
+.prefs input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.hub input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  color: white;
+}
+.hub select {
+  font-size: 12px;
+  max-width: 94px;
+  padding-inline: 6px;
+}
+.editor textarea {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #414147 transparent;
 }
 .caption strong,
 .caption small,
@@ -148,25 +198,103 @@
   font-size: 13px;
   letter-spacing: -0.15px;
 }
-.caption small,
-.foot,
-.group-title {
+.caption small {
   font-size: 11px;
   color: #9b9ba6;
 }
 .caption small {
   margin-top: 2px;
 }
-.tile {
-  width: 34px;
-  height: 35px;
-  flex-shrink: 0;
+.tile > span {
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
+}
+.foot button {
+  min-width: 20px;
+  height: 22px;
+  padding: 1px;
+}
+.nothing > svg,
+.nothing button {
+  color: var(--accent);
+}
+.editor textarea {
+  width: 100%;
+  border-radius: 11px;
+  line-height: 1.45;
+  background: #161619;
+  padding: 10px 13px;
+  resize: none;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.markdown ul,
+.markdown ol {
+  list-style: revert;
+  padding-left: 21px;
+}
+.markdown code {
+  color: var(--accent);
+}
+.markdown p {
+  margin-bottom: 4px;
+}
+.markdown pre,
+.options pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border-radius: 9px;
-  background: #252736;
-  color: #a5bcff;
-  overflow: hidden;
+  padding: 7px 10px;
+}
+.options button {
+  width: 100%;
+  justify-content: flex-start;
+  color: #eee;
+  height: 32px;
+}
+.options svg {
+  width: 16px;
+  height: 16px;
+}
+.options pre,
+.options p {
+  margin: 9px;
+}
+.options img {
+  max-height: 50vh;
+  margin: auto;
+}
+.checks input {
+  margin-right: 3px;
+  vertical-align: middle;
+}
+.foot button svg {
+  height: 14px;
+  width: 14px;
+}
+.find:focus-within {
+  border-color: var(--accent);
+}
+.entry:hover,
+.entry:focus-within {
+  background: #202024;
+}
+.entry .primary {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  gap: 11px;
+  color: white;
+  text-align: left;
+  padding: 8px 6px;
+  justify-content: flex-start;
 }
 .tile[data-kind="pdf"] {
   background: #44252b;
@@ -186,84 +314,22 @@
   background: #392e19;
   color: #f4cc79;
 }
-.tile > span {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-}
-.panel .tile svg {
-  height: 19px;
-  width: 19px;
-}
 .tile .photo {
   height: 100%;
   width: 100%;
   object-fit: cover;
 }
-.foot {
-  justify-content: space-between;
-  gap: 4px;
-  min-height: 17px;
-  padding: 0 4px;
-}
-.foot button,
-.foot .tools button {
-  min-width: 20px;
-  height: 22px;
-  padding: 1px;
-}
 .foot .tools {
   gap: 0;
 }
-.foot button svg {
-  height: 14px;
-  width: 14px;
-}
 .foot .live {
   color: #75dfb4;
-}
-.group-title {
-  display: block;
-  margin: 3px 3px 6px;
-  font-weight: 550;
-}
-.nothing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 100%;
-  color: #bbb9c5;
-  border: 1px dashed #37373f;
-  border-radius: 13px;
-}
-.nothing > svg,
-.nothing button {
-  color: var(--accent);
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 7px;
-  align-content: start;
 }
 .cards .entry {
   position: relative;
   flex-direction: column;
   padding: 0;
   margin: 0;
-}
-.cards .entry > button:not(.primary) {
-  position: absolute;
-  top: 2px;
-  right: 1px;
-  min-width: 25px;
-}
-.cards .entry > button[aria-pressed] {
-  left: 1px;
-  right: auto;
 }
 .cards .primary {
   width: 100%;
@@ -280,73 +346,37 @@
   grid-column: 1 / -1;
   min-height: 85px;
 }
-.editor > .tools input {
-  font-size: 15px;
-  font-weight: 600;
-}
-.editor textarea,
-.markdown {
-  width: 100%;
-  border-radius: 11px;
-  line-height: 1.45;
-  background: #161619;
-  padding: 10px 13px;
-  resize: none;
-  outline: none;
-  overflow-wrap: anywhere;
-}
-.markdown :is(h1, h2, h3) {
-  font-weight: 650;
-  font-size: 1.18em;
-  margin-bottom: 5px;
-}
-.markdown ul,
-.markdown ol {
-  list-style: revert;
-  padding-left: 21px;
-}
-.markdown code {
-  color: var(--accent);
-}
-.markdown p {
-  margin-bottom: 4px;
-}
-.markdown pre,
-.options pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.options {
-  width: min(310px, 92vw);
-  height: auto;
-  max-height: 92vh;
-  overflow: auto;
-  background: #1b1b20;
-  border: 1px solid #343439;
-  color: #f7f7fa;
-  border-radius: 15px;
-  padding: 10px;
-  font-size: 13px;
-}
 .options .tools {
   justify-content: space-between;
   border-bottom: 1px solid #37373d;
   padding-left: 7px;
   margin-bottom: 3px;
 }
-.options button,
-.prefs .row > button:has(svg) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 9px;
-  padding: 7px 10px;
+.hub .tools > button {
+  gap: 4px;
+  white-space: nowrap;
 }
-.options button {
-  width: 100%;
-  justify-content: flex-start;
-  color: #eee;
-  height: 32px;
+.hub > .tools > button {
+  padding-inline: 7px;
+}
+.entry button[aria-pressed="true"] {
+  background: transparent;
+}
+.entry .primary > svg {
+  color: #aaaab3;
+}
+.panel .tile svg {
+  height: 19px;
+  width: 19px;
+}
+.foot .tools button {
+  min-width: 20px;
+  height: 22px;
+  padding: 1px;
+}
+.editor > .tools input {
+  font-size: 15px;
+  font-weight: 600;
 }
 .options .tools button {
   width: 30px;
@@ -355,45 +385,62 @@
 .options button:hover {
   background: #333339;
 }
-.options svg,
+.markdown :is(h1, h2, h3) {
+  font-weight: 650;
+  font-size: 1.18em;
+  margin-bottom: 5px;
+}
+.prefs .row > button:has(svg) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 7px 10px;
+}
 .prefs .row button svg {
   width: 16px;
   height: 16px;
-}
-.options pre,
-.options p {
-  margin: 9px;
-}
-.options img {
-  max-height: 50vh;
-  margin: auto;
 }
 .prefs .row > button:has(svg) {
   background: var(--side);
   font-size: 12px;
 }
-.checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
+.entry .primary:hover {
+  background: transparent;
 }
-.checks input {
-  margin-right: 3px;
-  vertical-align: middle;
+.hub input::placeholder,
+.hub textarea::placeholder {
+  color: #96969f;
+}
+.cards .entry > button[aria-pressed] {
+  left: 1px;
+  right: auto;
+}
+.hub > .tools > button[aria-pressed="true"]:last-child {
+  color: #161121;
+  background: var(--accent);
+  font-weight: 600;
+  padding-inline: 11px;
+}
+.cards .entry > button:not(.primary) {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 25px;
 }
 @container (max-width: 440px) {
   .hub .tools {
     gap: 2px;
   }
-  .hub .tools > button:has(svg) {
-    padding-inline: 3px;
-  }
+
   .foot {
     font-size: 10px;
   }
   .foot button:has(svg) {
     padding-inline: 1px;
+  }
+  .hub > .tools > button {
+    padding-inline: 3px;
   }
   .editor .foot > button svg {
     display: none;
