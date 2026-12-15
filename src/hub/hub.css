@@ -412,6 +412,9 @@
 .hub textarea::placeholder {
   color: #96969f;
 }
+.cards .entry > button:last-child {
+  right: 1px;
+}
 .cards .entry > button[aria-pressed] {
   left: 1px;
   right: auto;
@@ -425,7 +428,6 @@
 .cards .entry > button:not(.primary) {
   position: absolute;
   top: 2px;
-  right: 1px;
   min-width: 25px;
 }
 @container (max-width: 440px) {

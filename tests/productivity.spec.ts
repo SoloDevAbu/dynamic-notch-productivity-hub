@@ -25,6 +25,8 @@ test("multi-drop, deduplication, search, pin, grid and removal", async ({ page }
   await button(page, "Pin Atlas.txt").click();
   await button(page, "Grid view").click();
   await expect(page.locator(".cards")).toBeVisible();
+  const pinBounds = await button(page, "Unpin Atlas.txt").boundingBox();
+  expect(pinBounds?.width).toBeLessThan(40);
   await capture(page, info, "grid");
   await page.reload();
   await expect(button(page, "Unpin Atlas.txt")).toBeVisible();
@@ -93,6 +95,16 @@ test("clipboard consent, history, keyboard, filters, pause and deletion", async 
   await button(page, "Clear unpinned").click();
   await button(page, "Confirm clear").click();
   await expect(page.getByText("1 saved")).toBeVisible();
+  await button(page, "Open settings").click();
+  await settings.getByRole("button", { name: "Clipboard", exact: true }).click();
+  await button(page, "Clear all history").click();
+  await expect(
+    page.getByText("Permanently delete all history, including pinned items?"),
+  ).toBeVisible();
+  await button(page, "Confirm clear").click();
+  await button(page, "Close settings").click();
+  await button(page, "expanded").click();
+  await expect(page.getByText("0 saved")).toBeVisible();
 });
 test("notes autosave, markdown safety, export, persistence and shortcut", async ({
   page,
