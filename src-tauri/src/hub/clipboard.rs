@@ -170,7 +170,7 @@ impl Db {
         let hash = digest(kind, data);
         if self.echo.take().as_ref() == Some(&hash)
             || !prefs.types.iter().any(|k| k == kind)
-            || prefs.sensitive && sensitive(body)
+            || prefs.sensitive && matches!(kind, "text" | "code" | "url") && sensitive(body)
         {
             return Ok(false);
         }

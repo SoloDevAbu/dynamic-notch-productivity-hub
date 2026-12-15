@@ -271,3 +271,19 @@ fn indexed_page_of_one_thousand_notes() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn file_references_are_not_password_tokens() -> Result<()> {
+    let tmp = tempdir()?;
+    let mut d = Db::open(tmp.path().into())?;
+    d.prefs.clipboard.enabled = true;
+    let refs = serde_json::to_string(&[
+        r"C:\Folder42\example.txt",
+        "/Users/Example/tmp/Folder42/example.txt",
+    ])?;
+    assert!(d.record("files", &refs, &[])?);
+    assert!(!d.record("text", "MixedCaseFixture42", &[])?);
+    assert!(!d.record("text", "password: example", &[])?);
+    assert_eq!(list(&d, Clipboard, "example.txt")["total"], 1);
+    Ok(())
+}
