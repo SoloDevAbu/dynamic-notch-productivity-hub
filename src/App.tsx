@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { connect, native, preferencesWindow, problem } from "./engine/bridge";
 import { engine, useHub } from "./engine/state";
+import { init } from "./hub/api";
 import { Notch } from "./Notch";
 import Settings from "./settings/Settings";
 const Preview = import.meta.env.MODE === "desktop" ? null : lazy(() => import("./preview/Desktop"));
@@ -9,7 +10,9 @@ export function App() {
   const [ready, setReady] = useState(!native);
   const { settings, error } = useHub();
   useEffect(() => {
-    if (!native) return;
+    const data = init().catch(problem);
+    const stop = () => void data.then((off) => off?.());
+    if (!native) return stop;
     let closed = false;
     let cleanup: (() => void) | undefined;
     connect()
@@ -22,6 +25,7 @@ export function App() {
       })
       .catch(problem);
     return () => {
+      stop();
       closed = true;
       cleanup?.();
       engine.dispose();

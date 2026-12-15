@@ -22,3 +22,12 @@ Reviewed reference metadata and representative source or project documentation o
 Checked registry versions and peer constraints against React 19 and Tauri 2. Selected stable plugin releases over 3.x alphas. Verify updates with pnpm licenses list --json and cargo metadata --format-version 1 --locked --manifest-path src-tauri/Cargo.toml. Review target-specific binaries and OS components independently. The inventory includes MPL-2.0 CSS tooling, Unicode data, CC-BY-4.0 browser data and permissive alternatives. No GPL or AGPL dependency was selected. System WebViews and the Windows offline runtime have separate platform terms. Review distributable notices before public release.
 
 The bundled landscape is an original generated image used as the preview wallpaper and sample thumbnail.
+
+## Phase 2 review
+
+Reviewed published crate and package metadata, release histories, licenses and APIs for the locked versions. NotchDrop, qnotch and openNook informed file transfer and compact interaction decisions. [arboard](https://github.com/1Password/arboard) offers MIT or Apache-2.0 for text and image support. No reference source was copied.
+
+- clipboard-rs 0.3.6 (MIT) provides text, file lists, images and change watchers in one crate. It uses clipboard-win (Boost Software License 1.0) and AppKit. The existing windows and objc2 bindings supply source hints. BLAKE3 uses its Apache-2.0 option.
+- Tauri dialog and opener, drag 2.1.1, image, uuid, base64 and tempfile offer MIT or Apache-2.0. Walkdir offers MIT and dunce offers Apache-2.0. Use Rust file operations with picker and drop authority. The dialog plugin depends on the filesystem plugin internally. No general WebView file permissions were added. Metadata refresh avoids permanent filesystem watchers. Extensions and decoder checks suffice without MIME guessing.
+- Native drag currently brings GTK 0.18 into Cargo resolution. Tauri 2.13 uses GTK 0.19 which conflicts with the native link settings. The lockfile uses Tauri 2.12.7 with matching 2.12 CLI and JS API. Recheck GTK compatibility and upstream fixes before upgrading.
+- rusqlite 0.44 (MIT) bundles public-domain SQLite and FTS5. Bound queries and indexed note search avoid another SQL bridge or fuzzy index. Standard library timestamps and Intl cover dates. React Markdown 10 and remark-gfm 4 use MIT and load on demand. Native textarea editing avoids a rich text runtime.

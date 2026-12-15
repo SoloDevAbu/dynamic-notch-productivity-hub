@@ -209,84 +209,11 @@ input:focus-visible {
   display: grid;
   place-items: center;
 }
-.shelf {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  max-height: 200px;
-}
-.shelf > div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  background: #151516;
-  padding: 7px;
-  min-width: 0;
-}
-.shelf strong {
-  font-size: 13px;
-  letter-spacing: -0.14px;
-  font-weight: 500;
-  margin-top: 12px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.shelf small,
 .placeholder small,
 .drop small {
   color: #93939c;
   font-size: 11.5px;
   margin-top: 3px;
-}
-.paper,
-.photo {
-  height: 54px;
-  flex-shrink: 0;
-  box-shadow: 0 5px 12px #0005;
-}
-.photo {
-  width: 72px;
-  object-fit: cover;
-  border-radius: 7px;
-  border: 2px solid #efeff3;
-  transform: rotate(5deg);
-}
-.paper {
-  width: 43px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%);
-}
-.paper:before {
-  content: "";
-  background: #ffffff88;
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 13px;
-  height: 13px;
-  border-radius: 0 0 0 5px;
-}
-.paper b {
-  font-size: 10px;
-  letter-spacing: 0.7px;
-  margin-bottom: 4px;
-}
-.pdf {
-  background: linear-gradient(#ff8a7f, #e74743);
-  transform: rotate(-6deg);
-}
-.zip {
-  background: linear-gradient(#b49bff, #7451dc);
-  transform: rotate(-4deg);
 }
 .drop,
 .placeholder {
@@ -328,12 +255,6 @@ input:focus-visible {
   }
   .panel nav button {
     min-width: 30px;
-  }
-  .shelf strong {
-    font-size: 11px;
-  }
-  .shelf {
-    gap: 6px;
   }
   .sample {
     display: none;

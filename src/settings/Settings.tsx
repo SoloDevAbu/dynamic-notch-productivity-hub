@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Switch from "@radix-ui/react-switch";
 import {
+  Folder,
+  Clipboard,
+  NotebookPen,
+  HardDrive,
   ArrowUp,
   ArrowDown,
   SlidersHorizontal,
@@ -20,6 +24,9 @@ import { change, native } from "../engine/bridge";
 import { choices, initial, visible, type Settings as Preferences } from "./model";
 import ranges from "./ranges.json";
 import { registry } from "../widgets/registry";
+import { bytes, configure, request, useData, failure, refresh, type Module } from "../hub/api";
+import defaults from "../hub/defaults.json";
+import { Clear } from "../hub/ui";
 import licenses from "../../docs/THIRD_PARTY_LICENSES.md?raw";
 import "./settings.css";
 const pages = {
@@ -28,6 +35,10 @@ const pages = {
   Behaviour: MousePointer2,
   Display: Monitor,
   Widgets: PanelsTopLeft,
+  "File Shelf": Folder,
+  Clipboard,
+  "Quick Notes": NotebookPen,
+  Storage: HardDrive,
   About: Info,
 };
 type Page = keyof typeof pages;
@@ -303,7 +314,11 @@ function PageContent({ page }: { page: Page }) {
               ),
             ])}
           />
-          <Flag id="drag" title="Expand on drag" detail="Preview only. No files are read." />
+          <Flag
+            id="drag"
+            title="Expand on drag"
+            detail="Accept file and folder drops on the notch."
+          />
           <Flag id="autoCollapse" title="Automatically collapse" />
           <Range id="collapseDelay" title="Collapse delay" unit="ms" />
           <Flag id="pinned" title="Pin expanded state" />
@@ -353,10 +368,18 @@ function PageContent({ page }: { page: Page }) {
       );
     case "Widgets":
       return <Widgets />;
+    case "File Shelf":
+      return <ModuleSettings module="shelf" />;
+    case "Clipboard":
+      return <ModuleSettings module="clipboard" />;
+    case "Quick Notes":
+      return <ModuleSettings module="notes" />;
+    case "Storage":
+      return <Storage />;
     case "About":
       return (
         <>
-          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 1">
+          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 2">
             <span>v{env?.version}</span>
           </Row>
           <Row title="Platform">
@@ -427,5 +450,223 @@ export default function Settings({ close }: { close?: () => void }) {
     </dialog>
   ) : (
     body
+  );
+}
+
+function ModuleSettings({ module }: { module: Module }) {
+  const { prefs, ready } = useData();
+  const c = prefs.clipboard;
+  if (!ready) return <p>Storage unavailable</p>;
+  const values: Record<string, unknown> = prefs[module];
+  function flag(key: string, label: string, detail?: string) {
+    return (
+      <Row title={label} detail={detail}>
+        <Toggle
+          label={label}
+          value={!!values[key]}
+          set={(value) => void configure(module, { [key]: value })}
+        />
+      </Row>
+    );
+  }
+  function choice(key: string, label: string, options: (string | number)[], unit = "") {
+    return (
+      <Row title={label}>
+        <select
+          aria-label={label}
+          value={String(values[key])}
+          onChange={(e) =>
+            void configure(module, {
+              [key]: typeof options[0] === "number" ? Number(e.target.value) : e.target.value,
+            })
+          }
+        >
+          {options.map((v) => (
+            <option key={v} value={v}>
+              {v === 0
+                ? "Never"
+                : String(v)
+                    .replace("CommandOrControl", "Ctrl / ⌘")
+                    .replace(/^./, (a) => a.toUpperCase()) + unit}
+            </option>
+          ))}
+        </select>
+      </Row>
+    );
+  }
+  return (
+    <>
+      {module === "shelf" && (
+        <>
+          {flag(
+            "managed",
+            "Managed copies",
+            "Copy new items into local storage. Up to 512 MB and 10,000 entries per item.",
+          )}
+          {flag("thumbnails", "Show image thumbnails")}
+          {flag("grid", "Grid view")}
+          {choice("sort", "Sort by", ["created", "title", "size"])}
+        </>
+      )}
+      {module === "clipboard" && (
+        <>
+          <p>
+            {native
+              ? "Copies are stored locally without encryption."
+              : "Browser preview saves simulated text pastes only."}{" "}
+            Filters can miss sensitive data. Windows checks the clipboard owner. macOS estimates the
+            source from the frontmost app.
+          </p>
+          <Row
+            title="Record clipboard"
+            detail="Only new copies are captured. Hiding the widget keeps recording active. Turning this off retains saved history."
+          >
+            <Toggle
+              label="Record clipboard"
+              value={c.enabled}
+              set={(enabled) => void configure("clipboard", { enabled, paused: false })}
+            />
+          </Row>
+          {c.enabled && flag("paused", "Pause recording")}
+          {flag(
+            "sensitive",
+            "Skip potentially sensitive text",
+            "Also skips common password managers and detectable confidential formats regardless of this setting.",
+          )}
+          <Row
+            title="Excluded apps"
+            detail="Comma-separated app names or bundle IDs. Unknown sources are skipped when set."
+          >
+            <input
+              className="reset"
+              aria-label="Excluded apps"
+              maxLength={500}
+              placeholder="Example, Mail"
+              key={c.exclude}
+              defaultValue={c.exclude}
+              onBlur={(e) => void configure("clipboard", { exclude: e.currentTarget.value })}
+            />
+          </Row>
+          <Row title="Record types">
+            <div className="checks">
+              {defaults.clipboard.types.map((type) => (
+                <label key={type}>
+                  <input
+                    type="checkbox"
+                    checked={c.types.includes(type)}
+                    onChange={(e) =>
+                      void configure("clipboard", {
+                        types: e.target.checked
+                          ? [...c.types, type]
+                          : c.types.filter((k) => k !== type),
+                      })
+                    }
+                  />
+                  {type}
+                </label>
+              ))}
+            </div>
+          </Row>
+          {choice("mb", "Maximum size per copy", [1, 2, 4, 8, 16], " MB")}
+          {choice("interval", "macOS check interval", [250, 500, 750, 1000, 2000, 5000], " ms")}
+        </>
+      )}
+      {module !== "notes" && (
+        <>
+          {choice("limit", "Maximum unpinned items", [10, 25, 50, 100, 200, 500, 1000])}
+          {choice("days", "Expire unpinned items", [0, 1, 3, 7, 14, 30, 90, 365], " days")}
+          <p>
+            Lower limits take effect immediately. Pin items to keep them. Expiration removes managed
+            copies permanently.
+          </p>
+        </>
+      )}
+      {module === "clipboard" && (
+        <Row title="Saved history">
+          <Clear module="clipboard" all />
+        </Row>
+      )}
+      {module === "notes" && (
+        <>
+          {flag("markdown", "Markdown by default")}
+          {flag(
+            "preview",
+            "Open Markdown in preview",
+            "New notes always open in the editor. External media and links stay inactive.",
+          )}
+          {choice("font", "Editor font size", [11, 12, 13, 14, 15, 16, 18, 20], " px")}
+          {choice("sort", "Sort by", ["created", "modified"])}
+          {choice("shortcut", "New note shortcut", [
+            "Off",
+            "CommandOrControl+Alt+N",
+            "Alt+Shift+Q",
+            "CommandOrControl+Shift+M",
+          ])}
+        </>
+      )}
+      <Row title="Module preferences">
+        <Button className="reset" onClick={() => void configure(module, defaults[module])}>
+          Reset preferences
+        </Button>
+      </Row>
+    </>
+  );
+}
+function Storage() {
+  const [usage, set] = useState<Record<string, number>>({});
+  const [message, status] = useState("");
+  const revision = useData((s) => s.revision);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh sizes on changes
+  useEffect(() => {
+    request<Record<string, number>>({ op: "usage" }).then(set).catch(failure);
+  }, [revision]);
+  return (
+    <>
+      <p>
+        Local data sizes include managed copies, saved clipboard items and note text. The database
+        also includes indexes and reusable space.
+      </p>
+      {Object.entries(usage).map(([k, v]) => (
+        <Row key={k} title={k[0].toUpperCase() + k.slice(1)}>
+          <span>{bytes(v)}</span>
+        </Row>
+      ))}
+      <Row title="Temporary files" detail="Sweep expired items and unused attachments.">
+        <Button
+          className="reset"
+          onClick={() =>
+            request({ op: "clean" })
+              .then(() => {
+                refresh();
+                status("Cleanup complete");
+              })
+              .catch(failure)
+          }
+        >
+          Clean up
+        </Button>
+      </Row>
+      <Row title="Clear shelf">
+        <Clear module="shelf" />
+      </Row>
+      <Row title="Clipboard">
+        <Clear module="clipboard" all />
+      </Row>
+      <Row title="Quick Notes">
+        <Button
+          className="reset"
+          onClick={() =>
+            request<boolean>({ op: "export", markdown: true })
+              .then((ok) => {
+                if (ok) status("Exported notes");
+              })
+              .catch(failure)
+          }
+        >
+          Export all notes
+        </Button>
+      </Row>
+      <p role="status">{message}</p>
+    </>
   );
 }

@@ -50,8 +50,14 @@ jobs:
           set -o pipefail
           mkdir -p reports
           pnpm test:rust 2>&1 | tee reports/rust.log
+      - name: Native clipboard notifications and round trip
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --locked system_clipboard -- --ignored 2>&1 | tee reports/clipboard.log
       - name: Rust lint
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --all-features -- -D warnings
+        run: |
+          set -o pipefail
+          cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --all-features -- -D warnings 2>&1 | tee reports/clippy.log
       - name: Exercise native WebView and IPC
         run: |
           set -o pipefail
@@ -61,6 +67,15 @@ jobs:
         run: |
           set -o pipefail
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked 2>&1 | tee reports/release.log
+      - name: Annotate build failures for API review
+        if: failure()
+        run: |
+          for report in reports/*.log; do
+            test -f "$report" || continue
+            grep -A6 -E '^(error|failures:|thread .*panicked|Error:)' "$report" | head -40 | while IFS= read -r line; do
+              printf '::error title=%s::%s\n' "$report" "$line"
+            done || true
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

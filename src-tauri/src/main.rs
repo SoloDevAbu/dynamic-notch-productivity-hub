@@ -5,6 +5,7 @@
 mod activity;
 mod config;
 mod geometry;
+mod hub;
 mod platform;
 mod shell;
 
@@ -151,13 +152,24 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             shell::settings(app)
         }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _, event| {
+                .with_handler(|app, key, event| {
                     if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        shell::action(app, "toggle");
+                        let settings = snapshot(app).settings;
+                        if settings
+                            .shortcut
+                            .parse::<tauri_plugin_global_shortcut::Shortcut>()
+                            .is_ok_and(|k| k == *key)
+                        {
+                            shell::action(app, "toggle");
+                        } else if settings.enabled {
+                            let _ = app.emit_to("main", "new-note", ());
+                        }
                     }
                 })
                 .build(),
@@ -166,6 +178,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             shell::setup(app.handle())?;
+            hub::setup(app.handle());
             #[cfg(feature = "smoke")]
             {
                 let handle = app.handle().clone();
@@ -177,7 +190,19 @@ fn main() {
             }
             Ok(())
         })
+        .on_webview_event(|view, event| {
+            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if view.label() == "main" {
+                    hub::dropped(view.app_handle(), paths)
+                }
+            }
+        })
         .on_window_event(|window, event| match event {
+            tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. })
+                if window.label() == "main" =>
+            {
+                hub::dropped(window.app_handle(), paths)
+            }
             tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "settings" => {
                 api.prevent_close();
                 let _ = window.hide();
@@ -199,6 +224,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            hub::productivity,
             bootstrap,
             update,
             resize,
@@ -208,6 +234,7 @@ fn main() {
         ]);
     #[cfg(not(feature = "smoke"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        hub::productivity,
         bootstrap,
         update,
         resize,
