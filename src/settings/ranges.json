@@ -1,0 +1,13 @@
+{
+  "width": [112, 320],
+  "height": [22, 60],
+  "panelWidth": [380, 800],
+  "panelHeight": [250, 560],
+  "radius": [8, 44],
+  "speed": [50, 180],
+  "intensity": [0, 100],
+  "hoverDelay": [0, 1500],
+  "collapseDelay": [100, 3000],
+  "offsetX": [-1200, 1200],
+  "offsetY": [0, 600]
+}

@@ -1,0 +1,157 @@
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { ArrowDownToLine, Boxes, FolderInput } from "lucide-react";
+import { engine, useHub } from "./engine/state";
+import { syncFrame, focus, native } from "./engine/bridge";
+import { dimensions, transition } from "./engine/animation";
+import { Panel } from "./widgets/Panel";
+import { registry } from "./widgets/registry";
+
+function Compact() {
+  const { widget, mode, activity } = useHub();
+  const w = registry.get(widget);
+  const active = mode === "activity" && activity;
+  const Icon = active ? ArrowDownToLine : (w?.icon ?? Boxes);
+  return (
+    <div className="compact">
+      <Icon size={18} />
+      <strong>{active ? active.title : (w?.name ?? "Widgets")}</strong>
+      {active ? (
+        <>
+          <progress value={active.progress} max={100} />
+          <small>{active.progress}%</small>
+        </>
+      ) : (
+        <>
+          <small>{w?.compact}</small>
+          <i />
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Notch() {
+  const { settings: s, mode, environment, phase, generation, activity } = useHub();
+  const [width, setWidth] = useState(innerWidth);
+  const reduced = Boolean(useReducedMotion()) || s.reduced;
+  const d = environment?.selected;
+  const target = dimensions(mode, s, d, native ? Infinity : width);
+  const { height, width: w, borderBottomLeftRadius: radius } = target;
+  const shown = mode !== "hidden";
+  const expanded = mode === "expanded";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: display and offset changes require native repositioning even at identical dimensions.
+  useEffect(() => {
+    if (!native) {
+      if (!shown || reduced) engine.finish(generation);
+      return;
+    }
+    if (phase !== "transitioning" || !shown || reduced)
+      void syncFrame({ width: w, height, radius, visible: shown });
+    if (!shown || reduced) engine.finish(generation);
+  }, [phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
+  useEffect(() => {
+    if (!expanded) focus(false);
+  }, [expanded]);
+  useEffect(() => {
+    const resize = () => setWidth(innerWidth);
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") engine.send("escape");
+    }
+    const release = () => engine.send("unlock");
+    window.addEventListener("resize", resize);
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, []);
+  function activate() {
+    if (!s.click || mode === "drop" || expanded) return;
+    engine.send("expand");
+    focus(true);
+  }
+  if (!shown) return null;
+  const x = native ? 0 : Math.max((w - width) / 2, Math.min((width - w) / 2, s.offsetX));
+  return (
+    <motion.div
+      className="notch"
+      data-mode={mode}
+      data-phase={phase}
+      style={{
+        left: "50%",
+        x: "-50%",
+        marginLeft: x,
+        top: native ? 0 : Math.min(s.offsetY, Math.max(0, innerHeight - height)),
+      }}
+      initial={false}
+      animate={target}
+      transition={transition(s, reduced)}
+      onUpdate={(frame) => {
+        if (native && typeof frame.width === "number" && typeof frame.height === "number") {
+          void syncFrame({
+            width: frame.width,
+            height: frame.height,
+            radius: Number(frame.borderBottomLeftRadius ?? radius),
+            visible: true,
+          });
+        }
+      }}
+      onAnimationComplete={() => engine.finish(generation)}
+      onPointerEnter={() => engine.send("enter")}
+      onPointerLeave={() => engine.send("leave")}
+      onPointerDown={() => {
+        engine.send("lock");
+        if (expanded) focus(true);
+      }}
+      onClick={activate}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        engine.send("drop");
+      }}
+      onDragOver={(e) => e.preventDefault()}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) engine.send("endDrop");
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        engine.send("endDrop");
+      }}
+    >
+      {!(expanded || mode === "drop") && (
+        <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
+      )}
+      <AnimatePresence initial={false}>
+        <motion.div
+          className="face"
+          key={mode === "activity" ? activity?.id : mode}
+          style={{ paddingTop: d?.inset ?? 0 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: reduced ? 0 : 0.12 }}
+        >
+          {expanded ? (
+            <Panel reduced={reduced} />
+          ) : mode === "drop" ? (
+            <div className="drop">
+              <FolderInput size={36} />
+              <strong>Drop zone preview</strong>
+              <small>Files stay where they are</small>
+            </div>
+          ) : mode === "compact" || mode === "activity" ? (
+            <Compact />
+          ) : (
+            <div className="idle">
+              <span />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </motion.div>
+  );
+}

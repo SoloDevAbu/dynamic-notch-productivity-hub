@@ -1,12 +1,10 @@
 # Dynamic Notch
 
-Offline desktop setup for Windows x64 and Apple Silicon macOS. The placeholder has one action. **Run local check** exercises Rust IPC on desktop and local React state in the browser. No productivity features are implemented.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Phase 1 provides the notch, activity presentation, widget navigation and a separate preferences window. The twelve widgets display samples. Dragging demonstrates a drop target and leaves files untouched.
 
-## Development
+## Run locally
 
-Install Node 24, pnpm 11.25.0 and stable Rust. Follow the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. Windows requires the MSVC C++ build tools and WebView2. macOS requires Xcode Command Line Tools and the ARM64 Rust toolchain.
-
-Run these commands from the repository root.
+Install Node 24, pnpm 11.25.0, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Use MSVC C++ Build Tools and WebView2 on Windows, or Xcode Command Line Tools and native ARM64 Rust on macOS.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,41 +12,22 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-Vite serves the browser preview on port 1420. Stop it before running `pnpm tauri dev`, which starts Vite itself. The shadcn/ui component source is in `src/components/ui`. Tailwind v4 runs through Vite.
+The browser preview on port 1420 starts expanded on a fresh profile. Use the bottom strip to change state, switch between simulated macOS, MacBook and Windows displays, or reopen settings. The preview stores preferences in localStorage.
+
+Stop the preview and run `pnpm tauri dev` for the desktop app. It starts its own Vite server in desktop mode. Hover or click the notch, or press Ctrl+Shift+Space on Windows or Command+Shift+Space on macOS. Pin keeps the panel open. Escape dismisses a focused panel. Use the tray or menu bar for settings, a sample activity, visibility and quit.
+
+Reopening the app brings up settings even when the tray is hidden. Use Display → Center on primary, then General → Enable notch and Show notch in the tray if needed. General → Restore defaults requires confirmation. Desktop preferences live in preferences.json in Tauri's app data directory for com.solodevabu.dynamicnotch.
 
 ## Codex Cloud
 
-On the Debian x64 Cloud image, use the existing checkout in /workspace/dynamic-notch-productivity-hub. Run `bash scripts/cloud-install.sh` once and after lockfile changes. Run `source scripts/cloud-env.sh` in each shell. The script selects workspace-local Rust and WebKit dependencies and system Chromium. Use `pnpm dev --host 0.0.0.0` for browser development. The Cloud image supports compilation and mock IPC testing. Full native UI checks require a working system WebView and graphical session.
+From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. The Cloud WebKit runtime may fail to start auxiliary processes. Use the native CI jobs to check desktop integration.
 
-## Verification
+## Verification and builds
 
-```sh
-pnpm build
-pnpm test
-pnpm test:rust
-pnpm test:e2e
-```
+Run `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e`. Desktop packaging uses `pnpm build:desktop` automatically. Install dependencies and packaging tools online. Runtime UI, sample data, preferences and diagnostics stay local. Windows bundles the offline WebView2 installer. macOS uses system WebKit.
 
-The production build runs TypeScript checks. Playwright serves dist on port 4173, blocks external requests, switches offline and clicks the button. Inspect screenshots in test-results and JUnit XML in reports. Run `pnpm exec playwright test --ui` for interactive inspection on a graphical machine.
-
-On a desktop with the platform prerequisites, run the packaged WebView smoke test.
-
-```sh
-pnpm tauri build --debug --no-bundle --features smoke -- --locked
-node scripts/native-smoke.mjs
-```
-
-The smoke build clicks the button inside the native WebView, waits for the Rust response and exits. Its test-only exit command is excluded from normal builds.
-
-## Packaging and CI
-
-Pushes, pull requests and manual runs trigger Desktop checks. Both jobs verify the runner architecture, run tests, then build unsigned installers. Run the matching command on the target OS.
-
-```sh
-pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
-pnpm tauri build --target aarch64-apple-darwin --bundles dmg -- --locked
-```
-
-Download installer-* and checks-* from the Actions run. The latter contains browser screenshots, test reports, native logs and failure traces when available. With GitHub CLI and Actions read access, use `gh run list --workflow desktop.yml`, `gh run view RUN_ID --log-failed` and `gh run download RUN_ID --dir reports/ci`.
-
-Dependency installation and packaging need network access. The Windows installer embeds the offline WebView2 installer. macOS uses system WebKit. The app bundles its assets locally and uses no external services, telemetry or CDN. Unsigned builds may trigger platform trust prompts.
+- [Testing, CI and artifact downloads](docs/TESTING.md)
+- [Architecture and adding widgets](docs/ARCHITECTURE.md)
+- [Platform differences and limitations](docs/PLATFORM_SUPPORT.md)
+- [Dependency decisions](docs/DEPENDENCIES.md) and [license inventory](docs/THIRD_PARTY_LICENSES.md)
+- [Roadmap](docs/ROADMAP.md)

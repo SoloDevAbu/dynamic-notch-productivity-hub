@@ -1,0 +1,6 @@
+{
+ "identifier":"desktop",
+ "description":"Local status updates and native drag events only",
+ "windows":["main","settings"],
+ "permissions":["core:event:allow-listen","core:event:allow-unlisten"]
+}
