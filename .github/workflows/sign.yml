@@ -1,0 +1,113 @@
+name: Sign candidate for internal verification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    environment: release-signing
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: rustup default stable
+      - name: Build and verify Authenticode
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+          TIMESTAMP: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (!$env:CERT -or !$env:PASSWORD -or $env:TIMESTAMP -notmatch '^https://') { throw "Missing signing settings" }
+          $pfx = Join-Path $env:RUNNER_TEMP "candidate.pfx"
+          $settings = Join-Path $env:RUNNER_TEMP "sign.json"
+          try {
+            [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:CERT))
+            $password = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -Password $password -CertStoreLocation Cert:\CurrentUser\My
+            Remove-Item Env:CERT,Env:PASSWORD
+            $windows = @{certificateThumbprint=$cert.Thumbprint;digestAlgorithm="sha256";timestampUrl=$env:TIMESTAMP;tsp=$true}
+            @{bundle=@{windows=$windows}} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 $settings
+            pnpm tauri build --config $settings --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+            if ($LASTEXITCODE) { throw "Signed build failed" }
+            $release = "src-tauri/target/x86_64-pc-windows-msvc/release"
+            $installer = Get-Item "$release/bundle/nsis/*.exe"
+            $process = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+            if ($process.ExitCode) { throw "Installation failed" }
+            foreach ($path in @($installer.FullName, "$env:LOCALAPPDATA\Dynamic Notch\dynamic-notch.exe")) {
+              $signature = Get-AuthenticodeSignature -FilePath $path
+              if ($signature.Status -ne "Valid" -or !$signature.TimeStamperCertificate -or $signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "Invalid signature" }
+            }
+            New-Item -ItemType Directory -Path signed
+            Copy-Item $installer.FullName signed
+          } finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey }
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+      - name: Build with Developer ID and verify notarization
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          : "${CERT:?}" "${CERT_PASSWORD:?}" "${APPLE_SIGNING_IDENTITY:?}" "${APPLE_ID:?}" "${APPLE_PASSWORD:?}" "${APPLE_TEAM_ID:?}"
+          umask 077
+          keychain="$RUNNER_TEMP/candidate.keychain-db"
+          p12="$RUNNER_TEMP/candidate.p12"
+          pass=$(openssl rand -hex 32)
+          trap 'security delete-keychain "$keychain" || true; rm -f "$p12"' EXIT
+          security create-keychain -p "$pass" "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          printf %s "$CERT" | base64 -D > "$p12"
+          security import "$p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain"
+          unset CERT CERT_PASSWORD pass
+          pnpm tauri build --target aarch64-apple-darwin --bundles app,dmg -- --locked
+          root=src-tauri/target/aarch64-apple-darwin/release/bundle
+          app="$root/macos/Dynamic Notch.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun stapler validate "$app"
+          spctl -a -t exec -vv "$app"
+          mkdir signed
+          cp "$root"/dmg/*.dmg signed/
+          dmg=(signed/*.dmg)
+          codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          codesign --verify --strict "$dmg"
+          spctl -a -t open --context context:primary-signature -vv "$dmg"
+      - name: Hash final package
+        shell: bash
+        run: |
+          cd signed
+          if [[ "$RUNNER_OS" == "Windows" ]]; then sha256sum *.exe > SHA256SUMS; else shasum -a 256 *.dmg > SHA256SUMS; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-candidate-${{ runner.os }}
+          path: signed/
+          if-no-files-found: error

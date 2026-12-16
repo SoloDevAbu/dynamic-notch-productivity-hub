@@ -160,7 +160,7 @@ export function Notch() {
       <AnimatePresence initial={false}>
         <motion.div
           className="face"
-          key={mode === "activity" ? activity?.id : mode}
+          key={mode === "activity" ? "compact" : mode}
           style={{ paddingTop: d?.inset ?? 0 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

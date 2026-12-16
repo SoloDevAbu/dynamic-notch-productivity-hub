@@ -43,7 +43,7 @@ const artifact = resolve(process.argv[2]);
 const sha = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const sum = sha(artifact);
 writeFileSync(artifact + ".sha256", sum + "  " + basename(artifact) + "\n");
-console.log("Installer bytes", statSync(artifact).size, "SHA-256", sum);
+console.log("::notice title=Installer::Bytes", statSync(artifact).size, "SHA-256", sum);
 const run = (file, ...args) => execFileSync(file, args, { timeout: 180000, stdio: "inherit" });
 function install(file, upgrade = false) {
   console.log("Installing", basename(file), upgrade ? "upgrade" : "clean");
@@ -72,12 +72,20 @@ function install(file, upgrade = false) {
       existsSync(join(resources, "notices/THIRD-PARTY.txt")),
       "Missing bundled acknowledgements",
     );
+    // Tauri's bundler patches the first bundle token before packaging and
+    // restores the original file after bundling. No other byte may change.
+    const expected = readFileSync(resolve(process.argv[3]));
+    if (win) {
+      const at = expected.indexOf("__TAURI_BUNDLE_TYPE_VAR_UNK");
+      assert(at >= 0, "Missing bundle token in release build");
+      expected.write("__TAURI_BUNDLE_TYPE_VAR_NSS", at, "ascii");
+    }
     assert.equal(
       sha(exe),
-      sha(resolve(process.argv[3])),
-      "Installed binary differs from release build",
+      createHash("sha256").update(expected).digest("hex"),
+      "Installed binary differs from packaged release build",
     );
-    console.log("Executable bytes", statSync(exe).size);
+    console.log("::notice title=Executable::Bytes", statSync(exe).size);
   }
 }
 async function launch(second = false) {
@@ -85,14 +93,14 @@ async function launch(second = false) {
   try {
     await once(proc, "spawn");
     await delay(5000);
-    assert.equal(proc.exitCode, null, "App exited during launch");
+    assert(proc.exitCode === null && !proc.signalCode, "App exited during launch");
     assert(existsSync(database), "No local database after launch");
     if (second) {
       const duplicate = spawn(exe, [], { stdio: "ignore" });
       try {
         const [code] = await once(duplicate, "exit", { signal: AbortSignal.timeout(15000) });
         assert.equal(code, 0, "Second instance failed");
-        assert.equal(proc.exitCode, null, "Original instance exited");
+        assert(proc.exitCode === null && !proc.signalCode, "Original instance exited");
       } finally {
         if (duplicate.exitCode === null) duplicate.kill();
       }
@@ -147,6 +155,6 @@ if (
   install(artifact, true);
   await launch();
   checkDb(4);
-  console.log("Upgrade from Phase 3 retained the test note");
+  console.log("::notice title=Upgrade::Upgrade from Phase 3 retained the test note");
   await uninstall();
-} else console.log("Previous artifact unavailable. Upgrade NOT VERIFIED");
+} else console.log("::warning::Previous artifact unavailable. Upgrade NOT VERIFIED");

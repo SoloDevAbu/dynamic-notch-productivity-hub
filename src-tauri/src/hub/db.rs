@@ -111,6 +111,9 @@ impl Db {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&root, fs::Permissions::from_mode(0o700))?;
         }
+        // SQLite NOFOLLOW checks every component. macOS uses /var -> /private/var
+        // for temporary profiles. Resolve ancestors only after rejecting a linked root.
+        let root = dunce::canonicalize(root)?;
         let objects = root.join("objects");
         fs::create_dir_all(&objects)?;
         if !objects.symlink_metadata()?.is_dir() {

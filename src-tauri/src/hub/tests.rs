@@ -320,6 +320,12 @@ fn storage_rejects_links() -> Result<()> {
     let root = tmp.path().join("linked");
     symlink(tmp.path(), &root)?;
     assert!(Db::open(root).is_err());
+    // A platform alias above the private root is safe after canonicalization.
+    let aliased = Db::open(tmp.path().join("linked").join("profile"))?;
+    assert_eq!(
+        aliased.root,
+        dunce::canonicalize(tmp.path().join("profile"))?
+    );
     let real = tmp.path().join("real");
     fs::create_dir(&real)?;
     symlink(tmp.path().join("missing"), real.join("hub.sqlite"))?;

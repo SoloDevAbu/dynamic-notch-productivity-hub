@@ -12,7 +12,7 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked -- -D warnings
 ```
 
-Vitest exercises the engine, settings and registry. Rust tests check activity validation, migration, serialization, invalid values, monitor selection and scaled geometry. Playwright serves the browser build on port 4173. It checks offline interaction, settings persistence, hover, pin, drop, simulated displays and navigation. Inspect test-results for screenshots and failure traces. Use pnpm exec playwright test --ui on a graphical machine.
+Vitest exercises the engine, settings and registry. Rust tests check timers, storage, migration, serialization, invalid values, monitor selection and scaled geometry. Playwright serves the browser build on port 4173. It checks offline interaction, settings persistence, hover, pin, drop, simulated displays and navigation. Inspect test-results for screenshots and failure traces. Use pnpm exec playwright test --ui on a graphical machine.
 
 ## Desktop
 
@@ -32,7 +32,7 @@ pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 pnpm tauri build --target aarch64-apple-darwin --bundles dmg -- --locked
 ```
 
-Desktop checks run on pushes, pull requests and manual dispatch. Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
+Desktop checks run on pushes to main, pull requests and manual dispatch. Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
 
 ## Manual verification
 
@@ -54,3 +54,11 @@ On actual machines, drag multiple files and folders into the collapsed notch, ca
 - Rust tests use temporary databases, synthetic timestamps and interface counters alongside real CPU and memory collection. Run the compiled test executable with `--exact hub::monitor::tests::sustained_sampling` under a process profiler for six readings at one-second spacing. This measures the isolated sampler and test runtime. Use Task Manager and Activity Monitor for full application numbers, including WebView children.
 - Native smoke creates a disposable profile, refreshes the application catalog, adds and deletes a website without opening it, exercises stopwatch commands and checks for a real RAM measurement in the rendered monitor. Native notifications are suppressed in smoke builds. The installed build still needs a device check for real launches, default handlers, packaged applications, shortcut conflicts, native icon quality, chime, notification permissions, sleep and restart recovery.
 - On a laptop, compare CPU, RAM, battery and storage with OS tools. Verify interface reconnects, unplug and reconnect power, set a temporary low alert threshold, check cooldown and restore defaults. Compare visible sampling with paused and opt-in background behavior. Avoid collecting private data in screenshots or logs.
+
+## Release candidate
+
+Run the full commands above and check both workflow YAML files with actionlint. Run pnpm audit, cargo audit --file src-tauri/Cargo.lock and node scripts/compliance.mjs. Use fresh synthetic profiles. Release tests exercise all six widgets at 380 × 250, rapid switching, keyboard recovery, reduced motion and offline network assertions. Timer completion must have one compact face throughout the state change. Review every screenshot and switch-performance.json. See [performance](PERFORMANCE.md) for the isolated desktop comparison.
+
+Rust cases cover old schemas, malformed settings quarantine, linked paths, interrupted staging, unknown objects, attached images, clipboard filters, oversize or invalid data and additive restore rollback. To check native backup UI manually, create a note and completed focus session, export, edit the note, import and verify the conflict is skipped. Test cancel, a read-only destination, a truncated file and import into a second empty test account.
+
+On disposable hosted runners scripts/verify-installer.mjs silently installs NSIS or verifies and mounts the DMG and copies the app into a temporary folder. It compares binary bytes including Tauri’s NSIS marker, checks bundled notices, launches the release, checks a second process exits, inserts a synthetic note, terminates and relaunches, verifies schema and integrity, then runs the uninstaller or removes the temporary app. When the previous main artifact is available it checks an in-place upgrade with a seeded v3 database. Inspect the Upgrade annotation. The test terminates its own process. Graceful tray quit, real user interaction, Gatekeeper and zero-network installation still require manual checks.

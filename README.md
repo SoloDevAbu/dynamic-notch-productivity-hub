@@ -1,6 +1,6 @@
 # Dynamic Notch
 
-An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Phase 3 adds Quick Launcher, Focus Timer and System Monitor alongside File Shelf, Clipboard Manager and Quick Notes. Six other widgets remain previews. No account, telemetry, CDN or network service is required.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.0.0-rc.1 is an unsigned internal candidate for the six widgets below. No account, telemetry, CDN or network service is required.
 
 ## Use the notch
 
@@ -11,6 +11,8 @@ An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Phas
 - **Focus Timer** toggles with Ctrl+Alt+T or Command+Option+T. Reset or cancel an active timer before changing modes. Pomodoro defaults to four 25-minute sessions with five-minute short breaks and a 15-minute long break. Breaks and new sessions start on demand unless enabled in Settings. Countdown accepts 1–86,400 seconds. Stopwatch records up to 200 laps. A running or paused timer stays accessible after collapse. Adjust notifications, chime, compact visibility and shortcuts in Settings.
 - **System Monitor** shows live local counters. Select a metric for hardware, volume or interface details. Choose up to three compact metrics in Settings. Sampling defaults to every two seconds when visible. Background sampling and all alerts start off. A dash indicates an unavailable or warming sensor. Browser preview data is simulated.
 - **Settings** provides sorting, retention, exclusions, storage usage and module resets. Defaults keep 100 unpinned shelf items and 200 unpinned clipboard items for seven days each. Pinned items survive expiration and count limits. Lowering limits can remove entries immediately. Back up important data separately.
+
+Use Settings → Storage to back up saved notes and completed focus sessions to a private JSON file. Restore adds missing records only. Before upgrading, quit and back up your full local profile as explained in the [installation guide](docs/INSTALLATION.md).
 
 ## Run locally
 
@@ -24,7 +26,7 @@ pnpm dev
 
 The browser preview on port 1420 starts expanded on a fresh profile. Use the bottom strip to change state, switch between simulated macOS, MacBook and Windows displays, or reopen settings. The preview stores sample content and preferences in localStorage. Drop test files or paste text into the enabled history widget to simulate events. Use synthetic data. Desktop drag-out and background monitoring require Tauri.
 
-Stop the preview and run `pnpm tauri dev` for the desktop app. It starts its own Vite server in desktop mode. Hover or click the notch, or press Ctrl+Shift+Space on Windows or Command+Shift+Space on macOS. Pin keeps the panel open. Escape dismisses a focused panel. Use the tray or menu bar for settings, a sample activity, visibility and quit.
+Stop the preview and run `pnpm tauri dev` for the desktop app. It starts its own Vite server in desktop mode. Hover or click the notch, or press Ctrl+Shift+Space on Windows or Command+Shift+Space on macOS. Pin keeps the panel open. Escape dismisses a focused panel. Use the tray or menu bar for settings, visibility and quit.
 
 Reopening the app brings up settings even when the tray is hidden. Use Display → Center on primary, then General → Enable notch and Show notch in the tray if needed. General → Restore defaults requires confirmation. Desktop preferences live in preferences.json in Tauri's app data directory for com.solodevabu.dynamicnotch.
 
@@ -40,4 +42,7 @@ Run `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e`
 - [Architecture and adding widgets](docs/ARCHITECTURE.md)
 - [Platform differences and limitations](docs/PLATFORM_SUPPORT.md)
 - [Dependency decisions](docs/DEPENDENCIES.md) and [license inventory](docs/THIRD_PARTY_LICENSES.md)
+- [User guide](docs/USER_GUIDE.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Performance](docs/PERFORMANCE.md), [security](docs/SECURITY.md), [privacy draft](docs/PRIVACY.md) and [EULA draft](docs/EULA.md)
+- [Release process](docs/RELEASE_PROCESS.md) and [candidate notes](CHANGELOG.md)
 - [Roadmap](docs/ROADMAP.md)

@@ -21,6 +21,7 @@ const packages = json(
   "--locked",
 ).packages;
 const licenses = json("pnpm", "licenses", "list", "--json");
+const upstream = JSON.parse(readFileSync("scripts/upstream-licenses.json", "utf8"));
 const components = [],
   notices = new Map(),
   missing = [],
@@ -67,7 +68,15 @@ function add(type, name, version, license, dir) {
     notices.get(content).add(ref);
     if (!/^notice/i.test(file)) found = true;
   }
-  if (!found) missing.push(ref);
+  if (!found) {
+    const extra = upstream.find((v) => v.packages.includes(ref));
+    if (!extra) missing.push(ref);
+    else {
+      const body = extra.sources.join("\n") + "\n\n" + extra.text;
+      if (!notices.has(body)) notices.set(body, new Set());
+      notices.get(body).add(ref);
+    }
+  }
 }
 for (const p of packages)
   if (p.source) add("cargo", p.name, p.version, p.license, dirname(p.manifest_path));
@@ -87,6 +96,7 @@ writeFileSync(
 writeFileSync("reports/licenses.json", JSON.stringify({ inventory, missing, rejected }, null, 2));
 const sections = [
   inventory.join("\n"),
+  "Additional attributions and licenses\n" + readFileSync("docs/THIRD_PARTY_LICENSES.md", "utf8"),
   ...Array.from(notices, ([body, refs]) => [...refs].sort().join(", ") + "\n\n" + body),
 ];
 writeFileSync("src-tauri/notices/THIRD-PARTY.txt", sections.join("\n\n----------------\n"));
@@ -94,7 +104,7 @@ console.log(
   components.length,
   "packages,",
   missing.length,
-  "without root text,",
+  "with no collected license file,",
   rejected.length,
   "unapproved expressions",
 );

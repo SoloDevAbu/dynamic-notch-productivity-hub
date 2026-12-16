@@ -32,4 +32,4 @@ fi
 pkg-config --modversion webkit2gtk-4.1
 test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
 pnpm install --frozen-lockfile
-cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu
+cargo fetch --locked --manifest-path src-tauri/Cargo.toml
