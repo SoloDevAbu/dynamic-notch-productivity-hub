@@ -2,7 +2,6 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
-mod activity;
 mod config;
 mod geometry;
 mod hub;
@@ -132,22 +131,21 @@ fn smoke_passed(window: WebviewWindow) {
         return;
     }
     shell::settings(window.app_handle());
-    let settings = window
-        .app_handle()
-        .get_webview_window("settings")
-        .expect("settings window");
-    // GTK can queue show() until the IPC handler yields to the event loop.
+    let handle = window.app_handle().clone();
     std::thread::spawn(move || {
-        for _ in 0..60 {
-            if settings.is_visible().unwrap_or(false) {
+        for _ in 0..200 {
+            if handle
+                .get_webview_window("settings")
+                .is_some_and(|w| w.is_visible().unwrap_or(false))
+            {
                 println!("Native check passed");
-                settings.app_handle().exit(0);
+                handle.exit(0);
                 return;
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
         eprintln!("Settings did not open");
-        settings.app_handle().exit(1);
+        handle.exit(1);
     });
 }
 
@@ -159,7 +157,6 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -195,22 +192,12 @@ fn main() {
             }
             Ok(())
         })
-        .on_webview_event(|view, event| {
-            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                if view.label() == "main" {
-                    hub::dropped(view.app_handle(), paths)
-                }
-            }
-        })
         .on_window_event(|window, event| match event {
+            // Wry dispatches WindowContent drops to the window, not child WebViews.
             tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. })
                 if window.label() == "main" =>
             {
                 hub::dropped(window.app_handle(), paths)
-            }
-            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "settings" => {
-                api.prevent_close();
-                let _ = window.hide();
             }
             tauri::WindowEvent::Focused(false) if window.label() == "main" => {
                 let _ = window.emit("action", "outside");

@@ -80,8 +80,8 @@ fn resolves(path: &Path) -> bool {
         })
     }
 }
-fn valid(path: &Path) -> bool {
-    if !local(path) || !path.exists() {
+pub(super) fn valid(path: &Path) -> bool {
+    if !local(path) || path.is_symlink() || !path.exists() {
         return false;
     }
     #[cfg(windows)]
@@ -90,7 +90,23 @@ fn valid(path: &Path) -> bool {
     }
     !matches!(
         extension(path).as_str(),
-        "bat" | "cmd" | "ps1" | "vbs" | "js" | "url" | "command" | "sh" | "scpt"
+        "bat"
+            | "cmd"
+            | "ps1"
+            | "vbs"
+            | "js"
+            | "url"
+            | "command"
+            | "sh"
+            | "scpt"
+            | "hta"
+            | "wsf"
+            | "wsh"
+            | "jse"
+            | "vbe"
+            | "psm1"
+            | "reg"
+            | "desktop"
     )
 }
 fn discover(dirs: Vec<PathBuf>, bundle: bool) -> Vec<PathBuf> {

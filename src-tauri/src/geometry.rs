@@ -54,7 +54,10 @@ impl Display {
         if !(1.0..=900.0).contains(&w)
             || !(1.0..=640.0).contains(&h)
             || !(0.0..=64.0).contains(&r)
+            || !self.scale.is_finite()
             || self.scale <= 0.0
+            || self.width == 0
+            || self.height == 0
         {
             return Err("Invalid window dimensions".into());
         }
@@ -132,6 +135,10 @@ mod tests {
         let mut s = Settings::default();
         let f = d.frame(&s, 400., 300., 20.).unwrap();
         assert_eq!((f.x, f.y, f.width, f.height), (-2000, 80, 800, 600));
+        for scale in [0., -1., f64::NAN, f64::INFINITY] {
+            let broken = Display { scale, ..d.clone() };
+            assert!(broken.frame(&s, 400., 300., 20.).is_err());
+        }
         s.offset_x = 1200;
         s.offset_y = 600;
         let f = d.frame(&s, 800., 500., 20.).unwrap();

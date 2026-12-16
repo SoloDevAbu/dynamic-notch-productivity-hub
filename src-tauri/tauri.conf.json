@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Dynamic Notch",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "identifier": "com.solodevabu.dynamicnotch",
   "build": {
     "beforeDevCommand": "pnpm dev --mode desktop",
@@ -41,7 +41,8 @@
         "minHeight": 440,
         "visible": false,
         "center": true,
-        "focus": false
+        "focus": false,
+        "create": false
       }
     ],
     "security": {
@@ -52,6 +53,7 @@
   },
   "bundle": {
     "active": true,
+    "resources": ["notices/"],
     "targets": [
       "nsis",
       "dmg"
@@ -64,10 +66,19 @@
     "windows": {
       "webviewInstallMode": {
         "type": "offlineInstaller"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
       }
     },
     "macOS": {
-      "minimumSystemVersion": "12.0"
-    }
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true,
+      "bundleVersion": "10001"
+    },
+    "shortDescription": "Offline desktop productivity hub",
+    "longDescription": "A desktop notch for files, clipboard history, notes, application shortcuts, focus sessions and local system metrics."
   }
 }

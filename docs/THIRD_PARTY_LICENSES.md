@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 0.1.0. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 1.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
 ## JavaScript packages installed in Cloud
 
@@ -760,7 +760,6 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - tauri-plugin-notification 2.8.1 — Apache-2.0 OR MIT
 - tauri-plugin-opener 2.7.3 — Apache-2.0 OR MIT
 - tauri-plugin-single-instance 2.5.5 — Apache-2.0 OR MIT
-- tauri-plugin-store 2.5.1 — Apache-2.0 OR MIT
 - tauri-runtime 2.12.4 — Apache-2.0 OR MIT
 - tauri-runtime-wry 2.12.5 — Apache-2.0 OR MIT
 - tauri-utils 2.10.4 — Apache-2.0 OR MIT

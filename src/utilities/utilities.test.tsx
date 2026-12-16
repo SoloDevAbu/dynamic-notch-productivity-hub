@@ -21,6 +21,13 @@ test("search ranks favourites, recent items and tolerates spelling errors only w
     { ...base, label: "Terminal", recent: 500 },
     { ...base, label: "Maps", pinned: true, position: 3 },
   ];
+  const large = createIndex(
+    Array.from({ length: 1000 }, (_, i) => ({ ...base, id: String(i), label: `Calculator ${i}` })),
+    true,
+  );
+  const then = performance.now();
+  for (let i = 0; i < 30; i++) expect(large(`clculator ${i}`).length).toBeGreaterThan(0);
+  console.log("Mean fuzzy search over 1000 entries (ms)", (performance.now() - then) / 30);
   const index = createIndex(apps, true);
   expect(index("").map((e) => e.label)).toEqual(["Maps", "Mail", "Terminal", "Calculator"]);
   expect(index("clculator")[0]).toEqual(base);

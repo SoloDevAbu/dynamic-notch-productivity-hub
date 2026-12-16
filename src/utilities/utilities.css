@@ -359,3 +359,35 @@
 .launcher .find input:focus-visible {
   outline: none;
 }
+
+@container (max-height: 322px) {
+  .panel {
+    grid-template-rows: 30px minmax(0, 1fr) 38px;
+    gap: 5px;
+    padding-block: 7px;
+  }
+  .panel nav {
+    padding-top: 3px;
+  }
+  .timer-ui .mode-tabs button {
+    height: 24px;
+  }
+  .timer-ui .time-grid {
+    min-height: 108px;
+  }
+  .timer-ui .dial {
+    width: min(100%, calc(100cqh - 146px));
+  }
+  .timer-ui .timer-actions {
+    gap: 5px;
+  }
+  .timer-ui .focus-stats span {
+    line-height: 1.75;
+  }
+  .timer-ui .laps {
+    max-height: 62px;
+  }
+  .timer-ui .presets form {
+    margin-top: 4px;
+  }
+}

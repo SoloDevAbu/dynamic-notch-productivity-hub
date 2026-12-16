@@ -29,24 +29,31 @@ export function Panel({ reduced }: { reduced: boolean }) {
           <span role="status" className="notice">
             {activity.title}
           </span>
-        ) : (
-          !["clipboard", "notes", "shelf", "focus", "system", "launcher"].includes(id) && (
-            <span className="sample">Preview</span>
-          )
-        )}
+        ) : null}
         <div className="flex-1" />
         <button
           type="button"
+          title="Pin expanded"
           aria-label="Pin expanded"
           aria-pressed={s.pinned}
           onClick={() => change({ pinned: !s.pinned })}
         >
           <Pin />
         </button>
-        <button type="button" aria-label="Open settings" onClick={openSettings}>
+        <button
+          type="button"
+          title="Open settings"
+          aria-label="Open settings"
+          onClick={openSettings}
+        >
           <Settings2 />
         </button>
-        <button type="button" aria-label="Collapse" onClick={() => engine.send("escape")}>
+        <button
+          type="button"
+          title="Collapse"
+          aria-label="Collapse"
+          onClick={() => engine.send("escape")}
+        >
           <ChevronUp />
         </button>
       </header>
@@ -70,11 +77,14 @@ export function Panel({ reduced }: { reduced: boolean }) {
             transition={{ duration: reduced ? 0 : 0.14 }}
           >
             {w ? (
-              <Suspense fallback={null}>
-                <w.Expanded
-                  widget={w}
-                  showDescription={s.widgetSettings[id]?.showDescription ?? true}
-                />
+              <Suspense
+                fallback={
+                  <span role="status" className="notice">
+                    Loading…
+                  </span>
+                }
+              >
+                <w.Expanded />
               </Suspense>
             ) : (
               <button type="button" onClick={openSettings}>
@@ -98,7 +108,9 @@ export function Panel({ reduced }: { reduced: boolean }) {
               <button
                 type="button"
                 key={key}
-                title={item.name}
+                title={
+                  s.widgetSettings[key]?.showDescription === false ? item.name : item.description
+                }
                 aria-label={item.name}
                 aria-pressed={key === id}
                 onClick={() => engine.select(key)}

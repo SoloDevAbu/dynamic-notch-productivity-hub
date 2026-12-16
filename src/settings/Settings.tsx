@@ -174,7 +174,7 @@ function Widgets() {
         id="defaultWidget"
         options={visible(s).map((id) => [id, registry.get(id)?.name ?? id])}
       />
-      <p>Preview widgets use sample content. Hide a widget to remove it from navigation.</p>
+      <p>Hide a widget to remove it from navigation. Manage clipboard recording separately.</p>
       {s.order.map((id, i) => {
         const w = registry.get(id);
         if (!w) return null;
@@ -226,7 +226,7 @@ function Widgets() {
                   })
                 }
               />{" "}
-              Show details
+              Show description in tooltip
             </label>
           </div>
         );
@@ -403,7 +403,7 @@ function PageContent({ page }: { page: Page }) {
     case "About":
       return (
         <>
-          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 3">
+          <Row title="Dynamic Notch" detail="Offline productivity hub · Release candidate">
             <span>v{env?.version}</span>
           </Row>
           <Row title="Platform">
@@ -639,6 +639,19 @@ function ModuleSettings({ module }: { module: Module }) {
   );
 }
 function Storage() {
+  const [busy, setBusy] = useState(false);
+  async function backup(restore: boolean) {
+    setBusy(true);
+    try {
+      const result = await request<number | boolean | null>({ op: "backup", restore });
+      if (result !== null)
+        status(restore ? `Added ${result} records. Existing records were kept.` : "Backup saved");
+    } catch (e) {
+      failure(e);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [usage, set] = useState<Record<string, number>>({});
   const [message, status] = useState("");
   const revision = useData((s) => s.revision);
@@ -657,6 +670,21 @@ function Storage() {
           <span>{bytes(v)}</span>
         </Row>
       ))}
+      <Row
+        title="Backup and restore"
+        detail={
+          native
+            ? "Saved notes and focus history only. Plaintext JSON up to 32 MiB. Restore skips existing IDs."
+            : "Requires the desktop app and a native file picker."
+        }
+      >
+        <Button disabled={!native || busy} onClick={() => void backup(false)}>
+          Back up
+        </Button>
+        <Button disabled={!native || busy} onClick={() => void backup(true)}>
+          Restore
+        </Button>
+      </Row>
       <Row title="Temporary files" detail="Sweep expired items and unused attachments.">
         <Button
           className="reset"

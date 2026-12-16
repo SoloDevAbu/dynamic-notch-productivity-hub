@@ -1,3 +1,4 @@
+mod backup;
 mod clipboard;
 mod db;
 mod files;
@@ -110,6 +111,9 @@ pub fn dropped(app: &AppHandle, paths: &[PathBuf]) {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Request {
     Preferences,
+    Backup {
+        restore: bool,
+    },
     Configure {
         module: Module,
         changes: Value,
@@ -205,6 +209,7 @@ fn configure(app: &AppHandle, module: Module, changes: Value) -> Result<Value> {
 fn run(app: &AppHandle, request: Request) -> Result<Value> {
     use Request::*;
     match request {
+        Backup { restore } => return backup::run(app, restore),
         Configure { module, changes } => return configure(app, module, changes),
         Pick { folders } => {
             let dialog = app.dialog().file();
@@ -337,6 +342,9 @@ fn run(app: &AppHandle, request: Request) -> Result<Value> {
 #[tauri::command]
 pub async fn productivity(app: AppHandle, request: Request) -> std::result::Result<Value, String> {
     let message = match request {
+        Request::Backup { .. } => {
+            "Backup failed. Use a new filename or a valid backup up to 32 MiB."
+        }
         Request::File { .. } => "File unavailable or action unsupported",
         Request::Configure { .. } => "Check preferences and shortcut availability",
         Request::Export { .. } => "Export failed. Choose a new filename",

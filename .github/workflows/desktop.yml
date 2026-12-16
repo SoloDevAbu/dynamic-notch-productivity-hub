@@ -1,10 +1,47 @@
 name: Desktop checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit@0.23.0
+      - name: Audit both lockfiles
+        run: |
+          mkdir -p reports
+          status=0
+          pnpm audit --json > reports/npm-audit.json || status=1
+          cargo audit --file src-tauri/Cargo.lock --json > reports/rust-audit.json || status=1
+          node scripts/compliance.mjs
+          cp src-tauri/notices/THIRD-PARTY.txt CHANGELOG.md reports/
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-audits
+          path: reports/
   desktop:
     strategy:
       fail-fast: false
@@ -14,10 +51,12 @@ jobs:
             target: x86_64-pc-windows-msvc
             bundle: nsis
             extension: exe
+            binary: dynamic-notch.exe
           - runner: macos-15
             target: aarch64-apple-darwin
             bundle: dmg
             extension: dmg
+            binary: bundle/macos/Dynamic Notch.app/Contents/MacOS/dynamic-notch
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
@@ -44,16 +83,18 @@ jobs:
       - name: React tests
         run: pnpm test --reporter=default --reporter=junit --outputFile.junit=reports/frontend.xml
       - name: Browser interaction and screenshots
-        run: pnpm test:e2e
+        run: |
+          set -o pipefail
+          pnpm test:e2e 2>&1 | tee reports/browser.log
       - name: Rust tests
         run: |
           set -o pipefail
           mkdir -p reports
-          pnpm test:rust 2>&1 | tee reports/rust.log
+          pnpm test:rust -- --nocapture 2>&1 | tee reports/rust.log
       - name: Native clipboard notifications and round trip
         run: |
           set -o pipefail
-          cargo test --manifest-path src-tauri/Cargo.toml --locked system_clipboard -- --ignored 2>&1 | tee reports/clipboard.log
+          cargo test --manifest-path src-tauri/Cargo.toml --locked system_clipboard -- --ignored --nocapture 2>&1 | tee reports/clipboard.log
       - name: Rust lint
         run: |
           set -o pipefail
@@ -71,12 +112,28 @@ jobs:
         run: |
           set -o pipefail
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked 2>&1 | tee reports/release.log
+      - name: Download the prior main build for upgrade testing while retained
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: installer-${{ matrix.target }}
+          path: previous
+          github-token: ${{ github.token }}
+          run-id: 49733669910
+      - name: Verify clean install, launch, restart, single instance, removal and available upgrade
+        run: |
+          set -o pipefail
+          release=src-tauri/target/${{ matrix.target }}/release
+          node scripts/verify-installer.mjs "$release"/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }} "$release/${{ matrix.binary }}" 2>&1 | tee reports/installer.log
+          cat reports/installer.log >> "$GITHUB_STEP_SUMMARY"
+          cp CHANGELOG.md reports/
+          grep -E 'sample duration|capture and persistence|indexed 40-row' reports/{rust,clipboard}.log >reports/performance.txt
       - name: Annotate build failures for API review
         if: failure()
         run: |
           for report in reports/*.log; do
             test -f "$report" || continue
-            grep -A6 -E '^(error|failures:|thread .*panicked|Error:)' "$report" | head -40 | while IFS= read -r line; do
+            grep -A6 -E '^(error|failures:|thread .*panicked|.*Error|.*failed|.*FAIL)' "$report" | head -40 | while IFS= read -r line; do
               printf '::error title=%s::%s\n' "$report" "$line"
             done || true
           done
@@ -90,5 +147,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.target }}
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
+            src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.sha256
           if-no-files-found: error

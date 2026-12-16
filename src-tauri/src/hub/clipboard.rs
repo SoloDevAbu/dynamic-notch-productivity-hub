@@ -124,8 +124,22 @@ pub fn classify(text: &str) -> &'static str {
     }
 }
 fn sensitive(text: &str) -> bool {
+    if text.split_whitespace().any(|part| {
+        part.contains("://")
+            && part.contains('@')
+            && url::Url::parse(part)
+                .is_ok_and(|u| !u.username().is_empty() || u.password().is_some())
+    }) {
+        return true;
+    }
     let lower = text.to_ascii_lowercase();
     [
+        "github_pat_",
+        "ghp_",
+        "authorization:",
+        "sk_live_",
+        "xoxb-",
+        "access_key",
         "password",
         "passcode",
         "secret",
@@ -184,8 +198,7 @@ impl Db {
         let key = id();
         let bytes = data.len() as i64;
         if kind == "image" {
-            let dir = self.object(&key)?;
-            fs::create_dir(&dir)?;
+            let dir = self.stage_object(&key)?;
             fs::write(dir.join("image.png"), data)?;
         }
         let tx = self.sql.transaction()?;
