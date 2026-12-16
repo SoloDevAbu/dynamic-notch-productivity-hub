@@ -20,6 +20,7 @@ export type Item = Omit<Note, "body"> & {
 export type Page = { total: number; items: Item[] };
 export type Added = { added: number; failed: number };
 export type Action =
+  | { op: "backup"; restore: boolean }
   | { op: "preferences" | "clean" | "usage" }
   | { op: "configure"; module: Module; changes: object }
   | { op: "list"; module: Module; q: string; kind: string; offset: number }
@@ -107,31 +108,37 @@ export function startDrag(id: string) {
 }
 export async function init() {
   const off: (() => void)[] = [];
-  if (import.meta.env.MODE === "desktop") {
-    off.push(
-      await listen<Preferences>("hub-preferences", (e) => {
-        useData.setState({ prefs: e.payload });
-        refresh();
-      }),
-      await listen("hub-changed", refresh),
-      await listen<string>("hub-warning", (e) => failure(e.payload)),
-    );
-    if (!preferencesWindow)
+  try {
+    if (import.meta.env.MODE === "desktop") {
       off.push(
-        await listen<Added>("files-added", (e) => added(e.payload)),
-        await listen("new-note", quick),
-        await listen<boolean>("drag-finished", (e) => {
-          finishDrag();
-          if (!e.payload) notify("Drag failed");
+        await listen<Preferences>("hub-preferences", (e) => {
+          useData.setState({ prefs: e.payload });
+          refresh();
         }),
       );
-  } else off.push((await import("../preview/mock")).connectMock());
-  try {
-    useData.setState({ prefs: await request<Preferences>({ op: "preferences" }), ready: true });
-  } catch (e) {
-    problem(e);
+      off.push(await listen("hub-changed", refresh));
+      off.push(await listen<string>("hub-warning", (e) => failure(e.payload)));
+      if (!preferencesWindow) {
+        off.push(await listen<Added>("files-added", (e) => added(e.payload)));
+        off.push(await listen("new-note", quick));
+        off.push(
+          await listen<boolean>("drag-finished", (e) => {
+            finishDrag();
+            if (!e.payload) notify("Drag failed");
+          }),
+        );
+      }
+    } else off.push((await import("../preview/mock")).connectMock());
+    try {
+      useData.setState({ prefs: await request<Preferences>({ op: "preferences" }), ready: true });
+    } catch (e) {
+      problem(e);
+    }
+    window.addEventListener("focus", refresh);
+  } catch (error) {
+    for (const cleanup of off) cleanup();
+    throw error;
   }
-  window.addEventListener("focus", refresh);
   return () => {
     for (const cleanup of off) cleanup();
     window.removeEventListener("focus", refresh);
@@ -155,7 +162,11 @@ export function usePage(module: Module, q: string, kind = "") {
             if (offset && !result.items.length) turn(0);
             else set(result);
           })
-          .catch(failure);
+          .catch((e) => {
+            if (!alive) return;
+            set({ items: [], total: 0 });
+            failure(e);
+          });
       },
       q ? 100 : 0,
     );

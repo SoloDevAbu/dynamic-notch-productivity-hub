@@ -70,8 +70,7 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
   const items = useUtils((s) => s.catalog),
     prefs = useUtils((s) => s.prefs.launcher);
   const [q, search] = useState(""),
-    [choice, select] = useState(0),
-    [limit, more] = useState(24);
+    [choice, select] = useState(0);
   const [menu, setMenu] = useState<Entry>(),
     [add, setAdd] = useState(false);
   const [name, setName] = useState(""),
@@ -81,12 +80,15 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
   const index = useMemo(() => createIndex(items, prefs.fuzzy), [items, prefs.fuzzy]);
   const results = useMemo(() => index(q), [index, q]);
   const current = Math.min(choice, Math.max(results.length - 1, 0));
+  const start = Math.floor(current / 24) * 24;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!manage) input.current?.focus();
   }, [manage]);
   useEffect(() => {
-    list.current?.querySelectorAll(".launch-entry")[current]?.scrollIntoView({ block: "nearest" });
+    list.current
+      ?.querySelectorAll(".launch-entry")
+      [current % 24]?.scrollIntoView({ block: "nearest" });
   }, [current]);
   async function run(action: Launch["action"], entry?: Entry) {
     const release = engine.hold();
@@ -137,15 +139,14 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
             onChange={(e) => {
               search(e.target.value);
               select(0);
-              more(24);
             }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (["ArrowUp", "ArrowDown"].includes(e.key) && results.length) {
                 e.preventDefault();
                 const next =
                   (current + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
                 select(next);
-                more(Math.max(limit, next + 1));
               }
               if (e.key === "Enter" && results[current]) {
                 e.preventDefault();
@@ -164,12 +165,17 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
         </Tool>
       </div>
       <div className="results" ref={list}>
-        {results.slice(0, limit).map((entry, i) => (
+        {start > 0 && (
+          <button type="button" onClick={() => select(start - 24)}>
+            Previous results
+          </button>
+        )}
+        {results.slice(start, start + 24).map((entry, i) => (
           <div key={entry.id}>
-            {(!i || group(results[i - 1]) !== group(entry)) && (
+            {(!i || group(results[start + i - 1]) !== group(entry)) && (
               <small className="group-title">{group(entry)}</small>
             )}
-            <div className="launch-entry" data-selected={i === current}>
+            <div className="launch-entry" data-selected={start + i === current}>
               <button
                 type="button"
                 className="launch-open"
@@ -197,8 +203,8 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
             </div>
           </div>
         ))}
-        {results.length > limit && (
-          <button type="button" onClick={() => more(limit + 24)}>
+        {results.length > start + 24 && (
+          <button type="button" onClick={() => select(start + 24)}>
             More results
           </button>
         )}

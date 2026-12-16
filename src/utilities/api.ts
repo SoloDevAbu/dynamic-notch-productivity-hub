@@ -190,50 +190,52 @@ export function play() {
 }
 export async function connectUtilities() {
   const off: (() => void)[] = [];
-  if (import.meta.env.MODE === "desktop") {
-    off.push(
-      await listen<Options>("utility-settings", (e) => applyPrefs(e.payload)),
-      await listen("catalog-changed", () => void catalog().catch(failure)),
-      await listen("history-changed", () => void stats().catch(failure)),
-    );
-    if (!preferencesWindow)
-      off.push(
-        await listen<Timer>("timer-state", (e) => timerState(e.payload)),
-        await listen<Metric>("metrics", (e) => accept(e.payload)),
-        await listen("open-launcher", showLauncher),
-        await listen("chime", play),
-      );
-  } else off.push((await import("../preview/utilities")).connect());
-  const state = await utility<{ prefs: Options; timer: Timer }>({ op: "init" });
-  useUtils.setState({ ...state, ready: true });
-  void catalog().catch(failure);
-  void stats().catch(failure);
-  if (!preferencesWindow) {
-    let previous: string | undefined;
-    function synchronize() {
-      const { timer, prefs } = useUtils.getState();
-      const { widget, mode, settings } = useHub.getState();
-      const persist =
-        prefs.focus.compact &&
-        active(timer) &&
-        !settings.disabled.includes("focus") &&
-        !settings.hidden.includes("focus");
-      engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
-      const view =
-        widget !== "system"
-          ? "hidden"
-          : mode === "expanded"
-            ? "expanded"
-            : mode === "compact" && !persist && prefs.system.compact.length
-              ? "compact"
-              : "hidden";
-      if (previous !== view) {
-        previous = view;
-        void utility({ op: "observe", view }).catch(failure);
+  try {
+    if (import.meta.env.MODE === "desktop") {
+      off.push(await listen<Options>("utility-settings", (e) => applyPrefs(e.payload)));
+      off.push(await listen("catalog-changed", () => void catalog().catch(failure)));
+      off.push(await listen("history-changed", () => void stats().catch(failure)));
+      if (!preferencesWindow) {
+        off.push(await listen<Timer>("timer-state", (e) => timerState(e.payload)));
+        off.push(await listen<Metric>("metrics", (e) => accept(e.payload)));
+        off.push(await listen("open-launcher", showLauncher));
+        off.push(await listen("chime", play));
       }
+    } else off.push((await import("../preview/utilities")).connect());
+    const state = await utility<{ prefs: Options; timer: Timer }>({ op: "init" });
+    useUtils.setState({ ...state, ready: true });
+    void catalog().catch(failure);
+    void stats().catch(failure);
+    if (!preferencesWindow) {
+      let previous: string | undefined;
+      function synchronize() {
+        const { timer, prefs } = useUtils.getState();
+        const { widget, mode, settings } = useHub.getState();
+        const persist =
+          prefs.focus.compact &&
+          active(timer) &&
+          !settings.disabled.includes("focus") &&
+          !settings.hidden.includes("focus");
+        engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
+        const view =
+          widget !== "system"
+            ? "hidden"
+            : mode === "expanded"
+              ? "expanded"
+              : mode === "compact" && !persist && prefs.system.compact.length
+                ? "compact"
+                : "hidden";
+        if (previous !== view) {
+          previous = view;
+          void utility({ op: "observe", view }).catch(failure);
+        }
+      }
+      off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));
+      synchronize();
     }
-    off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));
-    synchronize();
+  } catch (error) {
+    for (const cleanup of off) cleanup();
+    throw error;
   }
   return () => {
     for (const remove of off) remove();

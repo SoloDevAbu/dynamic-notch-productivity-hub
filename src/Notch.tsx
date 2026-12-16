@@ -6,6 +6,7 @@ import {
   Activity,
   BatteryCharging,
   ArrowDownToLine,
+  Info,
   Boxes,
   FolderInput,
 } from "lucide-react";
@@ -24,19 +25,21 @@ function Compact() {
     active &&
     ["charging", "battery", "memory", "cpu", "disk", "timer-complete"].includes(active.id);
   const Icon = active
-    ? notice
-      ? active.id === "timer-complete"
-        ? Timer
-        : active.id === "charging"
-          ? BatteryCharging
-          : Activity
-      : ArrowDownToLine
+    ? active.id === "operation"
+      ? Info
+      : notice
+        ? active.id === "timer-complete"
+          ? Timer
+          : active.id === "charging"
+            ? BatteryCharging
+            : Activity
+        : ArrowDownToLine
     : (w?.icon ?? Boxes);
   return (
     <div className="compact">
       <Icon size={18} />
       <strong>{active ? active.title : (w?.name ?? "Widgets")}</strong>
-      {notice ? (
+      {notice || (active && active.id === "operation") ? (
         <i />
       ) : active ? (
         <>
@@ -44,10 +47,7 @@ function Compact() {
           <small>{active.progress}%</small>
         </>
       ) : (
-        <>
-          <small>{w?.compact}</small>
-          <i />
-        </>
+        <i />
       )}
     </div>
   );
@@ -94,6 +94,8 @@ export function Notch() {
   }, []);
   function activate() {
     if (!s.click || mode === "drop" || expanded) return;
+    if (mode === "compact" && document.querySelector(".timer-mini")) engine.select("focus");
+    if (mode === "activity" && activity?.id === "timer-complete") engine.select("focus");
     engine.send("expand");
     focus(true);
   }
@@ -158,7 +160,7 @@ export function Notch() {
       <AnimatePresence initial={false}>
         <motion.div
           className="face"
-          key={mode === "activity" ? activity?.id : mode}
+          key={mode === "activity" ? "compact" : mode}
           style={{ paddingTop: d?.inset ?? 0 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -171,7 +173,7 @@ export function Notch() {
             <div className="drop">
               <FolderInput size={36} />
               <strong>Add to File Shelf</strong>
-              <small>Files stay where they are</small>
+              <small>Originals stay where they are</small>
             </div>
           ) : mode === "compact" || mode === "activity" ? (
             mode === "compact" ? (

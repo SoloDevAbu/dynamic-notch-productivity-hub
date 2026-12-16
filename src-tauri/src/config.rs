@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
+use std::{fs, io::Write, path::Path};
 use tauri::Manager;
-use tauri_plugin_store::StoreExt;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -69,7 +69,7 @@ impl Settings {
                 return Err(format!("Invalid {key}"));
             }
         }
-        if self.version != 1
+        if self.version != 2
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())
             || !["system", "light", "dark"].contains(&self.theme.as_str())
             || !["show", "hide"].contains(&self.fullscreen.as_str())
@@ -122,57 +122,117 @@ impl Settings {
         }
         let mut merged = serde_json::to_value(Self::default()).unwrap();
         merged.as_object_mut().unwrap().append(obj);
-        let s: Self = serde_json::from_value(merged).map_err(|e| e.to_string())?;
+        let mut s: Self = serde_json::from_value(merged).map_err(|e| e.to_string())?;
+        if s.version == 1 {
+            let retired = [
+                "media",
+                "tools",
+                "calendar",
+                "reminders",
+                "downloads",
+                "actions",
+            ];
+            let keep = |id: &String| !retired.contains(&id.as_str());
+            s.order.retain(keep);
+            s.disabled.retain(keep);
+            s.hidden.retain(keep);
+            s.widget_settings.retain(|k, _| keep(k));
+            if !keep(&s.default_widget) {
+                s.default_widget = s
+                    .order
+                    .iter()
+                    .find(|k| !s.hidden.contains(k) && !s.disabled.contains(k))
+                    .cloned()
+                    .unwrap_or_default();
+            }
+            s.version = 2;
+        }
         s.validate()?;
         Ok(s)
     }
 }
 
 const FILE: &str = "preferences.json";
-pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
-    let store = app
-        .store_builder(FILE)
-        .disable_auto_save()
-        .build()
-        .map_err(|e| e.to_string())?;
-    if app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?
-        .join(FILE)
-        .exists()
-    {
-        store
-            .reload()
-            .map_err(|_| "Unreadable preferences. Defaults restored.")?;
+fn read(path: &Path) -> Result<Settings, String> {
+    let meta = fs::symlink_metadata(path).map_err(|_| "Preferences unavailable")?;
+    if !meta.is_file() || meta.len() > 1024 * 1024 {
+        return Err("Unexpected preferences file".into());
     }
-    store
-        .get("settings")
-        .map(Settings::migrate)
-        .unwrap_or_else(|| Ok(Settings::default()))
+    let data: Value =
+        serde_json::from_slice(&fs::read(path).map_err(|_| "Cannot read preferences")?)
+            .map_err(|_| "Malformed preferences")?;
+    Settings::migrate(data.get("settings").ok_or("Missing preferences")?.clone())
+}
+fn recover(path: &Path) -> Result<Settings, String> {
+    if !path.try_exists().map_err(|_| "Cannot read preferences")? {
+        return Ok(Settings::default());
+    }
+    match read(path) {
+        Ok(settings) => Ok(settings),
+        Err(_) => {
+            // Quarantine damaged or incompatible data before another save can overwrite it.
+            let retained =
+                path.with_file_name(format!("preferences-{}.saved", uuid::Uuid::new_v4()));
+            fs::rename(path, retained).map_err(|_| "Could not preserve unreadable preferences")?;
+            Err("Invalid preferences preserved as a .saved file. Defaults loaded.".into())
+        }
+    }
+}
+fn persist(path: &Path, s: &Settings) -> Result<(), String> {
+    s.validate()?;
+    let dir = path.parent().ok_or("Missing settings folder")?;
+    let save = || -> std::io::Result<()> {
+        fs::create_dir_all(dir)?;
+        let mut temp = tempfile::NamedTempFile::new_in(dir)?;
+        serde_json::to_writer(&mut temp, &serde_json::json!({"settings":s}))?;
+        temp.flush()?;
+        temp.as_file().sync_all()?;
+        temp.persist(path)?;
+        Ok(())
+    };
+    save().map_err(|_| "Could not save settings. Check disk space and permissions.".to_owned())
+}
+pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
+    recover(
+        &app.path()
+            .app_data_dir()
+            .map_err(|_| "No settings folder")?
+            .join(FILE),
+    )
 }
 pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
-    let store = app.store(FILE).map_err(|e| e.to_string())?;
-    let old = store.get("settings");
-    store.set(
-        "settings",
-        serde_json::to_value(s).map_err(|e| e.to_string())?,
-    );
-    if let Err(e) = store.save() {
-        if let Some(v) = old {
-            store.set("settings", v)
-        } else {
-            store.delete("settings");
-        }
-        return Err(e.to_string());
-    }
-    Ok(())
+    persist(
+        &app.path()
+            .app_data_dir()
+            .map_err(|_| "No settings folder")?
+            .join(FILE),
+        s,
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn damaged_preferences_and_old_widgets() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FILE);
+        fs::write(&file, b"part").unwrap();
+        assert!(recover(&file).is_err());
+        let saved = fs::read_dir(dir.path())
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        let s=Settings::migrate(json!({"version":1,"order":["media","notes","shelf","clipboard","focus","system","launcher"],"defaultWidget":"media","hidden":["calendar","focus"]})).unwrap();
+        assert_eq!(s.default_widget, "notes");
+        assert_eq!(s.hidden, ["focus"]);
+        persist(&file, &s).unwrap();
+        assert_eq!(recover(&file).unwrap(), s);
+        assert_eq!(fs::read(saved).unwrap(), b"part");
+    }
     #[test]
     fn round_trip() {
         let s = Settings::default();

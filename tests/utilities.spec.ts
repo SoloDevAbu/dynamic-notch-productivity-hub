@@ -92,6 +92,7 @@ test("timer runs across widgets, pauses in compact mode and recovers on reload",
   await button(page, "Collapse").click();
   await page.mouse.move(20, 600);
   await expect(page.locator(".compact")).toContainText("Countdown finished", { timeout: 8000 });
+  await expect(page.locator(".compact")).toHaveCount(1);
   await expect(page.locator(".compact strong")).toHaveCSS("opacity", "1");
   await expect(page.locator(".face:has(.compact)")).toHaveCSS("opacity", "1");
   await shot(page, info, "completion");

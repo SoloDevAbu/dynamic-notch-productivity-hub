@@ -7,3 +7,4 @@ playwright-report/
 reports/
 *.log
 .DS_Store
+src-tauri/notices/THIRD-PARTY.txt

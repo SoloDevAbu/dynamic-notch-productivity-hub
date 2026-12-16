@@ -339,7 +339,9 @@ mod tests {
         assert!(first["cpu"]["load"].is_null());
         for _ in 0..5 {
             std::thread::sleep(interval(&p, true).unwrap());
+            let then = Instant::now();
             let next = sampler.sample(&p);
+            println!("System sample duration {:?}", then.elapsed());
             assert!(next["cpu"]["load"].is_number());
             assert!(next["memory"]["available"].is_number());
             assert!(next["time"].is_number());

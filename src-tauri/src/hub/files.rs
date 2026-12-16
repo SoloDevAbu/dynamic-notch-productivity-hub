@@ -61,12 +61,19 @@ impl Db {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         let path = self.resolve(key, managed, &name, source)?;
-        if !path.exists() {
+        if path.is_symlink() || !path.exists() {
             return Err("File unavailable".into());
         }
         Ok(path)
     }
     pub fn add(&self, path: &Path) -> Result<bool> {
+        if !path.is_absolute()
+            || path.is_symlink()
+            || path.to_string_lossy().starts_with(r"\\")
+            || path.to_string_lossy().starts_with("//")
+        {
+            return Err("Local items only".into());
+        }
         let path = dunce::canonicalize(path)?;
         let m = path.metadata()?;
         let source = path.to_str().ok_or("Invalid path")?;
@@ -91,8 +98,7 @@ impl Db {
             if root.starts_with(&path) {
                 return Err("Recursive directory".into());
             }
-            let dir = self.object(&key)?;
-            fs::create_dir(&dir)?;
+            let dir = self.stage_object(&key)?;
             copy(&path, &dir.join(name))?
         } else if m.is_file() {
             m.len()
@@ -155,14 +161,15 @@ pub fn thumbnail(path: PathBuf, large: bool) -> Result<Value> {
 }
 
 pub fn export(path: &Path, body: &str) -> Result<()> {
-    let mut file = fs::File::create_new(path).map_err(|_| "Choose a new filename")?;
+    let mut file = tempfile::NamedTempFile::new_in(path.parent().ok_or("Invalid destination")?)?;
     file.write_all(body.as_bytes())?;
-    file.sync_all()?;
+    file.as_file().sync_all()?;
+    file.persist_noclobber(path)?;
     Ok(())
 }
 pub fn transfer(app: &AppHandle, action: &str, path: PathBuf) -> Result<()> {
     match action {
-        "open" => app
+        "open" if launcher::valid(&path) => app
             .opener()
             .open_path(path.to_str().ok_or("Invalid path")?, None::<&str>)?,
         "reveal" => app.opener().reveal_item_in_dir(path)?,

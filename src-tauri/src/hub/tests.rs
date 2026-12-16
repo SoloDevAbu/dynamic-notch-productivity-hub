@@ -69,6 +69,8 @@ fn clipboard_consent_filters_pause_dedupe_and_limits() -> Result<()> {
     d.prefs.clipboard.enabled = true;
     assert!(d.record("text", "hello", &[])?);
     assert!(d.record("text", "hello", &[])?);
+    assert!(!d.record("url", "https://name:pass@example.test/", &[])?);
+    assert!(!d.record("text", "github_pat_example", &[])?);
     assert_eq!(list(&d, Clipboard, "")["total"], 1);
     d.sql.execute("UPDATE clipboard SET pinned=1", [])?;
     d.prefs.clipboard.paused = true;
@@ -200,7 +202,12 @@ fn system_clipboard() -> Result<()> {
     rx.recv_timeout(Duration::from_secs(8))?;
     drop(shutdown);
     worker.join().unwrap();
+    let start = std::time::Instant::now();
     assert!(d.capture()?);
+    println!(
+        "Text capture and persistence duration {:?}",
+        start.elapsed()
+    );
     let key: String = d
         .sql
         .query_row("SELECT id FROM clipboard", [], |row| row.get(0))?;
@@ -285,5 +292,77 @@ fn file_references_are_not_password_tokens() -> Result<()> {
     assert!(!d.record("text", "MixedCaseFixture42", &[])?);
     assert!(!d.record("text", "password: example", &[])?);
     assert_eq!(list(&d, Clipboard, "example.txt")["total"], 1);
+    Ok(())
+}
+
+#[test]
+fn recovery_only_reclaims_known_staging_directories() -> Result<()> {
+    let tmp = tempdir()?;
+    let d = Db::open(tmp.path().into())?;
+    let staged = d.stage_object(&id())?;
+    let orphan = d.object(&id())?;
+    fs::create_dir(&orphan)?;
+    fs::write(orphan.join("recover"), "mine")?;
+    fs::write(staged.join("partial"), "unfinished")?;
+    drop(d);
+    let mut d = Db::open(tmp.path().into())?;
+    d.clean()?;
+    assert!(!staged.exists());
+    assert_eq!(fs::read(orphan.join("recover"))?, b"mine");
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn storage_rejects_links() -> Result<()> {
+    use std::os::unix::fs::symlink;
+    let tmp = tempdir()?;
+    let root = tmp.path().join("linked");
+    symlink(tmp.path(), &root)?;
+    assert!(Db::open(root).is_err());
+    // A platform alias above the private root is safe after canonicalization.
+    let aliased = Db::open(tmp.path().join("linked").join("profile"))?;
+    assert_eq!(
+        aliased.root,
+        dunce::canonicalize(tmp.path().join("profile"))?
+    );
+    let real = tmp.path().join("real");
+    fs::create_dir(&real)?;
+    symlink(tmp.path().join("missing"), real.join("hub.sqlite"))?;
+    assert!(Db::open(real).is_err());
+    let d = Db::open(tmp.path().join("valid"))?;
+    let key = id();
+    symlink(tmp.path(), d.object(&key)?)?;
+    assert!(d.object(&key).is_err());
+    Ok(())
+}
+
+#[test]
+fn backup_is_additive_atomic_and_private() -> Result<()> {
+    let tmp = tempdir()?;
+    let mut d = Db::open(tmp.path().join("from"))?;
+    let key = id();
+    d.save(&key, "title", "body", true)?;
+    d.prefs.clipboard.enabled = true;
+    d.record("text", "clipboard fixture", &[])?;
+    d.sql
+        .execute("INSERT INTO focus_history VALUES (90000,60000)", [])?;
+    let raw = d.backup_bytes()?;
+    assert!(!std::str::from_utf8(&raw)?.contains("clipboard fixture"));
+    let mut restored = Db::open(tmp.path().join("to"))?;
+    let mut invalid: Value = serde_json::from_slice(&raw)?;
+    invalid["sessions"][0][1] = json!(-1);
+    assert!(restored
+        .restore_bytes(&serde_json::to_vec(&invalid)?)
+        .is_err());
+    assert_eq!(list(&restored, Notes, "")["total"], 0);
+    assert_eq!(restored.restore_bytes(&raw)?, 2);
+    restored.save(&key, "edited", "body", true)?;
+    assert_eq!(restored.restore_bytes(&raw)?, 0);
+    assert_eq!(list(&restored, Notes, "edited")["total"], 1);
+    let path = tmp.path().join("existing.json");
+    fs::write(&path, b"original")?;
+    assert!(files::export(&path, "other").is_err());
+    assert_eq!(fs::read(path)?, b"original");
     Ok(())
 }

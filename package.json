@@ -1,7 +1,7 @@
 {
   "name": "dynamic-notch",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:rust": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
     "test:e2e": "playwright test",
     "tauri": "tauri",
-    "build:desktop": "tsc --noEmit && vite build --mode desktop",
+    "build:desktop": "node scripts/compliance.mjs && tsc --noEmit && vite build --mode desktop",
     "lint": "biome lint src tests vite.config.ts playwright.config.ts"
   },
   "dependencies": {

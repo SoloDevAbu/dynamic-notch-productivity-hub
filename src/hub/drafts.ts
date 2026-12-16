@@ -2,8 +2,16 @@ import { request, refresh, notify, failure, type Note } from "./api";
 const prefix = "notch-draft-";
 export function recover(id?: string): Note | undefined {
   try {
-    const key = id ? prefix + id : Object.keys(localStorage).find((k) => k.startsWith(prefix));
-    if (!key) return;
+    if (id === undefined) {
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith(prefix)) continue;
+        const draft = recover(k.slice(prefix.length));
+        if (draft) return draft;
+      }
+      return;
+    }
+    if (!id) return;
+    const key = prefix + id;
     const n = JSON.parse(localStorage.getItem(key) || "null");
     if (
       n &&

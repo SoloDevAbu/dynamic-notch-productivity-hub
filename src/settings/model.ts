@@ -23,7 +23,8 @@ export const visible = (s: Settings) =>
 export function validate(input: unknown): Settings {
   if (!input || typeof input !== "object") return initial;
   const raw = input as Record<string, unknown>;
-  if (raw.version !== 1 && raw.version !== undefined && raw.version !== 0) return initial;
+  if (raw.version !== 2 && raw.version !== 1 && raw.version !== undefined && raw.version !== 0)
+    return initial;
   const s = structuredClone(initial);
   for (const [k, v] of Object.entries(raw)) {
     if (!Object.hasOwn(s, k)) continue;

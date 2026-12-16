@@ -1,5 +1,4 @@
 use crate::{
-    activity::Activity,
     config::{self, Settings},
     geometry, platform, publish, snapshot, update, Snapshot, State,
 };
@@ -8,14 +7,34 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 pub fn settings(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window("settings") {
+    // Creating WebView2 from a synchronous window callback can deadlock.
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        static CREATING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let Ok(_guard) = CREATING.lock() else { return };
+        let win = app.get_webview_window("settings").or_else(|| {
+            let config = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|w| w.label == "settings")?;
+            tauri::WebviewWindowBuilder::from_config(&app, config)
+                .ok()?
+                .build()
+                .ok()
+        });
+        let Some(win) = win else {
+            let _ = app.emit_to("main", "hub-warning", "Settings window unavailable");
+            return;
+        };
         if win.current_monitor().ok().flatten().is_none() {
             let _ = win.center();
         }
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
-    }
+    });
 }
 
 pub fn action(app: &AppHandle, id: &str) {
@@ -28,13 +47,6 @@ pub fn action(app: &AppHandle, id: &str) {
         "startup" => Some(serde_json::json!({"startup":!s.startup})),
         "expand" | "show" if !s.enabled => Some(serde_json::json!({"enabled":true})),
         "toggle" if !s.enabled => return settings(app),
-        "activity" => {
-            let item = Activity::preview();
-            if item.valid() {
-                let _ = app.emit_to("main", "activity", item);
-            }
-            return;
-        }
         _ => None,
     };
     if let Some(changes) = change {
@@ -114,7 +126,6 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .separator()
         .text("enable", "Toggle notch")
         .text("startup", "Toggle launch at startup")
-        .text("activity", "Preview activity")
         .separator()
         .text("restart", "Restart")
         .text("quit", "Quit Dynamic Notch")

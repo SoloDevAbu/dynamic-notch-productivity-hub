@@ -43,6 +43,10 @@ test("recover latest draft and discard only acknowledged versions", async () => 
 test("ignore malformed recovery data and count unicode", () => {
   localStorage.setItem("notch-draft-bad", "{");
   expect(recover()).toBeUndefined();
+  const draft = { id: "second", title: "Unsent", body: "draft", markdown: false };
+  stage(draft);
+  expect(recover()).toEqual(draft);
+  forget(draft.id);
   expect(counts("yes\n🌿")).toEqual({ words: 2, characters: 5 });
   expect(counts("  ").words).toBe(0);
   expect(bytes(1048576)).toBe("1.0 MB");

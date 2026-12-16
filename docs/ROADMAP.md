@@ -10,4 +10,4 @@
 - Phase 7 — Calendar, reminders and quick actions.
 - Phase 8 — Advanced file tools, automation and extensibility.
 
-Phase 3 is under review. Wait for owner approval before Phase 4. Verify physical-device behavior, idle and active resource usage, offline installation, distribution notices, signing and notarization before a commercial release.
+Phases 1–3 are integrated. Phase 4 is an internal 1.0.0 candidate. Commercial release is blocked by the gates in [known limitations](KNOWN_LIMITATIONS.md). All later phases require separate owner approval.

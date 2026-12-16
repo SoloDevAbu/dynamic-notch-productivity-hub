@@ -1,6 +1,18 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 0.1.0. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 1.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+
+## Additional attribution
+
+file_icon_provider 1.0.3 by Iohann Rabeson (author listed in Cargo.toml) is distributed under MIT. The upstream crate provides no copyright line. Its license follows.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged sources at https://crates.io/crates/selectors/0.38.0 and https://crates.io/crates/selectors/0.41.0. For other MPL-covered crates listed below, source packages are available at https://crates.io/crates/NAME/VERSION using the listed name and version. The license is available at https://mozilla.org/MPL/2.0/. Package sources and license texts should accompany any distribution where required. No third-party source modifications are intended.
 
 ## JavaScript packages installed in Cloud
 
@@ -760,7 +772,6 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - tauri-plugin-notification 2.8.1 — Apache-2.0 OR MIT
 - tauri-plugin-opener 2.7.3 — Apache-2.0 OR MIT
 - tauri-plugin-single-instance 2.5.5 — Apache-2.0 OR MIT
-- tauri-plugin-store 2.5.1 — Apache-2.0 OR MIT
 - tauri-runtime 2.12.4 — Apache-2.0 OR MIT
 - tauri-runtime-wry 2.12.5 — Apache-2.0 OR MIT
 - tauri-utils 2.10.4 — Apache-2.0 OR MIT

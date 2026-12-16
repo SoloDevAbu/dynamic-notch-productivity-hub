@@ -103,18 +103,45 @@ pub struct Db {
 impl Db {
     pub fn open(root: PathBuf) -> Result<Self> {
         fs::create_dir_all(&root)?;
+        if !root.symlink_metadata()?.is_dir() {
+            return Err("Invalid data directory".into());
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&root, fs::Permissions::from_mode(0o700))?;
         }
+        // SQLite NOFOLLOW checks every component. macOS uses /var -> /private/var
+        // for temporary profiles. Resolve ancestors only after rejecting a linked root.
+        let root = dunce::canonicalize(root)?;
         let objects = root.join("objects");
         fs::create_dir_all(&objects)?;
         if !objects.symlink_metadata()?.is_dir() {
             return Err("Invalid objects directory".into());
         }
         let file = root.join("hub.sqlite");
-        let mut sql = Connection::open(&file)?;
+        for name in [
+            "hub.sqlite",
+            "hub.sqlite-journal",
+            "hub.sqlite-shm",
+            "hub.sqlite-wal",
+        ] {
+            let path = root.join(name);
+            if path.is_symlink() {
+                return Err("Unsafe database link".into());
+            }
+            if let Ok(m) = path.symlink_metadata() {
+                if !m.is_file() {
+                    return Err("Invalid database file".into());
+                }
+                #[cfg(unix)]
+                if std::os::unix::fs::MetadataExt::nlink(&m) != 1 {
+                    return Err("Unsafe database link".into());
+                }
+            }
+        }
+        let flags = rusqlite::OpenFlags::default() | rusqlite::OpenFlags::SQLITE_OPEN_NOFOLLOW;
+        let mut sql = Connection::open_with_flags(&file, flags)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -122,13 +149,14 @@ impl Db {
         }
         sql.execute_batch("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;")?;
         let version: u32 = sql.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 3 {
+        if version > 4 {
             return Err("Unsupported database version".into());
         }
         for migration in [
             include_str!("schema.sql"),
             include_str!("search.sql"),
             include_str!("utilities.sql"),
+            include_str!("cleanup.sql"),
         ]
         .iter()
         .skip(version as usize)
@@ -156,8 +184,6 @@ impl Db {
             echo: None,
         };
         db.expire()?;
-        // Locked files (e.g. open in an editor on Windows) must not disable the hub.
-        let _ = db.sweep();
         Ok(db)
     }
     pub fn configure(&mut self, prefs: Preferences) -> Result<()> {
@@ -173,14 +199,28 @@ impl Db {
         if uuid::Uuid::parse_str(key)?.to_string() != key {
             return Err("Invalid object".into());
         }
-        Ok(self.root.join("objects").join(key))
+        let root = self.root.join("objects");
+        let path = root.join(key);
+        if !self.root.symlink_metadata()?.is_dir()
+            || !root.symlink_metadata()?.is_dir()
+            || path.is_symlink()
+        {
+            return Err("Unsafe object".into());
+        }
+        Ok(path)
+    }
+    pub fn stage_object(&self, key: &str) -> Result<PathBuf> {
+        let path = self.object(key)?;
+        fs::create_dir(&path)?;
+        self.sql
+            .execute("INSERT INTO pending_cleanup VALUES(?1)", [key])?;
+        Ok(path)
     }
     pub fn clean(&mut self) -> Result<()> {
         self.expire()?;
         self.sweep()
     }
     pub fn expire(&mut self) -> Result<()> {
-        let mut objects = Vec::new();
         let tx = self.sql.transaction()?;
         for (table, limit, days) in [
             ("shelf", self.prefs.shelf.limit, self.prefs.shelf.days),
@@ -195,40 +235,40 @@ impl Db {
             } else {
                 now() - i64::from(days) * 86_400_000
             };
-            let owned = if table == "shelf" {
-                "managed=1"
-            } else {
-                "kind='image'"
-            };
-            let mut stmt = tx.prepare(&format!(
-                "DELETE FROM {table} WHERE pinned=0 AND
+            tx.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE pinned=0 AND
               (created<?1 OR id IN (SELECT id FROM {table} WHERE pinned=0
-              ORDER BY created DESC,rowid DESC LIMIT -1 OFFSET ?2)) RETURNING id,{owned}"
-            ))?;
-            let mut rows = stmt.query(params![cutoff, limit])?;
-            while let Some(row) = rows.next()? {
-                if row.get::<_, bool>(1)? {
-                    objects.push(row.get::<_, String>(0)?);
-                }
-            }
+              ORDER BY created DESC,rowid DESC LIMIT -1 OFFSET ?2))"
+                ),
+                params![cutoff, limit],
+            )?;
         }
         tx.commit()?;
-        // A failed unlink is retried on the hourly sweep. Never use the source path.
-        for key in objects {
-            let _ = fs::remove_dir_all(self.object(&key)?);
-        }
+        let _ = self.sweep();
         Ok(())
     }
     fn sweep(&self) -> Result<()> {
-        let mut used=self.sql.prepare(
-            "SELECT 1 FROM shelf WHERE managed=1 AND id=?1 UNION ALL SELECT 1 FROM attachments WHERE id=?1"
+        let mut stmt=self.sql.prepare(
+            "SELECT id FROM pending_cleanup
+             WHERE id NOT IN (SELECT id FROM shelf WHERE managed=1 UNION ALL SELECT id FROM attachments)"
         )?;
-        for entry in fs::read_dir(self.root.join("objects"))? {
-            let entry = entry?;
-            let key = entry.file_name().to_string_lossy().into_owned();
-            if entry.file_type()?.is_dir() && self.object(&key).is_ok() && !used.exists([key])? {
-                fs::remove_dir_all(entry.path())?;
+        let keys = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut blocked = false;
+        for key in keys {
+            let path = self.object(&key)?;
+            match fs::remove_dir_all(path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => blocked = true,
+                _ => {
+                    self.sql
+                        .execute("DELETE FROM pending_cleanup WHERE id=?1", [key])?;
+                }
             }
+        }
+        if blocked {
+            return Err("Some files are in use".into());
         }
         Ok(())
     }

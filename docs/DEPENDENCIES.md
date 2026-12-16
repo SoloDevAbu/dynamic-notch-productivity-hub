@@ -3,7 +3,7 @@
 ## Runtime
 
 - React 19, Motion 12, Zustand 5 and Radix Switch 1 use MIT. Motion supplies interruptible springs and fades. Zustand keeps interaction state outside presentation. Radix provides accessible switch semantics. The local shadcn/ui button uses class-variance-authority, clsx and tailwind-merge. Lucide is ISC with Feather-derived notices. Tailwind 4 builds local styles.
-- Tauri 2 and the official store, global-shortcut, single-instance and autostart plugins offer MIT or Apache-2.0. Rust calls the plugins directly. Serde and serde_json handle typed settings. objc2 and AppKit bindings cover screen and window APIs. windows-rs handles positioning, regions and foreground bounds. See the inventory for exact versions and license alternatives.
+- Tauri 2 and the official global-shortcut, single-instance and autostart plugins offer MIT or Apache-2.0. Rust calls the plugins directly. Serde and serde_json handle typed settings. objc2 and AppKit bindings cover screen and window APIs. windows-rs handles positioning, regions and foreground bounds. See the inventory for exact versions and license alternatives.
 - Use the existing Tauri runtime and a single low-frequency fallback for topology checks. No direct Tokio dependency is needed. Local diagnostics display startup failures without persistent activity logs or a logging service.
 
 ## Alternatives
@@ -34,7 +34,7 @@ Reviewed published crate and package metadata, release histories, licenses and A
 
 ## Phase 3 review
 
-Checked the locked package manifests, license expressions, upstream releases, Rust compatibility and native APIs. The current lock resolves 587 external Cargo packages across all targets. The r-efi releases offer MIT or Apache-2.0 as alternatives to LGPL. Use MIT. No GPL or AGPL license was selected. See the inventory for development-only tools and OS variants.
+Checked the locked package manifests, license expressions, upstream releases, Rust compatibility and native APIs. The Phase 3 lock resolved 587 external Cargo packages across all targets. The r-efi releases offer MIT or Apache-2.0 as alternatives to LGPL. Use MIT. No GPL or AGPL license was selected. See the inventory for development-only tools and OS variants.
 
 | Dependency | License choice | Use and compatibility |
 | --- | --- | --- |
@@ -46,3 +46,13 @@ Checked the locked package manifests, license expressions, upstream releases, Ru
 | url 2.5.9 and libc 0.2.191 | MIT | Explicit URL parsing and Darwin clock access, already in the resolved graph |
 
 Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. Startup and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.
+
+## Release audit
+
+Removed tauri-plugin-store. The existing tempfile dependency now supports atomic preferences and no-overwrite exports. Rust release builds strip symbols and optimize for size. No new runtime library was added. Build-only GitHub actions are pinned to commits. Desktop builds run scripts/compliance.mjs against installed pnpm packages and locked all-target Cargo metadata. The browser wallpaper and simulation code stay outside desktop bundles. Existing application artwork still needs owner provenance confirmation.
+
+The Linux inventory has 586 external crates and 289 installed JS entries. The automated allowlist rejects unknown license terms and selects MIT for the two dual-option r-efi releases with an LGPL alternative. No GPL or AGPL requirement was found. This check cannot establish compliance for embedded source, OS SDK terms or binary redistribution. The generated CycloneDX 1.5 inventory includes build dependencies and platform alternatives. It is broader than the distributed runtime.
+
+The generated notices combine root license files and pinned upstream texts for 38 packages in scripts/upstream-licenses.json. Review reports/licenses.json on every target. Fourteen Linux inventory entries lacked a collected package license file, including file_icon_provider (MIT author and terms supplied in the manual notices), Servo selectors (MPL sources linked), r-efi, non-target support crates and build tools. Resolve distribution scope, verify source availability and preserve required copyright notices before shipping. Review Lucide/Feather, the synthesized sound, icon provenance, the Xcode/Apple SDK notice and Microsoft WebView2 redistribution terms.
+
+cargo-audit 0.23.0, pnpm audit and Clippy cover advisories and static lint. cargo-deny was considered for source and license policy and cargo-about for crate notices. The current cross-ecosystem script handles the exact resolved expressions, supplemental notices and component report without another release tool. Reconsider a full SPDX solver before accepting additional complex expressions. See [security](SECURITY.md) for residual advisories and limits.
