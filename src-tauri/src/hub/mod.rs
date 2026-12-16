@@ -3,6 +3,8 @@ mod db;
 mod files;
 mod launcher;
 mod monitor;
+#[cfg(windows)]
+mod packaged;
 mod timer;
 pub mod utilities;
 use db::*;

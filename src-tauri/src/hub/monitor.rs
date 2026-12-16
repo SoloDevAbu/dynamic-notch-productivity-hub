@@ -96,8 +96,13 @@ impl Sampler {
             if enabled("cpu") {
                 sys.refresh_cpu_usage();
                 if !sys.cpus().is_empty() {
-                    data["cpu"] = json!({"model":sys.cpus()[0].brand(),"logical":sys.cpus().len(),"physical":self.physical,
- "load":self.warm.then(||sys.global_cpu_usage()),"cores":self.warm.then(||sys.cpus().iter().map(|c|c.usage()).collect::<Vec<_>>())});
+                    data["cpu"] = json!({
+                        "model":sys.cpus()[0].brand(),
+                        "logical":sys.cpus().len(),
+                        "physical":self.physical,
+                        "load":self.warm.then(||sys.global_cpu_usage()),
+                        "cores":self.warm.then(||sys.cpus().iter().map(|c|c.usage()).collect::<Vec<_>>())
+                    });
                     self.warm = true;
                 }
             } else {
@@ -107,7 +112,11 @@ impl Sampler {
                 sys.refresh_memory();
                 let total = sys.total_memory();
                 if total > 0 {
-                    data["memory"] = json!({"total":total,"used":sys.used_memory(),"available":sys.available_memory(),"load":100.0*sys.used_memory() as f64/total as f64});
+                    data["memory"] = json!({
+                        "total":total, "used":sys.used_memory(),
+                        "available":sys.available_memory(),
+                        "load":100.0*sys.used_memory() as f64/total as f64
+                    });
                 }
             }
         }
@@ -141,10 +150,17 @@ impl Sampler {
             }
             if let Some(disks) = &mut self.disks {
                 disks.refresh(true);
-                data["disk"]=Value::Array(disks.iter().filter(|d|d.total_space()>0).map(|d|{
- let total=d.total_space();let free=d.available_space();let used=total.saturating_sub(free);
- json!({"mount":d.mount_point().to_string_lossy(),"total":total,"free":free,"used":used,"load":100.0*used as f64/total as f64})
- }).collect());
+                let volumes = disks.iter().filter(|d| d.total_space() > 0).map(|d| {
+                    let total = d.total_space();
+                    let free = d.available_space();
+                    let used = total.saturating_sub(free);
+                    json!({
+                        "mount": d.mount_point().to_string_lossy(),
+                        "total": total, "free": free, "used": used,
+                        "load": 100.0*used as f64/total as f64
+                    })
+                });
+                data["disk"] = Value::Array(volumes.collect());
             }
         } else {
             self.disks = None
@@ -244,8 +260,26 @@ fn interval(p: &Monitor, visible: bool) -> Option<Duration> {
         None
     }
 }
-pub fn worker(app: AppHandle, rx: Receiver<Option<bool>>) {
-    let mut visible = false;
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum View {
+    Hidden,
+    Compact,
+    Expanded,
+}
+
+fn policy(mut prefs: Monitor, view: View) -> Monitor {
+    if view == View::Compact {
+        prefs.metrics.retain(|metric| {
+            prefs.compact.contains(metric)
+                || prefs.alerts.contains(metric)
+                || (metric == "battery" && prefs.alerts.iter().any(|k| k == "charging"))
+        });
+    }
+    prefs
+}
+pub fn worker(app: AppHandle, rx: Receiver<Option<View>>) {
+    let mut view = View::Hidden;
     let mut sampler = None;
     let mut alerts = Alerts::default();
     loop {
@@ -256,7 +290,8 @@ pub fn worker(app: AppHandle, rx: Receiver<Option<bool>>) {
             .unwrap()
             .system
             .clone();
-        let event = if let Some(timeout) = interval(&p, visible) {
+        let p = policy(p, view);
+        let event = if let Some(timeout) = interval(&p, view != View::Hidden) {
             let data = sampler.get_or_insert_with(Sampler::new).sample(&p);
             let _ = app.emit_to("main", "metrics", &data);
             for (key, title) in alerts.check(&p, &data, Instant::now()) {
@@ -275,7 +310,7 @@ pub fn worker(app: AppHandle, rx: Receiver<Option<bool>>) {
             }
         };
         if let Some(show) = event {
-            visible = show
+            view = show
         }
     }
 }
@@ -296,9 +331,45 @@ mod tests {
         );
     }
     #[test]
+    fn sustained_sampling() {
+        let mut p = utilities::Options::default().system;
+        p.interval = 1;
+        let mut sampler = Sampler::new();
+        let first = sampler.sample(&p);
+        assert!(first["cpu"]["load"].is_null());
+        for _ in 0..5 {
+            std::thread::sleep(interval(&p, true).unwrap());
+            let next = sampler.sample(&p);
+            assert!(next["cpu"]["load"].is_number());
+            assert!(next["memory"]["available"].is_number());
+            assert!(next["time"].is_number());
+        }
+    }
+    #[test]
+    fn alerts_require_enabled_conditions() {
+        let mut p = utilities::Options::default().system;
+        let mut alerts = Alerts::default();
+        let start = Instant::now();
+        let data = json!({"battery":{"charge":10,"state":"charging"},"memory":{"load":95}});
+        assert!(alerts.check(&p, &data, start).is_empty());
+        p.alerts = vec!["charging".into(), "memory".into(), "battery".into()];
+        let low = json!({"battery":{"state":"discharging","charge":10}});
+        assert_eq!(
+            alerts.check(&p, &low, start),
+            vec![("battery", "Low battery")]
+        );
+        assert_eq!(alerts.check(&p, &data, start).len(), 2);
+        assert!(alerts.check(&p, &data, start).is_empty());
+    }
+    #[test]
     fn sampling_and_cooldown() {
         let mut p = utilities::Options::default().system;
         assert_eq!(interval(&p, false), None);
+        assert_eq!(policy(p.clone(), View::Compact).metrics, p.compact);
+        p.alerts = vec!["charging".into()];
+        assert!(policy(p.clone(), View::Compact)
+            .metrics
+            .contains(&"battery".into()));
         assert_eq!(interval(&p, true), Some(Duration::from_secs(2)));
         p.background = true;
         assert_eq!(interval(&p, false), Some(Duration::from_secs(30)));

@@ -160,6 +160,10 @@ pub fn refresh(app: &AppHandle) -> Result<()> {
             .into_iter()
             .filter_map(|p| Some((p.to_str()?.to_owned(), label(&p), valid(&p))))
             .collect();
+        #[cfg(windows)]
+        if let Ok(packages) = packaged::discover() {
+            items.extend(packages);
+        }
     }
     index(db(app)?.store()?, items)?;
     rt.icons.lock().unwrap().clear();
@@ -173,14 +177,29 @@ fn entry(d: &Db, key: &str) -> Result<(String, String)> {
         })?)
 }
 pub fn catalog(d: &Db) -> Result<Value> {
-    let mut stmt=d.sql.prepare("SELECT l.id,l.label,l.kind,l.custom,l.available,f.position,f.pinned,r.opened,l.target
- FROM launcher l LEFT JOIN favorites f ON l.id=f.entry LEFT JOIN recent r ON l.id=r.entry ORDER BY f.pinned DESC,f.position,l.label COLLATE NOCASE")?;
-    let entries=stmt.query_map([],|r|{
- let kind:String=r.get(2)?;let custom:bool=r.get(3)?;
- let available=if custom&&kind!="web"{valid(Path::new(&r.get::<_,String>(8)?))}else{r.get(4)?};
- Ok(json!({"id":r.get::<_,String>(0)?,"label":r.get::<_,String>(1)?,"kind":kind,"custom":custom,
- "available":available,"position":r.get::<_,Option<i64>>(5)?,"pinned":r.get::<_,Option<bool>>(6)?.unwrap_or(false),"recent":r.get::<_,Option<i64>>(7)?}))
- })?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut stmt = d.sql.prepare(
+        "SELECT l.id,l.label,l.kind,l.custom,l.available,f.position,f.pinned,r.opened,l.target
+         FROM launcher l LEFT JOIN favorites f ON l.id=f.entry LEFT JOIN recent r ON l.id=r.entry
+         ORDER BY f.pinned DESC,f.position,l.label COLLATE NOCASE",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        let kind: String = r.get(2)?;
+        let custom: bool = r.get(3)?;
+        let available = if custom && kind != "web" {
+            valid(Path::new(&r.get::<_, String>(8)?))
+        } else {
+            r.get(4)?
+        };
+        Ok(json!({
+            "id": r.get::<_,String>(0)?,
+            "label": r.get::<_,String>(1)?,
+            "kind": kind, "custom": custom, "available": available,
+            "position": r.get::<_,Option<i64>>(5)?,
+            "pinned": r.get::<_,Option<bool>>(6)?.unwrap_or(false),
+            "recent": r.get::<_,Option<i64>>(7)?
+        }))
+    })?;
+    let entries = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(Value::Array(entries))
 }
 pub fn add(d: &mut Db, name: &str, target: &str, kind: &str) -> Result<()> {
@@ -244,6 +263,17 @@ fn modify(d: &mut Db, key: &str, action: &str) -> Result<()> {
     tx.commit()?;
     Ok(())
 }
+fn open_local(app: &AppHandle, target: &str) -> Result<()> {
+    #[cfg(windows)]
+    if let Some(package) = target.strip_prefix("package:") {
+        return packaged::activate(package);
+    }
+    if !valid(Path::new(target)) {
+        return Err("Unavailable".into());
+    }
+    app.opener().open_path(target, None::<&str>)?;
+    Ok(())
+}
 pub fn command(
     app: &AppHandle,
     action: String,
@@ -276,7 +306,11 @@ pub fn command(
             let Some(selected) = selected else {
                 return Ok(json!(false));
             };
-            let path = dunce::canonicalize(selected.into_path()?)?;
+            let selected = selected.into_path()?;
+            if !local(&selected) {
+                return Err("Local paths only".into());
+            }
+            let path = dunce::canonicalize(selected)?;
             if !valid(&path) {
                 return Err("Unsupported shortcut".into());
             }
@@ -287,6 +321,9 @@ pub fn command(
             } else {
                 "file"
             };
+            if action == "app" && kind != "app" {
+                return Err("Select an application".into());
+            }
             let name = name
                 .filter(|n| !n.trim().is_empty())
                 .unwrap_or_else(|| label(&path));
@@ -301,16 +338,13 @@ pub fn command(
             let (target, kind) = entry(db(app)?.store()?, &key)?;
             if kind == "web" {
                 app.opener().open_url(website(&target)?, None::<&str>)?
-            } else {
-                if !valid(Path::new(&target)) {
-                    db(app)?
-                        .store()?
-                        .sql
-                        .execute("UPDATE launcher SET available=0 WHERE id=?1", [key])?;
-                    app.emit("catalog-changed", ())?;
-                    return Err("Item unavailable".into());
-                }
-                app.opener().open_path(target, None::<&str>)?;
+            } else if open_local(app, &target).is_err() {
+                db(app)?
+                    .store()?
+                    .sql
+                    .execute("UPDATE launcher SET available=0 WHERE id=?1", [key])?;
+                app.emit("catalog-changed", ())?;
+                return Err("Item unavailable".into());
             }
             let limit = app
                 .state::<Runtime>()

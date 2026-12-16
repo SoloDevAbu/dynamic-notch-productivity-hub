@@ -10,4 +10,4 @@
 - Phase 7 — Calendar, reminders and quick actions.
 - Phase 8 — Advanced file tools, automation and extensibility.
 
-Phase 2 is under review. Complete the real-device checks in TESTING.md and get owner approval before beginning Phase 3.
+Phase 3 is under review. Wait for owner approval before Phase 4. Verify physical-device behavior, idle and active resource usage, offline installation, distribution notices, signing and notarization before a commercial release.

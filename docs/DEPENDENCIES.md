@@ -31,3 +31,18 @@ Reviewed published crate and package metadata, release histories, licenses and A
 - Tauri dialog and opener, drag 2.1.1, image, uuid, base64 and tempfile offer MIT or Apache-2.0. Walkdir offers MIT and dunce offers Apache-2.0. Use Rust file operations with picker and drop authority. The dialog plugin depends on the filesystem plugin internally. No general WebView file permissions were added. Metadata refresh avoids permanent filesystem watchers. Extensions and decoder checks suffice without MIME guessing.
 - Native drag currently brings GTK 0.18 into Cargo resolution. Tauri 2.13 uses GTK 0.19 which conflicts with the native link settings. The lockfile uses Tauri 2.12.7 with matching 2.12 CLI and JS API. Recheck GTK compatibility and upstream fixes before upgrading.
 - rusqlite 0.44 (MIT) bundles public-domain SQLite and FTS5. Bound queries and indexed note search avoid another SQL bridge or fuzzy index. Standard library timestamps and Intl cover dates. React Markdown 10 and remark-gfm 4 use MIT and load on demand. Native textarea editing avoids a rich text runtime.
+
+## Phase 3 review
+
+Checked the locked package manifests, license expressions, upstream releases, Rust compatibility and native APIs. The current lock resolves 587 external Cargo packages across all targets. The r-efi releases offer MIT or Apache-2.0 as alternatives to LGPL. Use MIT. No GPL or AGPL license was selected. See the inventory for development-only tools and OS variants.
+
+| Dependency | License choice | Use and compatibility |
+| --- | --- | --- |
+| [Fuse.js 7.5.0](https://github.com/krisk/Fuse) | Apache-2.0 | Local fuzzy ranking, lazy-loaded with the launcher |
+| [sysinfo 0.40.5](https://github.com/GuillaumeGomez/sysinfo) | MIT | Selected system, disk, network, component and GPU features. Requires Rust 1.95 |
+| [starship-battery 0.12.0](https://github.com/starship/rust-battery) | ISC | Maintained battery fork with Darwin and Windows adapters. Requires Rust 1.89 |
+| [file_icon_provider 1.0.3](https://github.com/IohannRabeson/file_icon_provider) | MIT | Windows and macOS only. Shell image factory and NSWorkspace. Requires Rust 1.92 |
+| [tauri-plugin-notification 2.8.1](https://github.com/tauri-apps/plugins-workspace) | MIT | Official Tauri 2 native notifications invoked from Rust |
+| url 2.5.9 and libc 0.2.191 | MIT | Explicit URL parsing and Darwin clock access, already in the resolved graph |
+
+Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. Startup and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.

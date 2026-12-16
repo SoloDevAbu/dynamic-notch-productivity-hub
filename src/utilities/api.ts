@@ -86,7 +86,7 @@ export type Launch = {
 export type Command =
   | TimerCommand
   | Launch
-  | { op: "observe"; visible: boolean }
+  | { op: "observe"; view: "expanded" | "compact" | "hidden" }
   | { op: "settings"; section: keyof Options; patch: object }
   | { op: "init" | "catalog" | "stats" | "clearHistory" };
 export const initial: Timer = {
@@ -180,7 +180,7 @@ export function configure<K extends keyof Options>(section: K, patch: Partial<Op
     .then(async () => {
       const prefs = await utility<Options>({ op: "settings", section, patch });
       applyPrefs(prefs);
-      if (section === "launcher") await catalog();
+      if (section === "launcher" && import.meta.env.MODE !== "desktop") await catalog();
     })
     .catch(failure);
   return queue;
@@ -209,7 +209,7 @@ export async function connectUtilities() {
   void catalog().catch(failure);
   void stats().catch(failure);
   if (!preferencesWindow) {
-    let previous: boolean | undefined;
+    let previous: string | undefined;
     function synchronize() {
       const { timer, prefs } = useUtils.getState();
       const { widget, mode, settings } = useHub.getState();
@@ -219,13 +219,17 @@ export async function connectUtilities() {
         !settings.disabled.includes("focus") &&
         !settings.hidden.includes("focus");
       engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
-      const visible =
-        widget === "system" &&
-        (mode === "expanded" ||
-          (mode === "compact" && !persist && prefs.system.compact.length > 0));
-      if (previous !== visible) {
-        previous = visible;
-        void utility({ op: "observe", visible }).catch(failure);
+      const view =
+        widget !== "system"
+          ? "hidden"
+          : mode === "expanded"
+            ? "expanded"
+            : mode === "compact" && !persist && prefs.system.compact.length
+              ? "compact"
+              : "hidden";
+      if (previous !== view) {
+        previous = view;
+        void utility({ op: "observe", view }).catch(failure);
       }
     }
     off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));

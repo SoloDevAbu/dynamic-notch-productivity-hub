@@ -39,7 +39,10 @@ import { registry } from "../widgets/registry";
 import { bytes, configure, request, useData, failure, refresh, type Module } from "../hub/api";
 import defaults from "../hub/defaults.json";
 import { Clear } from "../hub/ui";
-import licenses from "../../docs/THIRD_PARTY_LICENSES.md?raw";
+const Notices = lazy(async () => {
+  const licenses = await import("../../docs/THIRD_PARTY_LICENSES.md?raw");
+  return { default: () => <pre>{licenses.default}</pre> };
+});
 import "./settings.css";
 const pages = {
   General: SlidersHorizontal,
@@ -400,7 +403,7 @@ function PageContent({ page }: { page: Page }) {
     case "About":
       return (
         <>
-          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 2">
+          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 3">
             <span>v{env?.version}</span>
           </Row>
           <Row title="Platform">
@@ -413,7 +416,9 @@ function PageContent({ page }: { page: Page }) {
           </Row>
           <details>
             <summary>Open-source licenses</summary>
-            <pre>{licenses}</pre>
+            <Suspense fallback={null}>
+              <Notices />
+            </Suspense>
           </details>
         </>
       );

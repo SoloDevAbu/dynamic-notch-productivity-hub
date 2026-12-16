@@ -241,6 +241,7 @@
   grid-column: 1 / -1;
 }
 .metric button {
+  justify-content: start;
   width: 100%;
   position: relative;
   height: 57px;
@@ -349,4 +350,12 @@
 }
 .prefs .launcher button:hover {
   background: #27272c;
+}
+.launcher .foot span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.launcher .find input:focus-visible {
+  outline: none;
 }

@@ -191,7 +191,7 @@ export async function simulate(c: Command) {
       save();
       return;
     case "observe":
-      visible = c.visible;
+      visible = c.view !== "hidden";
       sample();
       return;
     case "catalog":

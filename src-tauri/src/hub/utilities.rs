@@ -123,7 +123,7 @@ pub struct Runtime {
     pub options: Mutex<Options>,
     pub timer: Mutex<timer::Timer>,
     pub wake: Sender<()>,
-    pub monitor: Sender<Option<bool>>,
+    pub monitor: Sender<Option<monitor::View>>,
     pub icons: launcher::Icons,
     pub scan: Mutex<()>,
 }
@@ -282,7 +282,7 @@ pub enum Command {
     Stats,
     ClearHistory,
     Observe {
-        visible: bool,
+        view: monitor::View,
     },
 }
 fn run(app: &AppHandle, request: Command) -> Result<Value> {
@@ -315,8 +315,8 @@ fn run(app: &AppHandle, request: Command) -> Result<Value> {
             app.emit("history-changed", ())?;
             Ok(Value::Null)
         }
-        Command::Observe { visible } => {
-            rt.monitor.send(Some(visible))?;
+        Command::Observe { view } => {
+            rt.monitor.send(Some(view))?;
             Ok(Value::Null)
         }
     }
@@ -334,4 +334,48 @@ pub async fn utility(app: AppHandle, request: Command) -> std::result::Result<Va
     })
     .await
     .map_err(|_| "Task failed".to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn upgrade_v2_and_recover_preferences() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let sql = rusqlite::Connection::open(root.path().join("hub.sqlite"))?;
+        sql.execute_batch(include_str!("schema.sql"))?;
+        sql.execute_batch(include_str!("search.sql"))?;
+        sql.execute(
+            "INSERT INTO notes VALUES ('previous','title','kept',0,0,1,2)",
+            [],
+        )?;
+        drop(sql);
+        let db = Db::open(root.path().into())?;
+        let previous: String =
+            db.sql
+                .query_row("SELECT body FROM notes WHERE id='previous'", [], |r| {
+                    r.get(0)
+                })?;
+        assert_eq!(previous, "kept");
+        let mut p = Options::load(&db)?;
+        p.focus.minutes = 33;
+        p.launcher.recent = 0;
+        p.system.background = true;
+        db.sql.execute(
+            "INSERT INTO preferences VALUES ('utilities',?1)",
+            [serde_json::to_string(&p)?],
+        )?;
+        drop(db);
+        let db = Db::open(root.path().into())?;
+        let mut restored = Options::load(&db)?;
+        assert_eq!(restored.focus.minutes, 33);
+        assert_eq!(restored.launcher.recent, 0);
+        assert!(restored.system.background);
+        restored.system.interval = 0;
+        assert!(restored.validate().is_err());
+        restored.system.interval = 2;
+        restored.focus.shortcut = "unexpected".into();
+        assert!(restored.validate().is_err());
+        Ok(())
+    }
 }

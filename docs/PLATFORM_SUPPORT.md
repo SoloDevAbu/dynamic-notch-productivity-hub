@@ -23,3 +23,18 @@ Test physical alignment, mixed DPI, sleep/wake, Spaces, task switching, transpar
 - Windows uses clipboard change notifications and attempts to resolve the owner executable. macOS checks pasteboard changeCount every 750 ms by default and estimates the source from the frontmost application. Very fast changes can be missed. Exclusions match comma-separated name fragments without regard to case. With exclusions configured, unknown owners are skipped. Concealed, transient and confidential formats and known password manager names are filtered where detectable. Optional text heuristics can miss secrets or skip ordinary text. Neither filters nor app attribution are guarantees.
 - Clipboard data and notes are unencrypted. The app uses a private directory and restricts Unix modes to 0700 for the root and 0600 for SQLite. Windows inherits the user's local app data permissions. SQLite secure_delete reduces residual data, but backups, WebView drafts, disk snapshots and other clipboard services can retain copies. Enable OS disk encryption when appropriate. Saved clipboard item size is measured after conversion, so temporary decoding memory can exceed it.
 - Notes are limited to 250,000 editor code units and 1 MiB on save. Single exports write the body. Bulk exports write the title and body into numbered files in a fresh directory. The app refuses to overwrite an existing file. The settings view reports logical payload sizes separately from the database file.
+
+## Everyday utilities
+
+| Area | Windows x64 | Apple Silicon macOS |
+| --- | --- | --- |
+| Discovery | Common and user Start Menu Programs folders, Shell Link COM resolution and eligible packaged identities from AppsFolder | /Applications, /System/Applications and ~/Applications, including nested app folders |
+| Opening | OS associations for desktop links and files. Application Activation Manager for package IDs without command arguments | Launch Services through the OS opener, including .app bundles |
+| Elapsed clock | GetTickCount64 | CLOCK_MONOTONIC |
+| Icons | Shell image factory for file-backed entries | NSWorkspace for file-backed entries |
+
+Portable apps outside these roots need a custom shortcut. AppsFolder availability depends on OS policy and package registration. A package or unresolved shell item may have a generic icon. Shortcuts and default handlers can run software, so select trusted files only. Only website opens intentionally hand an address to the external browser. Local paths, website targets, recent launches, timer state and session history share the same plaintext database as the Phase 2 modules.
+
+Sleep-inclusive clocks measure active elapsed time while the process lives. Restart recovery depends on the system clock while the app was closed. A manual clock change during that gap can affect the restored time. The OS can suppress notifications and WebView audio playback. Shortcuts can be unavailable when already registered by another app. A hidden monitor with background sampling off cannot generate alerts.
+
+CPU and network rates need a baseline. Traffic sums per-interface deltas across the current collection session, including virtual adapters where exposed. Session totals restart when collection is suspended. Storage shows the first reported mounted volume with other volumes in details. The first readable battery supplies charge and state. External power is inferred from charge state. Health, time to empty, cycles, temperature and GPU load require hardware and OS support. Virtual machines often expose none of these. No probing of internet connectivity or remote sensor service is performed.

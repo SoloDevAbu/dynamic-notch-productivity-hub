@@ -106,7 +106,7 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
       setUrl("");
       if (action === "open" && native) engine.send("escape");
       if (action === "refresh") notify("Index refreshed");
-      await catalog();
+      if (!native) await catalog();
     } catch (e) {
       if (add) setError("Check the address, name or file type.");
       else failure(e);
@@ -182,6 +182,9 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
                 <Icon entry={entry} />
                 <strong>{entry.label}</strong>
                 {entry.pinned && <Pin size={12} />}
+                {entry.recent !== null && entry.position !== null && (
+                  <Clock size={12} aria-label="Recently launched" />
+                )}
                 <small>{entry.available ? entry.kind : "Unavailable"}</small>
               </button>
               <Tool

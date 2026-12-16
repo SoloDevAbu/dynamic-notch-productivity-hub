@@ -78,7 +78,12 @@ export function createEngine() {
     if (s.mode === mode) return;
     set({
       mode,
-      phase: s.mode === "hidden" ? mode : "transitioning",
+      // The two compact faces have identical frames. Motion may have no resize to finish.
+      phase:
+        s.mode === "hidden" ||
+        (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode))
+          ? mode
+          : "transitioning",
       generation: s.generation + 1,
     });
   }
