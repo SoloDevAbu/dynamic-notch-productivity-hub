@@ -30,7 +30,7 @@ Reopening the app brings up settings even when the tray is hidden. Use Display â
 
 ## Codex Cloud
 
-From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. The Cloud WebKit runtime may fail to start auxiliary processes. Use the native CI jobs to check desktop integration.
+From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. For a network-isolated Linux WebView test, build the debug smoke binary as described in [Testing](docs/TESTING.md) and run `bash scripts/cloud-smoke.sh`. The Windows and macOS jobs cover the release platforms.
 
 ## Verification and builds
 

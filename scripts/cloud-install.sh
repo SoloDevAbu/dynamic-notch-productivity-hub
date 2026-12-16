@@ -11,12 +11,12 @@ if ! command -v rustc >/dev/null; then
 fi
 
 # Use a private Debian package cache on Cloud machines without system install access.
-if ! pkg-config --exists webkit2gtk-4.1 gtk+-3.0 ayatana-appindicator3-0.1; then
+if ! pkg-config --exists webkit2gtk-4.1 gtk+-3.0 ayatana-appindicator3-0.1 || ! command -v xvfb-run >/dev/null; then
   mkdir -p "$root"/{lists/partial,archives/partial}
   echo 'deb https://deb.debian.org/debian trixie main' > "$root/debian.list"
   apt=(apt-get -o Dir::Etc::sourcelist="$root/debian.list" -o Dir::Etc::sourceparts=- -o Dir::State::lists="$root/lists" -o Dir::Cache::archives="$root/archives" -o Acquire::Languages=none)
   "${apt[@]}" update
-  "${apt[@]}" -o Debug::NoLocking=true install --download-only --no-install-recommends -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+  "${apt[@]}" -o Debug::NoLocking=true install --download-only --no-install-recommends -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xvfb xauth dbus-daemon bubblewrap
   for deb in "$root"/archives/*.deb; do dpkg-deb -x "$deb" "$root"; done
   lib="$root/usr/lib/x86_64-linux-gnu"
   for link in "$lib"/*.so; do
