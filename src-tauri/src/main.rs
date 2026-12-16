@@ -152,6 +152,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             shell::settings(app)
         }))
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
@@ -168,7 +169,7 @@ fn main() {
                         {
                             shell::action(app, "toggle");
                         } else if settings.enabled {
-                            let _ = app.emit_to("main", "new-note", ());
+                            hub::utilities::shortcut(app, *key);
                         }
                     }
                 })
@@ -225,6 +226,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             hub::productivity,
+            hub::utilities::utility,
             bootstrap,
             update,
             resize,
@@ -235,6 +237,7 @@ fn main() {
     #[cfg(not(feature = "smoke"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         hub::productivity,
+        hub::utilities::utility,
         bootstrap,
         update,
         resize,

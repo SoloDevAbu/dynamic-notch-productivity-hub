@@ -58,10 +58,14 @@ jobs:
         run: |
           set -o pipefail
           cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --all-features -- -D warnings 2>&1 | tee reports/clippy.log
-      - name: Exercise native WebView and IPC
+      - name: Exercise native WebView, launcher and timer IPC
         run: |
           set -o pipefail
           pnpm tauri build --debug --no-bundle --features smoke -- --locked 2>&1 | tee reports/smoke-build.log
+          if grep -rE "Simulated processor|preview-utilities|Preview launch" dist/assets/*.js; then
+            echo "::error::Simulator leaked into desktop assets"
+            exit 1
+          fi
           node scripts/native-smoke.mjs
       - name: Build release installer
         run: |

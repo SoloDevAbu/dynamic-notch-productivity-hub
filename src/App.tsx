@@ -1,3 +1,4 @@
+import { connectUtilities } from "./utilities/api";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { connect, native, preferencesWindow, problem } from "./engine/bridge";
 import { engine, useHub } from "./engine/state";
@@ -11,7 +12,11 @@ export function App() {
   const { settings, error } = useHub();
   useEffect(() => {
     const data = init().catch(problem);
-    const stop = () => void data.then((off) => off?.());
+    const services = connectUtilities().catch(problem);
+    const stop = () => {
+      void data.then((off) => off?.());
+      void services.then((off) => off?.());
+    };
     if (!native) return stop;
     let closed = false;
     let cleanup: (() => void) | undefined;

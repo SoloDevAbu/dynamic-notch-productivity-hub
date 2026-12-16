@@ -1,0 +1,15 @@
+CREATE TABLE launcher(
+ id TEXT PRIMARY KEY, label TEXT NOT NULL, target TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+ custom INTEGER NOT NULL, available INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE favorites(
+ entry TEXT PRIMARY KEY REFERENCES launcher(id) ON DELETE CASCADE,
+ pinned INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL
+);
+CREATE TABLE recent(
+ entry TEXT PRIMARY KEY REFERENCES launcher(id) ON DELETE CASCADE, opened INTEGER NOT NULL
+);
+CREATE INDEX recent_order ON recent(opened DESC);
+CREATE TABLE active_timer (singleton INTEGER PRIMARY KEY CHECK(singleton=1), state TEXT NOT NULL);
+CREATE TABLE focus_history (finished INTEGER PRIMARY KEY, duration INTEGER NOT NULL);
+PRAGMA user_version=3;

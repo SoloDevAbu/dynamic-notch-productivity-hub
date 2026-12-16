@@ -59,6 +59,7 @@ export function createEngine() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let holds = 0;
+  let ongoing = false;
   let queue: Activity[] = [];
   let inside = false,
     locked = false,
@@ -82,7 +83,7 @@ export function createEngine() {
     });
   }
   function rest() {
-    move(get().activity ? "activity" : base);
+    move(get().activity ? "activity" : ongoing ? "compact" : base);
   }
   function collapseLater() {
     clearTimeout(timer);
@@ -182,6 +183,11 @@ export function createEngine() {
   }
   return {
     send,
+    ongoing(value: boolean) {
+      if (value === ongoing) return;
+      ongoing = value;
+      if (["idle", "compact"].includes(get().mode)) rest();
+    },
     hold() {
       clearTimeout(timer);
       holds++;
@@ -216,7 +222,8 @@ export function createEngine() {
       if (reset) {
         base = settings.initial === "compact" ? "compact" : "idle";
         manualHidden = false;
-        move(settings.initial as Mode);
+        if (settings.initial === "idle" && ongoing) rest();
+        else move(settings.initial as Mode);
         if (start) set({ phase: get().mode });
       } else if (!settings.hover && old.settings.hover) {
         clearTimeout(timer);

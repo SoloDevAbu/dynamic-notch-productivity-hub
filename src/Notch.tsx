@@ -1,3 +1,5 @@
+import { CompactUtility } from "./utilities/Compact";
+import "./utilities/utilities.css";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowDownToLine, Boxes, FolderInput } from "lucide-react";
@@ -153,7 +155,13 @@ export function Notch() {
               <small>Files stay where they are</small>
             </div>
           ) : mode === "compact" || mode === "activity" ? (
-            <Compact />
+            mode === "compact" ? (
+              <CompactUtility>
+                <Compact />
+              </CompactUtility>
+            ) : (
+              <Compact />
+            )
           ) : (
             <div className="idle">
               <span />
