@@ -10,4 +10,3 @@ Internal release candidate for Windows x64 and Apple Silicon. Owner approval, si
 - CI builds per-user NSIS and ARM64 DMG candidates with SHA-256 checksums, test evidence and dependency reports.
 
 Quit before updating. Preserve a private copy of the entire app profile first. Database schema 4 and settings schema 2 require the corresponding application version. Restore the prior copy with the prior binary to roll back.
-

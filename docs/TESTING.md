@@ -32,7 +32,7 @@ pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 pnpm tauri build --target aarch64-apple-darwin --bundles dmg -- --locked
 ```
 
-Desktop checks run on pushes to main, pull requests and manual dispatch. Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
+Desktop checks use windows-2022 x64 and macos-26 Apple Silicon. They run on pushes to main, pull requests and manual dispatch. Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
 
 ## Manual verification
 

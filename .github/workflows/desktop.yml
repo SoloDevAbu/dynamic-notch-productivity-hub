@@ -53,7 +53,7 @@ jobs:
             formats: nsis
             extension: exe
             binary: dynamic-notch.exe
-          - runner: macos-15
+          - runner: macos-26
             target: aarch64-apple-darwin
             bundle: dmg
             formats: app,dmg
