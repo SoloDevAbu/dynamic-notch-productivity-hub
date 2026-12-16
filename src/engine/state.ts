@@ -59,6 +59,7 @@ export function createEngine() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let holds = 0;
+  let ongoing = false;
   let queue: Activity[] = [];
   let inside = false,
     locked = false,
@@ -77,12 +78,17 @@ export function createEngine() {
     if (s.mode === mode) return;
     set({
       mode,
-      phase: s.mode === "hidden" ? mode : "transitioning",
+      // The two compact faces have identical frames. Motion may have no resize to finish.
+      phase:
+        s.mode === "hidden" ||
+        (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode))
+          ? mode
+          : "transitioning",
       generation: s.generation + 1,
     });
   }
   function rest() {
-    move(get().activity ? "activity" : base);
+    move(get().activity ? "activity" : ongoing ? "compact" : base);
   }
   function collapseLater() {
     clearTimeout(timer);
@@ -182,6 +188,11 @@ export function createEngine() {
   }
   return {
     send,
+    ongoing(value: boolean) {
+      if (value === ongoing) return;
+      ongoing = value;
+      if (["idle", "compact"].includes(get().mode)) rest();
+    },
     hold() {
       clearTimeout(timer);
       holds++;
@@ -216,7 +227,8 @@ export function createEngine() {
       if (reset) {
         base = settings.initial === "compact" ? "compact" : "idle";
         manualHidden = false;
-        move(settings.initial as Mode);
+        if (settings.initial === "idle" && ongoing) rest();
+        else move(settings.initial as Mode);
         if (start) set({ phase: get().mode });
       } else if (!settings.hover && old.settings.hover) {
         clearTimeout(timer);

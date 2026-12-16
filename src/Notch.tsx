@@ -1,6 +1,14 @@
+import { CompactUtility } from "./utilities/Compact";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { ArrowDownToLine, Boxes, FolderInput } from "lucide-react";
+import {
+  Timer,
+  Activity,
+  BatteryCharging,
+  ArrowDownToLine,
+  Boxes,
+  FolderInput,
+} from "lucide-react";
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
 import { dimensions, transition } from "./engine/animation";
@@ -12,12 +20,25 @@ function Compact() {
   const { widget, mode, activity } = useHub();
   const w = registry.get(widget);
   const active = mode === "activity" && activity;
-  const Icon = active ? ArrowDownToLine : (w?.icon ?? Boxes);
+  const notice =
+    active &&
+    ["charging", "battery", "memory", "cpu", "disk", "timer-complete"].includes(active.id);
+  const Icon = active
+    ? notice
+      ? active.id === "timer-complete"
+        ? Timer
+        : active.id === "charging"
+          ? BatteryCharging
+          : Activity
+      : ArrowDownToLine
+    : (w?.icon ?? Boxes);
   return (
     <div className="compact">
       <Icon size={18} />
       <strong>{active ? active.title : (w?.name ?? "Widgets")}</strong>
-      {active ? (
+      {notice ? (
+        <i />
+      ) : active ? (
         <>
           <progress value={active.progress} max={100} />
           <small>{active.progress}%</small>
@@ -153,7 +174,13 @@ export function Notch() {
               <small>Files stay where they are</small>
             </div>
           ) : mode === "compact" || mode === "activity" ? (
-            <Compact />
+            mode === "compact" ? (
+              <CompactUtility>
+                <Compact />
+              </CompactUtility>
+            ) : (
+              <Compact />
+            )
           ) : (
             <div className="idle">
               <span />

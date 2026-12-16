@@ -1,3 +1,15 @@
+import { lazy, Suspense } from "react";
+import { LayoutGrid, Timer, Activity } from "lucide-react";
+import {
+  utility,
+  configure as updateUtility,
+  stats,
+  useUtils,
+  type Options,
+} from "../utilities/api";
+import { names } from "../utilities/metrics";
+import { Sheet } from "../hub/ui";
+const Manager = lazy(() => import("../widgets/Launcher").then((m) => ({ default: m.Launcher })));
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Switch from "@radix-ui/react-switch";
 import {
@@ -27,7 +39,10 @@ import { registry } from "../widgets/registry";
 import { bytes, configure, request, useData, failure, refresh, type Module } from "../hub/api";
 import defaults from "../hub/defaults.json";
 import { Clear } from "../hub/ui";
-import licenses from "../../docs/THIRD_PARTY_LICENSES.md?raw";
+const Notices = lazy(async () => {
+  const licenses = await import("../../docs/THIRD_PARTY_LICENSES.md?raw");
+  return { default: () => <pre>{licenses.default}</pre> };
+});
 import "./settings.css";
 const pages = {
   General: SlidersHorizontal,
@@ -38,6 +53,9 @@ const pages = {
   "File Shelf": Folder,
   Clipboard,
   "Quick Notes": NotebookPen,
+  "Quick Launcher": LayoutGrid,
+  "Focus Timer": Timer,
+  "System Monitor": Activity,
   Storage: HardDrive,
   About: Info,
 };
@@ -374,12 +392,18 @@ function PageContent({ page }: { page: Page }) {
       return <ModuleSettings module="clipboard" />;
     case "Quick Notes":
       return <ModuleSettings module="notes" />;
+    case "Quick Launcher":
+      return <UtilitySettings key={page} section="launcher" />;
+    case "Focus Timer":
+      return <UtilitySettings key={page} section="focus" />;
+    case "System Monitor":
+      return <UtilitySettings key={page} section="system" />;
     case "Storage":
       return <Storage />;
     case "About":
       return (
         <>
-          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 2">
+          <Row title="Dynamic Notch" detail="Offline productivity hub · Phase 3">
             <span>v{env?.version}</span>
           </Row>
           <Row title="Platform">
@@ -392,7 +416,9 @@ function PageContent({ page }: { page: Page }) {
           </Row>
           <details>
             <summary>Open-source licenses</summary>
-            <pre>{licenses}</pre>
+            <Suspense fallback={null}>
+              <Notices />
+            </Suspense>
           </details>
         </>
       );
@@ -667,6 +693,177 @@ function Storage() {
         </Button>
       </Row>
       <p role="status">{message}</p>
+    </>
+  );
+}
+function UtilitySettings({ section }: { section: keyof Options }) {
+  const prefs = useUtils((s) => s.prefs),
+    ready = useUtils((s) => s.ready);
+  const [confirm, ask] = useState(false);
+  if (!ready) return <p>Storage unavailable</p>;
+  const values = prefs[section] as Record<string, boolean | number | string | string[]>;
+  function patch(key: string, v: boolean | string | number) {
+    void updateUtility(section, { [key]: v });
+  }
+  function flag(key: string, label: string, detail?: string) {
+    return (
+      <Row title={label} detail={detail}>
+        <Toggle label={label} value={!!values[key]} set={(v) => patch(key, v)} />
+      </Row>
+    );
+  }
+  function number(key: string, label: string, min: number, max: number) {
+    const current = Number(values[key]);
+    return (
+      <Row title={label}>
+        <input
+          className="numeric"
+          key={current}
+          aria-label={label}
+          type="number"
+          required
+          defaultValue={current}
+          min={min}
+          max={max}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          onBlur={(e) => {
+            if (!e.target.validity.valid) e.target.value = String(current);
+            else if (e.target.valueAsNumber !== current) patch(key, e.target.valueAsNumber);
+          }}
+        />
+      </Row>
+    );
+  }
+  function keys(list: string[]) {
+    return (
+      <Row title="Global shortcut">
+        <select
+          aria-label="Global shortcut"
+          value={String(values.shortcut)}
+          onChange={(e) => patch("shortcut", e.target.value)}
+        >
+          {["Off", ...list].map((k) => (
+            <option key={k} value={k}>
+              {k.replace("CommandOrControl", "Cmd/Ctrl")}
+            </option>
+          ))}
+        </select>
+      </Row>
+    );
+  }
+  if (section === "launcher")
+    return (
+      <>
+        {keys(["CommandOrControl+Alt+Space", "Alt+Shift+L", "CommandOrControl+Shift+K"])}
+        {flag(
+          "discover",
+          "Discover installed applications",
+          "Index standard app directories at startup or on refresh.",
+        )}
+        {flag("fuzzy", "Fuzzy search")}
+        {number("recent", "Recent items (0–50)", 0, 50)}
+        <h3>Favourites and shortcuts</h3>
+        <Suspense fallback={null}>
+          <Manager manage />
+        </Suspense>
+      </>
+    );
+  if (section === "focus")
+    return (
+      <>
+        {keys(["CommandOrControl+Alt+T", "Alt+Shift+T", "CommandOrControl+Shift+F"])}
+        {number("minutes", "Focus minutes", 1, 180)}
+        {number("short", "Short break minutes", 1, 180)}
+        {number("long", "Long break minutes", 1, 180)}
+        {number("rounds", "Sessions until long break", 1, 20)}
+        {flag("autoBreak", "Auto-start breaks")}
+        {flag("autoFocus", "Auto-start focus")}
+        {flag("notifications", "Completion notifications")}
+        {flag("sound", "Play completion chime")}
+        {flag("compact", "Show active timer in notch")}
+        <Row title="Focus sessions" detail="Daily and weekly statistics use local time.">
+          <Button onClick={() => ask(true)}>Clear history</Button>
+        </Row>
+        {confirm && (
+          <Sheet title="Clear all focus history?" close={() => ask(false)}>
+            <button
+              type="button"
+              onClick={() =>
+                void utility({ op: "clearHistory" })
+                  .then(stats)
+                  .then(() => ask(false))
+                  .catch(failure)
+              }
+            >
+              Delete sessions
+            </button>
+          </Sheet>
+        )}
+      </>
+    );
+  const m = prefs.system;
+  function select(field: "metrics" | "compact" | "alerts", options: Record<string, string>) {
+    const selected: string[] = m[field];
+    return (
+      <div className="choices">
+        {Object.entries(options).map(([k, label]) => {
+          const checked = selected.includes(k);
+          return (
+            <label key={k}>
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={field === "compact" && !checked && selected.length >= 3}
+                onChange={() => {
+                  const next = checked ? selected.filter((v) => v !== k) : [...selected, k];
+                  void updateUtility(
+                    "system",
+                    field === "metrics"
+                      ? { metrics: next, compact: m.compact.filter((id) => next.includes(id)) }
+                      : { [field]: next },
+                  );
+                }}
+              />
+              {label}
+            </label>
+          );
+        })}
+      </div>
+    );
+  }
+  return (
+    <>
+      <h3>Enabled metrics</h3>
+      {select("metrics", names)}
+      <h3>Compact notch · up to three</h3>
+      {select("compact", Object.fromEntries(m.metrics.map((k) => [k, names[k]])))}
+      {number("interval", "Sampling interval (seconds)", 1, 60)}
+      {number("history", "Chart history (seconds, up to 300 samples)", 15, 600)}
+      {flag(
+        "background",
+        "Monitor while hidden",
+        "Sample at most every 30 seconds. Otherwise monitoring pauses.",
+      )}
+      <h3>Notch alerts</h3>
+      {select("alerts", {
+        charging: "Charging",
+        battery: "Low battery",
+        cpu: "High CPU",
+        memory: "High RAM",
+        disk: "Low disk space",
+      })}
+      {flag(
+        "notifications",
+        "Also send desktop notifications",
+        "Alerts require the corresponding metric to be enabled.",
+      )}
+      {number("cooldown", "Alert cooldown (seconds)", 30, 86400)}
+      {number("battery", "Low battery (%)", 1, 100)}
+      {number("cpu", "High CPU (%)", 1, 100)}
+      {number("memory", "High RAM (%)", 1, 100)}
+      {number("disk", "Low free space (%)", 1, 100)}
     </>
   );
 }

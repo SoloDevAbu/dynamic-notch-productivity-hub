@@ -38,13 +38,16 @@ const Placeholder = lazy(() => import("./Placeholder"));
 const Shelf = lazy(() => import("./Shelf"));
 const History = lazy(() => import("./History"));
 const Notes = lazy(() => import("./Notes"));
+const Launcher = lazy(() => import("./Launcher"));
+const Focus = lazy(() => import("./Focus"));
+const System = lazy(() => import("./System"));
 const entries: [string, string, LucideIcon, string, string][] = [
   ["shelf", "File Shelf", Folder, "A temporary space for files", "3 items"],
   ["clipboard", "Clipboard Manager", Clipboard, "Recent copies in one place", "12 snippets"],
   ["notes", "Quick Notes", NotebookPen, "Capture a thought without switching apps", "Design ideas"],
-  ["launcher", "Quick Launcher", LayoutGrid, "Your favorite apps and shortcuts", "6 favorites"],
-  ["focus", "Focus Timer", Timer, "Dedicated time for deep work", "25:00"],
-  ["system", "System Monitor", Activity, "A snapshot of device resources", "CPU · 14%"],
+  ["launcher", "Quick Launcher", LayoutGrid, "Your favorite apps and shortcuts", ""],
+  ["focus", "Focus Timer", Timer, "Dedicated time for deep work", ""],
+  ["system", "System Monitor", Activity, "A snapshot of device resources", ""],
   ["media", "Media Controls", Music2, "Playback at a glance", "Midnight Drive"],
   ["tools", "Quick File Tools", Files, "Common file operations", "Convert · Rename"],
   ["calendar", "Calendar", CalendarDays, "Your next appointment", "Design review · 2 PM"],
@@ -71,12 +74,43 @@ export const registry = buildRegistry(
     icon,
     description,
     sample,
-    compact: priority < 3 ? "" : sample,
+    compact: priority < 6 ? "" : sample,
     priority,
     permissions:
-      id === "shelf" ? ["selected files"] : id === "clipboard" ? ["opt-in clipboard"] : [],
-    capabilities: priority < 3 ? ["search", "pin", "persist"] : [],
+      id === "shelf"
+        ? ["selected files"]
+        : id === "clipboard"
+          ? ["opt-in clipboard"]
+          : id === "launcher"
+            ? ["selected targets"]
+            : id === "system"
+              ? ["local counters"]
+              : id === "focus"
+                ? ["notifications"]
+                : [],
+    capabilities:
+      priority < 3
+        ? ["search", "pin", "persist"]
+        : id === "launcher"
+          ? ["search", "launch", "pin"]
+          : id === "focus"
+            ? ["timer", "persist"]
+            : id === "system"
+              ? ["monitor", "alert"]
+              : [],
     Expanded:
-      id === "shelf" ? Shelf : id === "clipboard" ? History : id === "notes" ? Notes : Placeholder,
+      id === "shelf"
+        ? Shelf
+        : id === "clipboard"
+          ? History
+          : id === "notes"
+            ? Notes
+            : id === "launcher"
+              ? Launcher
+              : id === "focus"
+                ? Focus
+                : id === "system"
+                  ? System
+                  : Placeholder,
   })),
 );

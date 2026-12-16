@@ -25,12 +25,14 @@ export function Panel({ reduced }: { reduced: boolean }) {
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
-        {activity?.id === "operation" ? (
+        {activity ? (
           <span role="status" className="notice">
             {activity.title}
           </span>
         ) : (
-          !["clipboard", "notes", "shelf"].includes(id) && <span className="sample">Preview</span>
+          !["clipboard", "notes", "shelf", "focus", "system", "launcher"].includes(id) && (
+            <span className="sample">Preview</span>
+          )
         )}
         <div className="flex-1" />
         <button

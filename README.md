@@ -1,17 +1,20 @@
 # Dynamic Notch
 
-An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Phase 2 adds File Shelf, Clipboard Manager and Quick Notes to the notch. The other nine widgets are still demonstrations. No account, telemetry, CDN or network service is required.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Phase 3 adds Quick Launcher, Focus Timer and System Monitor alongside File Shelf, Clipboard Manager and Quick Notes. Six other widgets remain previews. No account, telemetry, CDN or network service is required.
 
 ## Use the notch
 
 - **File Shelf** accepts files and folders through the native picker or a drop on the notch. Click to open, drag a row into another app, or right-click to reveal or copy its path. References leave the original in place. Managed mode applies to future additions. It creates a separate working copy. Removing or expiring that copy discards edits made to it. Pin entries to keep them.
 - **Clipboard Manager** starts off. Enable Record clipboard in Settings → Clipboard. Hiding the widget keeps recording active. Use Pause or turn recording off to stop. Click to copy, or use the arrow keys and Enter within the list. Open the item menu to preview. Filters are fallible and storage is local plaintext. Pause before copying private material. Clearing history leaves the system clipboard unchanged.
 - **Quick Notes** opens a new editor with Ctrl+Alt+N on Windows or Command+Option+N on macOS. Change or disable this independent shortcut in Settings → Quick Notes. Edit the title directly. Use Ctrl or Command with B, I or S to format Markdown or save. Native undo and redo work in the textarea. Use the eye for preview and TXT or MD to export to a new filename. Storage can export all saved notes.
+- **Quick Launcher** opens with Ctrl+Alt+Space or Command+Option+Space. Type to search, use the arrows and Enter to open, and Escape to dismiss. Add a local item or HTTP(S) website with Add. The star saves a favourite. Right-click for pinning, ordering within a group, deletion or forgetting a launch. Refresh after installing or moving applications. Only the external browser handles website navigation.
+- **Focus Timer** toggles with Ctrl+Alt+T or Command+Option+T. Reset or cancel an active timer before changing modes. Pomodoro defaults to four 25-minute sessions with five-minute short breaks and a 15-minute long break. Breaks and new sessions start on demand unless enabled in Settings. Countdown accepts 1–86,400 seconds. Stopwatch records up to 200 laps. A running or paused timer stays accessible after collapse. Adjust notifications, chime, compact visibility and shortcuts in Settings.
+- **System Monitor** shows live local counters. Select a metric for hardware, volume or interface details. Choose up to three compact metrics in Settings. Sampling defaults to every two seconds when visible. Background sampling and all alerts start off. A dash indicates an unavailable or warming sensor. Browser preview data is simulated.
 - **Settings** provides sorting, retention, exclusions, storage usage and module resets. Defaults keep 100 unpinned shelf items and 200 unpinned clipboard items for seven days each. Pinned items survive expiration and count limits. Lowering limits can remove entries immediately. Back up important data separately.
 
 ## Run locally
 
-Install Node 24, pnpm 11.25.0, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Use MSVC C++ Build Tools and WebView2 on Windows, or Xcode Command Line Tools and native ARM64 Rust on macOS.
+Install Node 24, pnpm 11.25.0, stable Rust (1.95 or newer) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Use MSVC C++ Build Tools and WebView2 on Windows, or Xcode Command Line Tools and native ARM64 Rust on macOS.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -27,7 +30,7 @@ Reopening the app brings up settings even when the tray is hidden. Use Display �
 
 ## Codex Cloud
 
-From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. The Cloud WebKit runtime may fail to start auxiliary processes. Use the native CI jobs to check desktop integration.
+From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. For a network-isolated Linux WebView test, build the debug smoke binary as described in [Testing](docs/TESTING.md) and run `bash scripts/cloud-smoke.sh`. The Windows and macOS jobs cover the release platforms.
 
 ## Verification and builds
 

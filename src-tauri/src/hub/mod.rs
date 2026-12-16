@@ -1,6 +1,12 @@
 mod clipboard;
 mod db;
 mod files;
+mod launcher;
+mod monitor;
+#[cfg(windows)]
+mod packaged;
+mod timer;
+pub mod utilities;
 use db::*;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -65,6 +71,7 @@ pub fn setup(app: &AppHandle) {
         db: Mutex::new(storage),
         watch: Mutex::new(watch),
     });
+    let _ = utilities::setup(app);
     let handle = app.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(3600));

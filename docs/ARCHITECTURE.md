@@ -34,3 +34,23 @@ A mutex serializes a single SQLite connection and object ownership changes. Clip
 The frontend queues note writes, debounces for 400 ms and flushes on blur or unmount. Each changed draft is staged in the local WebView profile and removed when the matching revision is acknowledged. Draft recovery depends on available WebView storage. Markdown renders with HTML disabled and replaces links and images with inert text. The desktop build excludes the in-browser simulator. Reference-counted interaction holds cover focused inputs, dialogs and native drag gestures. Operation results use the existing activity queue.
 
 Clipboard monitoring starts only after explicit consent. The watcher is released when paused or disabled. BLAKE3 hashes distinguish formats and suppress self-writes. Images live in PNG attachments. The app sends change events without clipboard contents. The overlay requests visible records only when needed. Other WebViews refresh preferences through the same event bridge.
+
+## Phase 3 utilities
+
+The tagged `utility` command runs on blocking workers. Each application process owns one timer and one monitor worker in `hub/utilities.rs`. Two WebViews share preferences and launcher changes via Tauri events. Only the overlay subscribes to timer ticks, chimes and measurements. Browser fixtures are loaded exclusively outside desktop mode. The desktop workflow checks emitted JavaScript for simulator markers.
+
+Migration 3 preserves versions 1 and 2. It adds launcher targets with stable IDs, ordered favourites, launch timestamps, the active timer snapshot and completed focus history. Validated utility preferences share the existing preferences table under a separate key. The widget registry lazy-loads each presentation. Settings updates are serialized in the WebView and validated again in Rust before commit.
+
+### Launcher
+
+A serialized startup or manual scan updates availability in one transaction. Scans visit standard app roots to depth six, skip symlinks and stop at macOS bundle boundaries. Removed entries survive when saved or recently used. Custom local paths come from a native picker. JavaScript gets labels and opaque IDs. The Rust boundary checks local targets on open and parses HTTP(S) addresses without credentials. There is no arbitrary executable-and-arguments API. OS associations handle local opens and the user's browser handles website navigation. The icon cache holds up to 128 PNGs and clears on refresh. Search constructs a Fuse index only when the catalog or search mode changes.
+
+### Timer
+
+A blocking channel wakes a single timer worker. Each command or active tick accounts for elapsed monotonic milliseconds. Ticks refresh the display once per second. Idle and paused states block without polling. A command or transition commits the snapshot and any completed sessions together. Restart adds the nonnegative wall-clock gap since the last committed running snapshot. Stopped time never counts. Phase transitions carry excess elapsed time into the next automatically started phase, with catch-up limited to one unattended cycle. Completed sessions are grouped by local completion day for today and a rolling seven calendar days. Skipped sessions do not count.
+
+### Monitor and activities
+
+The overlay derives sampling visibility from the selected widget, notch mode and compact timer precedence. The worker samples enabled metrics every 1–60 seconds. Compact mode collects only its selected metrics and enabled alert sources. With no visible monitor it drops collectors and waits unless background monitoring is enabled, in which case it uses at least 30 seconds. Network rates use differences of OS byte counters over actual elapsed time. New interfaces establish a baseline. Resets cannot produce negative traffic. The overlay holds up to 300 samples within the selected history window. No metric history goes to SQLite.
+
+A persistent compact face survives widget switches and temporary activities. Timer completion has priority 5 and monitor alerts use 3. Temporary events expire, the active timer takes precedence over selected compact metrics, and drag state retains control until the drop ends. Compact-to-activity transitions share geometry and only cross-fade. Each system alert has its own monotonic cooldown. Charging is edge-triggered.

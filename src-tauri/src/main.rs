@@ -126,25 +126,29 @@ fn smoke_passed(window: WebviewWindow) {
             .inner_size()
             .is_ok_and(|s| s.width >= 370 && s.height >= 240)
         && window.app_handle().tray_by_id("hub").is_some();
-    if ok {
-        shell::settings(window.app_handle());
-        {
-            let settings = window
-                .app_handle()
-                .get_webview_window("settings")
-                .expect("settings window");
+    if !ok {
+        eprintln!("Overlay validation failed");
+        window.app_handle().exit(1);
+        return;
+    }
+    shell::settings(window.app_handle());
+    let settings = window
+        .app_handle()
+        .get_webview_window("settings")
+        .expect("settings window");
+    // GTK can queue show() until the IPC handler yields to the event loop.
+    std::thread::spawn(move || {
+        for _ in 0..60 {
             if settings.is_visible().unwrap_or(false) {
                 println!("Native check passed");
-            } else {
-                eprintln!("Settings did not open");
-                window.app_handle().exit(1);
+                settings.app_handle().exit(0);
                 return;
             }
+            std::thread::sleep(std::time::Duration::from_millis(50));
         }
-    } else {
-        eprintln!("Overlay validation failed")
-    }
-    window.app_handle().exit(if ok { 0 } else { 1 });
+        eprintln!("Settings did not open");
+        settings.app_handle().exit(1);
+    });
 }
 
 fn main() {
@@ -152,6 +156,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             shell::settings(app)
         }))
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
@@ -168,7 +173,7 @@ fn main() {
                         {
                             shell::action(app, "toggle");
                         } else if settings.enabled {
-                            let _ = app.emit_to("main", "new-note", ());
+                            hub::utilities::shortcut(app, *key);
                         }
                     }
                 })
@@ -225,6 +230,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             hub::productivity,
+            hub::utilities::utility,
             bootstrap,
             update,
             resize,
@@ -235,6 +241,7 @@ fn main() {
     #[cfg(not(feature = "smoke"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         hub::productivity,
+        hub::utilities::utility,
         bootstrap,
         update,
         resize,

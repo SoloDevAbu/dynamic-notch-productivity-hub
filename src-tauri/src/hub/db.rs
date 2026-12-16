@@ -122,12 +122,16 @@ impl Db {
         }
         sql.execute_batch("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;")?;
         let version: u32 = sql.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 2 {
+        if version > 3 {
             return Err("Unsupported database version".into());
         }
-        for migration in [include_str!("schema.sql"), include_str!("search.sql")]
-            .iter()
-            .skip(version as usize)
+        for migration in [
+            include_str!("schema.sql"),
+            include_str!("search.sql"),
+            include_str!("utilities.sql"),
+        ]
+        .iter()
+        .skip(version as usize)
         {
             let tx = sql.transaction()?;
             tx.execute_batch(migration)?;
