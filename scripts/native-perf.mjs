@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { cpus, release, version, totalmem, homedir } from "node:os";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -71,9 +71,7 @@ function family(root, before) {
 function populate(database) {
   const db = new DatabaseSync(database);
   try {
-    db.exec(
-      "BEGIN; WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<50000) INSERT INTO clipboard SELECT 'c'||x,'h'||x,'Synthetic '||x,'text',32,1,x FROM n; INSERT INTO notes SELECT 'n'||rowid,'Title '||rowid,'Fixture '||rowid,0,0,rowid,rowid FROM clipboard WHERE rowid<=10000; INSERT INTO shelf SELECT 's'||rowid,'/synthetic/'||rowid,0,'File '||rowid,'txt',12,1,rowid FROM clipboard WHERE rowid<=10000; INSERT INTO launcher SELECT 'a'||rowid,'App '||rowid,'https://example.invalid/'||rowid,'web',1,1 FROM clipboard WHERE rowid<=10000; COMMIT;",
-    );
+    db.exec(readFileSync("benchmarks/populated.sql", "utf8"));
   } finally {
     db.close();
   }

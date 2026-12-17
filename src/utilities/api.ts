@@ -252,15 +252,32 @@ export async function connectUtilities() {
 
     if (!preferencesWindow) {
       let previous: string | undefined;
+      let pending: Extract<Command, { op: "observe" }> | undefined;
+      let observing = false;
+      // Serialize view changes so out-of-order workers cannot restart a hidden sampler.
+      async function flushView() {
+        if (observing) return;
+        observing = true;
+        try {
+          while (pending) {
+            const next = pending;
+            pending = undefined;
+            await utility(next).catch(failure);
+          }
+        } finally {
+          observing = false;
+        }
+      }
       function synchronize() {
         const { timer, prefs } = useUtils.getState();
-        const { widget, mode, settings } = useHub.getState();
+        const { widget, settings } = useHub.getState();
         const persist =
           prefs.focus.compact &&
           active(timer) &&
           !settings.disabled.includes("focus") &&
           !settings.hidden.includes("focus");
         engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
+        const { mode } = useHub.getState();
         const view = settings.disabled.includes("system")
           ? "disabled"
           : !settings.enabled || widget !== "system"
@@ -275,7 +292,8 @@ export async function connectUtilities() {
         const key = view + timerVisible;
         if (previous !== key) {
           previous = key;
-          void utility({ op: "observe", view, timerVisible }).catch(failure);
+          pending = { op: "observe", view, timerVisible };
+          void flushView();
         }
       }
       off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));

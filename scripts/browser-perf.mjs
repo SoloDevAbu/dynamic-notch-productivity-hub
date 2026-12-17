@@ -133,9 +133,10 @@ try {
       "Clipboard Manager",
       "File Shelf",
     ];
+    const layers = [];
     const change = async (i) => {
       const b = button(ids[i % ids.length]);
-      return time(
+      const elapsed = await time(
         () => b.click(),
         () =>
           b.ariaPressed === "true" &&
@@ -144,6 +145,8 @@ try {
               ["launcher", "notes", "timer-ui", "monitor-ui", "history", "shelf"][i % 6],
           ),
       );
+      layers.push(document.querySelectorAll(".content .widget").length);
+      return elapsed;
     };
     for (let i = 0; i < 6; i++) await change(i);
     for (let i = 0; i < 36; i++) samples.switch.push(await change(i));
@@ -179,7 +182,7 @@ try {
       );
     }
     observer.disconnect();
-    return samples;
+    return { ...samples, layers };
   });
   // Switch only the endurance phase to reduced motion. Motion reads the preference at mount.
   await page.evaluate(() => {
@@ -237,9 +240,31 @@ try {
     await page.waitForTimeout(350);
     memory.push(await snapshot());
   }
+  // The endurance phase ends collapsed. Count app requests without driving a
+  // frame loop from the benchmark itself. CSS/Web Animations are checked too.
+  const idle = await page.evaluate(async () => {
+    const counts = [];
+    let ticks = 0;
+    const request = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => {
+      ticks++;
+      return request.call(window, callback);
+    };
+    for (let n = 0; n < 3; n++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      counts.push(ticks);
+      ticks = 0;
+    }
+    window.requestAnimationFrame = request;
+    return {
+      counts,
+      animations: document.getAnimations().filter((a) => a.playState === "running").length,
+    };
+  });
   assert.deepEqual(errors, []);
   const data = {
     samples: result,
+    idle,
     memory,
     cycles,
     settingsCycles: cycles / 10,

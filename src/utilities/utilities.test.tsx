@@ -29,8 +29,13 @@ test("search ranks favourites, recent items and tolerates spelling errors only w
   for (let i = 0; i < 30; i++) expect(large(`clculator ${i}`).length).toBeGreaterThan(0);
   console.log("Mean fuzzy search over 1000 entries (ms)", (performance.now() - then) / 30);
   const index = createIndex(apps, true);
+  expect(createIndex(apps, true)).toBe(index);
+  expect(createIndex([...apps], true)).not.toBe(index);
   expect(index("").map((e) => e.label)).toEqual(["Maps", "Mail", "Terminal", "Calculator"]);
   expect(index("clculator")[0]).toEqual(base);
+  const duplicate = { ...base, id: "other", label: "CALCULATOR" };
+  for (const fuzzy of [true, false])
+    expect(createIndex([base, duplicate], fuzzy)("Calculator")).toEqual([base, duplicate]);
   expect(createIndex(apps, false)("clculator")).toEqual([]);
 });
 test("countdowns round up, elapsed time rounds down and idle phases use current settings", () => {

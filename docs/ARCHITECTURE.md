@@ -81,7 +81,7 @@ These apply to every release, including Phases 5–8 and beyond. See [benchmarks
 
 ### Lifecycle and contention
 
-The overlay subscribes to geometry and mode independently of the selected tab. Motion loads DOM animation features only. Size springs match the actual input surface. One resize can be outstanding, with a replaceable pending frame. Equal pixel geometry is skipped within an unchanged display snapshot and offsets. A blocked main loop can have only one queued topology check.
+The overlay subscribes to geometry and mode independently of the selected tab. Motion loads DOM animation features only. Widget crossfades retain the current and at most one inert outgoing view, dropping older transitions on interruption. Visibility messages share a single outstanding request and a replaceable latest value. Size springs match the actual input surface. One resize can be outstanding, with a replaceable pending frame. Equal pixel geometry is skipped within an unchanged display snapshot and offsets. A blocked main loop can have only one queued topology check.
 
 Launcher consumers share one request per WebView, a dirty flag, a weakly keyed search index and a 30-second reuse window. First use populates the index. Later scans update changed and missing records transactionally. The two-slot image queue drops offscreen work. Shelf previews share a serialized decoder and a 96-entry, 3 MiB encoded payload cache keyed by path, length and modification time. Full previews and clipboard images bypass that cache. Filesystems with coarse timestamps can briefly return stale thumbnails after a same-size rewrite.
 

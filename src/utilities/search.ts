@@ -9,7 +9,8 @@ const indexes = new WeakMap<Entry[], { fuzzy: boolean; search: (text: string) =>
 export function createIndex(items: Entry[], fuzzy: boolean) {
   const cached = indexes.get(items);
   if (cached?.fuzzy === fuzzy) return cached.search;
-  let fuse: Fuse<Entry> | undefined;
+  let labels: string[] | undefined;
+  let fuse: Fuse<string> | undefined;
   const pinned = favorites(items);
   const recent = items
     .filter((i) => i.recent && i.position === null)
@@ -21,10 +22,14 @@ export function createIndex(items: Entry[], fuzzy: boolean) {
   const search = (text: string) => {
     const q = text.trim();
     if (!q) return all;
-    if (fuzzy) fuse ??= new Fuse(items, { keys: ["label"], threshold: 0.38, ignoreLocation: true });
-    if (fuse) return fuse.search(q).map((r) => r.item);
+    // There is only one searchable field. Fold it once per catalog, and keep
+    // original IDs and duplicate names via Fuse's source position.
     const lower = q.toLowerCase();
-    return items.filter((i) => i.label.toLowerCase().includes(lower));
+    const names = labels ?? items.map((i) => i.label.toLowerCase());
+    labels = names;
+    if (!fuzzy) return items.filter((_, i) => names[i].includes(lower));
+    fuse ??= new Fuse(names, { isCaseSensitive: true, threshold: 0.38, ignoreLocation: true });
+    return fuse.search(lower).map((r) => items[r.refIndex]);
   };
   indexes.set(items, { fuzzy, search });
   return search;

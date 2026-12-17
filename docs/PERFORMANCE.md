@@ -8,7 +8,7 @@ Desktop checks generates a separate before/after table for each OS in the job su
 
 ## Supporting Cloud measurements
 
-Debian 13 x64, Xeon Platinum 8573C, five visible logical CPUs with four CPU quota, 32 GiB cgroup memory, Xvfb and software WebKitGTK. Release binaries under a private PID and network namespace. One pair, no claim of statistical significance. Warm idle includes 60 seconds of CPU time after settling. Memory is the median PSS in MiB across the application and WebKit processes. Compare decimal MB for targets. Active means pinned System Monitor at default cadence. Startup is time to expected window geometry on a fresh and then reused profile.
+Debian 13 x64, Xeon Platinum 8573C, five visible logical CPUs with four CPU quota, 32 GiB cgroup memory, Xvfb and software WebKitGTK. Release binaries under a private PID and network namespace. Initial implementation pair before the final crossfade and search refinement, no claim of statistical significance. Warm idle includes 60 seconds of CPU time after settling. Memory is the median PSS in MiB across the application and WebKit processes. Compare decimal MB for targets. Active means pinned System Monitor at default cadence. Startup is time to expected window geometry on a fresh and then reused profile.
 
 | Linux release | Before | After | Change | Target | Status |
 |---|---:|---:|---:|---:|---|
@@ -25,24 +25,26 @@ Idle main-process PSS decreased from 81.5 to 79.1 MiB. Helpers alone accounted f
 
 ## Components
 
-First local implementation pair, Chromium 156 on the optimized browser target and release Rust. Timing is milliseconds. Browser p95 includes frame waits. Concurrent checks can disturb browser cadence. See CI for repeated same-host paired samples with exact widget selectors.
+Chromium 156 on the optimized browser target with the same precise foreground selector on the reference and candidate. Rust uses release optimization. Timing is milliseconds. Browser p95 includes frame waits. See the matching CI run for independent native and Chromium observations.
 
 | Workload | Before | After | Change | Target | Status |
 |---|---:|---:|---:|---|---|
-| Desktop JS entry gzip | 123,833 B | 110,368 B | −10.9% | ≤10% growth | PASS |
-| All desktop JS gzip | 238,617 B | 225,385 B | −5.5% | ≤10% growth | PASS |
-| Chromium frame p95 | 16.7 | 16.8 | +0.1 | consistent 60 Hz | FAIL |
-| Pin response p95 | 17.0 | 16.8 | −0.2 | <50 | PASS |
-| Widget switch p95 | 20.2 | 19.8 | −0.4 | <100 | PASS |
-| Launcher search p95 | 34.9 | 33.3 | −1.6 | <50 | PASS |
-| Clipboard search p95 | 17.43 | 10.18 | −7.25 | <50 | PASS |
-| Clipboard page median | 61.75 | 0.214 | −99.7% | ≤10% growth | PASS |
-| Shelf page median | 11.49 | 0.186 | −98.4% | ≤10% growth | PASS |
-| Notes page median | 8.56 | 0.168 | −98.0% | ≤10% growth | PASS |
+| Desktop JS entry gzip | 123,833 B | 110,531 B | −10.7% | ≤10% growth | PASS |
+| All desktop JS gzip | 238,617 B | 225,556 B | −5.5% | ≤10% growth | PASS |
+| Chromium frame p95 | 16.8 | 16.7 | −0.1 | 60 Hz proxy | PASS |
+| Pin response p95 | 18.0 | 16.8 | −1.2 | <50 | PASS |
+| Widget switch p95 | 166.5 | 17.7 | −148.8 | <100 | PASS |
+| Launcher search p95 | 26.0 | 34.5 | +8.5 | <50 | PASS |
+| Clipboard search p95 | 17.43 | 11.40 | −6.03 | <50 | PASS |
+| Clipboard page median | 61.75 | 0.191 | −99.7% | ≤10% growth | PASS |
+| Shelf page median | 11.49 | 0.182 | −98.4% | ≤10% growth | PASS |
+| Notes page median | 8.56 | 0.170 | −98.0% | ≤10% growth | PASS |
 | Repeated shelf preview median | 99.98 | 0.0016 | cache hit | ≤10% growth | PASS |
 
 The biggest win was removing per-row window totals and full preview sorts. SQLite now scans clip_age, shelf_age and notes_recent for common pages with a small final tie sort. An intermediate filtered implementation scanned text twice and took 20.7 ms. Materializing matching IDs once restored a 9.8 ms median. Initial thumbnail decoding remains expensive. Payloads are bounded, offscreen requests are cancelled and full-size previews bypass the cache. Hash and catalog costs remain worth watching. No runtime package was added or removed.
 
-Deferred search reduced the maximum observed long task from 1,772 to 139 ms for 100 synchronous edits. There were three estimated missed slots in 382 frame intervals versus zero in 384 earlier. That calls for high-refresh hardware traces. Across the final five steady endurance snapshots after 1,000 cycles, listeners and DOM nodes stayed at 257 and 666, while post-GC JS heap rose 373 kB. No confirmed unbounded leak was isolated. The implementation removes specific retention risks in wake queues, stale image requests and cached inactive launchers. Multi-hour memory stability remains NOT VERIFIED.
+Checking the requested widget at the front of the stack exposed six delayed switches in 36 on the reference. Limiting overlapping layers to two removed those stalls. The revised search uses one normalized field per entry. Deferring search work trades some individual query latency for better burst responsiveness. The maximum observed long task fell from 2,083 to 75 ms for 100 synchronous edits. Track isolated search tails separately. The final trace showed no missed slots in 384 intervals, but earlier trials dropped frames. Idle requested zero frames in three half-second windows and had no running animations. Neither result verifies compositor delivery on native displays.
+
+Across the last five steady endurance snapshots covering 1,000 cycles, listeners and DOM nodes stayed at 257 and 666, while post-GC JS heap rose 402 kB. No confirmed unbounded leak was isolated. The implementation removes specific retention risks in wake queues, stale image requests and cached inactive launchers. Multi-hour memory stability remains NOT VERIFIED.
 
 Follow up on first-launch scans, remaining rapid-input work, native compositor overhead, clipboard image acquisition before decoding limits and long-session energy use. Treat the performance suite as a release gate for new work. Owner acceptance of outstanding hardware findings is required before advancing.

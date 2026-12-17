@@ -19,6 +19,12 @@ const browser = read(dir + "browser.json"),
   db = read(dir + "database.json");
 assert.deepEqual(db.rows, budget.rows);
 assert.equal(browser.launcherEntries, budget.rows.launcher);
+assert.equal(browser.idle.animations, budget.idleAnimationLoops);
+assert(
+  browser.idle.counts.some((n) => n === 0),
+  "Animation frames requested continuously at rest",
+);
+assert(Math.max(...browser.samples.layers) <= 2, "Outgoing widgets accumulated during navigation");
 assert(
   browser.cycles >= (process.env.PERF_EXTENDED === "true" ? budget.extendedCycles : budget.cycles),
 );
@@ -117,6 +123,8 @@ const motion = (b) =>
   };
 const details = {
   memory,
+  idle: browser.idle,
+  peakLayers: Math.max(...browser.samples.layers),
   motion: motion(browser),
   priorMotion: motion(optional("browser-before")),
   cycles: browser.cycles,
