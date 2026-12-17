@@ -1,0 +1,18 @@
+{
+  "revision": "ca24b7027bb7491752514e3158f678a19df0d09d",
+  "run": 49851380572,
+  "status": "Merged Phase 4 reference. Requires owner approval for controlled timing gates.",
+  "entryGzip": 123833,
+  "allGzip": 238617,
+  "win32": {
+    "binary": 12877312,
+    "installer": 302922177,
+    "sha256": "dd8680e760282a5c41972c30f6c65c8d310045fbb1f76922595c9a47c2caf22d"
+  },
+  "darwin": {
+    "binary": 13509168,
+    "installer": 5091972,
+    "sha256": "7bc602fb95c12888695d72c749eff40321b63b511e2ee0c02bb8eab383ecefff"
+  },
+  "approvedProfiles": {}
+}

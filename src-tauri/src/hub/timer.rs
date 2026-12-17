@@ -269,7 +269,7 @@ impl Timer {
 pub fn stats(d: &Db) -> Result<Value> {
     let (day,week,count):(i64,i64,i64)=d.sql.query_row(
  "SELECT coalesce(sum(CASE WHEN date(finished/1000,'unixepoch','localtime')=date('now','localtime') THEN duration ELSE 0 END),0),
- coalesce(sum(duration),0),count(*) FROM focus_history WHERE date(finished/1000,'unixepoch','localtime')>=date('now','localtime','-6 days')",
+ coalesce(sum(duration),0),count(*) FROM focus_history WHERE finished>=unixepoch('now','localtime','-6 days','start of day','utc')*1000",
  [],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
     Ok(json!({"day":day,"week":week,"count":count}))
 }
@@ -295,38 +295,90 @@ pub fn update(
         next.persist(db(app)?.store()?, &sessions)?;
     }
     *state = next;
+    if command.is_none()
+        && message.is_none()
+        && !rt.timer_visible.load(std::sync::atomic::Ordering::Relaxed)
+    {
+        return Ok(Value::Null);
+    }
     let data = serde_json::to_value(&*state)?;
     let _ = app.emit_to("main", "timer-state", &data);
     drop(state);
     if command.is_some() {
-        let _ = rt.wake.send(());
+        let _ = rt.wake.try_send(());
     }
     if let Some(title) = message {
         utilities::alert(app, "timer-complete", title, 5, p.notifications, p.sound);
     }
     Ok(data)
 }
+// Visible displays change on whole seconds. Hidden countdowns still have deadlines.
+// Bound wake-after-sleep latency on platforms whose timeout excludes suspend.
+fn delay(t: &Timer, visible: bool) -> Option<Duration> {
+    if t.status != Status::Running {
+        return None;
+    }
+    let ms = if visible {
+        1000 - t.elapsed % 1000
+    } else if t.mode == Mode::Stopwatch {
+        return None;
+    } else {
+        (t.duration - t.elapsed).clamp(1, 15000)
+    };
+    Some(Duration::from_millis(ms as u64))
+}
 pub fn worker(app: AppHandle, rx: Receiver<()>) {
+    let rt = app.state::<Runtime>();
     loop {
-        let running = app.state::<Runtime>().timer.lock().unwrap().status == Status::Running;
-        if running {
-            if update(&app, None).is_err() {
-                let _ = app.emit("hub-warning", "Could not save timer");
+        let running = rt.timer.lock().unwrap().status == Status::Running;
+        let failed = running && update(&app, None).is_err();
+        if failed {
+            let _ = app.emit("hub-warning", "Could not save timer");
+        }
+        let wait = if failed {
+            Some(Duration::from_secs(5))
+        } else {
+            delay(
+                &rt.timer.lock().unwrap(),
+                rt.timer_visible.load(std::sync::atomic::Ordering::Relaxed),
+            )
+        };
+        match wait {
+            None => {
+                if rx.recv().is_err() {
+                    break;
+                }
             }
-            if matches!(
-                rx.recv_timeout(Duration::from_secs(1)),
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
-            ) {
-                break;
+            Some(time) => {
+                if matches!(
+                    rx.recv_timeout(time),
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+                ) {
+                    break;
+                }
             }
-        } else if rx.recv().is_err() {
-            break;
         }
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hidden_deadlines_and_day_long_stopwatch() -> Result<()> {
+        let prefs = utilities::Options::default().focus;
+        let mut timer = Timer::new(Mode::Stopwatch, 0, &prefs);
+        timer.apply(&prefs, Action::Start, None, None, 0)?;
+        assert_eq!(delay(&timer, false), None);
+        for n in 1..=86400 {
+            timer.advance(&prefs, n * 1000 + 10, n * 1000 + 10);
+        }
+        assert_eq!(timer.elapsed, 86400010);
+        assert_eq!(delay(&timer, true), Some(Duration::from_millis(990)));
+        timer.mode = Mode::Countdown;
+        timer.duration = timer.elapsed + 2300;
+        assert_eq!(delay(&timer, false), Some(Duration::from_millis(2300)));
+        Ok(())
+    }
     #[test]
     fn pomodoro_sleep_overshoot_and_history() -> Result<()> {
         let mut p = utilities::Options::default().focus;

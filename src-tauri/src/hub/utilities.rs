@@ -1,6 +1,6 @@
 use super::*;
 use rusqlite::OptionalExtension;
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{sync_channel, SyncSender};
 use tauri_plugin_notification::NotificationExt;
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -122,10 +122,12 @@ impl Options {
 pub struct Runtime {
     pub options: Mutex<Options>,
     pub timer: Mutex<timer::Timer>,
-    pub wake: Sender<()>,
-    pub monitor: Sender<Option<monitor::View>>,
+    pub wake: SyncSender<()>,
+    pub timer_visible: std::sync::atomic::AtomicBool,
+    pub view: Mutex<monitor::View>,
+    pub monitor: SyncSender<()>,
     pub icons: launcher::Icons,
-    pub scan: Mutex<()>,
+    pub scan: Mutex<bool>,
 }
 pub fn alert(
     app: &AppHandle,
@@ -165,12 +167,14 @@ pub fn setup(app: &AppHandle) -> Result<()> {
             *shortcut = "Off".into()
         }
     }
-    let (wake, tick) = channel();
-    let (monitor, sampling) = channel();
+    let (wake, tick) = sync_channel(1);
+    let (monitor, sampling) = sync_channel(1);
     app.manage(Runtime {
         options: Mutex::new(options),
         timer: Mutex::new(timer),
         wake,
+        timer_visible: Default::default(),
+        view: Mutex::new(monitor::View::Hidden),
         monitor,
         icons: Mutex::default(),
         scan: Mutex::default(),
@@ -179,10 +183,7 @@ pub fn setup(app: &AppHandle) -> Result<()> {
     std::thread::spawn(move || timer::worker(handle, tick));
     let handle = app.clone();
     std::thread::spawn(move || monitor::worker(handle, sampling));
-    let handle = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let _ = launcher::refresh(&handle);
-    });
+
     Ok(())
 }
 pub fn shortcut(app: &AppHandle, key: tauri_plugin_global_shortcut::Shortcut) {
@@ -233,7 +234,9 @@ fn configure(app: &AppHandle, section: &str, patch: Value) -> Result<Value> {
             "INSERT OR REPLACE INTO preferences VALUES('utilities',?1)",
             [value.to_string()],
         )?;
-        launcher::trim(&tx, next.launcher.recent)?;
+        if next.launcher.recent != prefs.launcher.recent {
+            launcher::trim(&tx, next.launcher.recent)?;
+        }
         tx.commit()?;
         Ok(())
     })();
@@ -249,7 +252,7 @@ fn configure(app: &AppHandle, section: &str, patch: Value) -> Result<Value> {
     *prefs = next;
     drop(prefs);
     if section == "system" {
-        let _ = rt.monitor.send(None);
+        let _ = rt.monitor.try_send(());
     }
     app.emit("utility-settings", &value)?;
     if scan {
@@ -283,6 +286,8 @@ pub enum Command {
     ClearHistory,
     Observe {
         view: monitor::View,
+        #[serde(default, rename = "timerVisible")]
+        timer_visible: bool,
     },
 }
 fn run(app: &AppHandle, request: Command) -> Result<Value> {
@@ -294,7 +299,10 @@ fn run(app: &AppHandle, request: Command) -> Result<Value> {
             Ok(json!({"prefs":prefs,"timer":timer}))
         }
         Command::Settings { section, patch } => configure(app, &section, patch),
-        Command::Catalog => launcher::catalog(db(app)?.store()?),
+        Command::Catalog => {
+            launcher::scan(app, false)?;
+            launcher::catalog(db(app)?.store()?)
+        }
         Command::Launch {
             action,
             id,
@@ -315,8 +323,22 @@ fn run(app: &AppHandle, request: Command) -> Result<Value> {
             app.emit("history-changed", ())?;
             Ok(Value::Null)
         }
-        Command::Observe { view } => {
-            rt.monitor.send(Some(view))?;
+        Command::Observe {
+            view,
+            timer_visible,
+        } => {
+            let mut previous = rt.view.lock().unwrap();
+            if *previous != view {
+                *previous = view;
+                let _ = rt.monitor.try_send(());
+            }
+            if rt
+                .timer_visible
+                .swap(timer_visible, std::sync::atomic::Ordering::Relaxed)
+                != timer_visible
+            {
+                let _ = rt.wake.try_send(());
+            }
             Ok(Value::Null)
         }
     }

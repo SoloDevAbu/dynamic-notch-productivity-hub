@@ -263,12 +263,16 @@ fn interval(p: &Monitor, visible: bool) -> Option<Duration> {
 #[derive(Deserialize, Clone, Copy, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum View {
+    Disabled,
     Hidden,
     Compact,
     Expanded,
 }
 
 fn policy(mut prefs: Monitor, view: View) -> Monitor {
+    if view == View::Disabled {
+        prefs.metrics.clear();
+    }
     if view == View::Compact {
         prefs.metrics.retain(|metric| {
             prefs.compact.contains(metric)
@@ -278,45 +282,94 @@ fn policy(mut prefs: Monitor, view: View) -> Monitor {
     }
     prefs
 }
-pub fn worker(app: AppHandle, rx: Receiver<Option<View>>) {
-    let mut view = View::Hidden;
+// Only consult power policy when a sample is already due.
+#[cfg(windows)]
+fn conserving() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe {
+        GetSystemPowerStatus(&mut status).is_ok()
+            && (status.ACLineStatus == 0 || status.SystemStatusFlag == 1)
+    }
+}
+#[cfg(target_os = "macos")]
+fn conserving() -> bool {
+    if objc2::available!(macos = 12.0) {
+        unsafe {
+            let info: &objc2::runtime::AnyObject =
+                objc2::msg_send![objc2::class!(NSProcessInfo), processInfo];
+            return objc2::msg_send![info, isLowPowerModeEnabled];
+        }
+    }
+    false
+}
+#[cfg(not(any(windows, target_os = "macos")))]
+fn conserving() -> bool {
+    false
+}
+fn cadence(timeout: Duration, view: View, save: bool) -> Duration {
+    let floor = match (view, save) {
+        (View::Hidden, true) => 60,
+        (View::Compact, true) => 10,
+        (View::Expanded, true) => 3,
+        (View::Compact, false) => 2,
+        _ => 0,
+    };
+    timeout.max(Duration::from_secs(floor))
+}
+pub fn worker(app: AppHandle, rx: Receiver<()>) {
     let mut sampler = None;
     let mut alerts = Alerts::default();
+    let rt = app.state::<Runtime>();
     loop {
-        let p = app
-            .state::<Runtime>()
-            .options
-            .lock()
-            .unwrap()
-            .system
-            .clone();
-        let p = policy(p, view);
-        let event = if let Some(timeout) = interval(&p, view != View::Hidden) {
+        let view = *rt.view.lock().unwrap();
+        let p = policy(rt.options.lock().unwrap().system.clone(), view);
+        if let Some(timeout) = interval(&p, view != View::Hidden) {
             let data = sampler.get_or_insert_with(Sampler::new).sample(&p);
-            let _ = app.emit_to("main", "metrics", &data);
+            let timeout = cadence(
+                timeout,
+                view,
+                data["battery"]["power"] == "Battery" || conserving(),
+            );
+            if view != View::Hidden && *rt.view.lock().unwrap() == view {
+                let _ = app.emit_to("main", "metrics", &data);
+            }
             for (key, title) in alerts.check(&p, &data, Instant::now()) {
                 utilities::alert(&app, key, title, 3, p.notifications, false);
             }
-            match rx.recv_timeout(timeout) {
-                Ok(v) => v,
-                Err(RecvTimeoutError::Timeout) => continue,
-                Err(_) => break,
+            if matches!(
+                rx.recv_timeout(timeout),
+                Err(RecvTimeoutError::Disconnected)
+            ) {
+                break;
             }
         } else {
             sampler = None;
-            match rx.recv() {
-                Ok(v) => v,
-                Err(_) => break,
+            if rx.recv().is_err() {
+                break;
             }
-        };
-        if let Some(show) = event {
-            view = show
         }
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn adaptive_cadence_and_bounded_samples() {
+        let mut p = utilities::Options::default().system;
+        p.background = true;
+        assert!(interval(&policy(p.clone(), View::Disabled), false).is_none());
+        assert_eq!(
+            cadence(Duration::from_secs(1), View::Compact, true).as_secs(),
+            10
+        );
+        p.metrics = vec!["memory".into()];
+        let mut sampler = Sampler::new();
+        for _ in 0..500 {
+            let data = sampler.sample(&p);
+            assert!(data["cpu"].is_null() && sampler.nets.is_none() && sampler.disks.is_none());
+        }
+    }
     #[test]
     fn counter_reset_interface_changes_and_rate() {
         let mut t = Traffic::default();

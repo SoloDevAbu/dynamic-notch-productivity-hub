@@ -46,3 +46,25 @@ Run `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e`
 - [Performance](docs/PERFORMANCE.md), [security](docs/SECURITY.md), [privacy draft](docs/PRIVACY.md) and [EULA draft](docs/EULA.md)
 - [Release process](docs/RELEASE_PROCESS.md) and [candidate notes](CHANGELOG.md)
 - [Roadmap](docs/ROADMAP.md)
+
+## Permanent performance requirements
+
+These apply to every release, including Phases 5–8 and beyond. See [benchmarks](docs/BENCHMARKS.md) and [budgets](docs/PERFORMANCE_BUDGETS.md).
+
+1. Preserve versioned performance budgets.
+2. Run the permanent regression suite on each change.
+3. Add benchmarks for each new feature to the shared suite.
+4. Minimize idle CPU and memory, including helper processes.
+5. Prefer event-driven work.
+6. Load expensive functionality on demand.
+7. Bound caches, queues and background concurrency.
+8. Keep blocking work off UI and native main threads.
+9. Prefer efficient, commercially compatible open-source libraries.
+10. Check maintenance, licenses, transitive costs and measured performance.
+11. Preserve offline operation and privacy.
+12. Test synthetic scale before shipping data-heavy features.
+13. Include performance changes, evidence and limitations in every PR.
+14. Never disable checks, weaken budgets or replace references to pass CI.
+15. Suspend inactive and disabled features while preserving required timers and explicitly enabled services.
+
+Run `pnpm perf` with Chromium installed for the production browser, optimized database and desktop size checks. Use `PERF_EXTENDED=true pnpm perf` for endurance. See [results](docs/PERFORMANCE.md) and the per-target performance artifacts in Desktop checks.

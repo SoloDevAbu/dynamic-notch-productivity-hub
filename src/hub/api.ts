@@ -40,6 +40,7 @@ export async function request<T = void>(request: Action): Promise<T> {
 export const useData = create(() => ({
   prefs: defaults,
   revision: 0,
+  clips: 0,
   createNote: false,
   ready: false,
 }));
@@ -116,7 +117,12 @@ export async function init() {
           refresh();
         }),
       );
-      off.push(await listen("hub-changed", refresh));
+      off.push(
+        await listen<string>("hub-changed", (e) => {
+          if (e.payload === "clipboard") useData.setState((s) => ({ clips: s.clips + 1 }));
+          else refresh();
+        }),
+      );
       off.push(await listen<string>("hub-warning", (e) => failure(e.payload)));
       if (!preferencesWindow) {
         off.push(await listen<Added>("files-added", (e) => added(e.payload)));
@@ -144,8 +150,11 @@ export async function init() {
     window.removeEventListener("focus", refresh);
   };
 }
-export function usePage(module: Module, q: string, kind = "") {
-  const { revision, ready } = useData();
+export function usePage(module: Module, q: string, kind = "", enabled = true) {
+  const revision = useData((s) =>
+    enabled ? s.revision + (module === "clipboard" ? s.clips : 0) : 0,
+  );
+  const ready = useData((s) => enabled && s.ready);
   const [page, set] = useState<Page>({ items: [], total: 0 });
   const [offset, turn] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: restart pagination on a filter change
@@ -168,7 +177,7 @@ export function usePage(module: Module, q: string, kind = "") {
             failure(e);
           });
       },
-      q ? 100 : 0,
+      q ? 16 : 0,
     );
     return () => {
       alive = false;

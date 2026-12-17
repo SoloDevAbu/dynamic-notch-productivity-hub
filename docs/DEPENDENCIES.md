@@ -45,7 +45,7 @@ Checked the locked package manifests, license expressions, upstream releases, Ru
 | [tauri-plugin-notification 2.8.1](https://github.com/tauri-apps/plugins-workspace) | MIT | Official Tauri 2 native notifications invoked from Rust |
 | url 2.5.9 and libc 0.2.191 | MIT | Explicit URL parsing and Darwin clock access, already in the resolved graph |
 
-Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. Startup and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.
+Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. First-use discovery and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.
 
 ## Release audit
 
@@ -56,3 +56,9 @@ The Linux inventory has 586 external crates and 289 installed JS entries. The au
 The generated notices combine root license files and pinned upstream texts for 38 packages in scripts/upstream-licenses.json. Review reports/licenses.json on every target. Fourteen Linux inventory entries lacked a collected package license file, including file_icon_provider (MIT author and terms supplied in the manual notices), Servo selectors (MPL sources linked), r-efi, non-target support crates and build tools. Resolve distribution scope, verify source availability and preserve required copyright notices before shipping. Review Lucide/Feather, the synthesized sound, icon provenance, the Xcode/Apple SDK notice and Microsoft WebView2 redistribution terms.
 
 cargo-audit 0.23.0, pnpm audit and Clippy cover advisories and static lint. cargo-deny was considered for source and license policy and cargo-about for crate notices. The current cross-ecosystem script handles the exact resolved expressions, supplemental notices and component report without another release tool. Reconsider a full SPDX solver before accepting additional complex expressions. See [security](SECURITY.md) for residual advisories and limits.
+
+## Phase 4.1 evaluation
+
+The lockfiles and package set are unchanged. The existing windows crate (MIT or Apache-2.0) exposes System Power and objc2 (MIT) accesses the public NSProcessInfo power policy on macOS 12+. Motion (MIT) loads domAnimation and m components. The paired desktop gzip entry decreased by about 11%. Fuse.js (Apache-2.0) keeps existing ranking. An index is constructed only on demand.
+
+Existing 24/40 item pages cap DOM size. TanStack Virtual and react-window would add measurement and focus management to already short lists. Criterion is useful for microbenchmarks but the release fixture needs the real Db, cleanup triggers and IPC representations. Rust Instant, SQLite EXPLAIN, Node gzip, browser PerformanceObserver and Playwright CDP cover those needs without new packages. React Profiler can diagnose component commits separately from production measurements. Use cargo-bloat or flamegraphs for a traced binary regression and Instruments or WPR/WPA for native attribution. Those profilers were not installed as dependencies. Continue lockfile audits and the build-time SPDX and notice review, including unresolved upstream notices.

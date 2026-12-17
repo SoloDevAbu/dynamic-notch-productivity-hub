@@ -1,29 +1,52 @@
-# Candidate performance observations
+# Phase 4.1 performance audit
 
-One paired Linux x64 Cloud comparison of the Phase 3 release executable and the first 1.0.0-rc.1 build (4bd1962). The later platform fixes change database path normalization, packaging and notices. The measurements below are for the stated builds. They do not establish battery life or target-platform performance.
+The reference is merged Phase 4 at ca24b70. [Workloads](BENCHMARKS.md), [decision rules](PERFORMANCE_BUDGETS.md) and the [architecture](ARCHITECTURE.md) are permanent requirements. Negative changes are savings. Raw readings are kept out of source control.
 
-| Measurement | Phase 3 | Candidate |
-| --- | ---: | ---: |
-| Release executable, bytes | 28,397,488 | 15,930,160 |
-| Fresh profile to collapsed window | 1,663 ms | 1,138 ms |
-| Reopen to collapsed window | 1,107 ms | 710 ms |
-| Warm idle process count | 4 | 3 |
-| Warm idle PSS | 303.5 MiB | 235.2 MiB |
-| Warm idle CPU | 0.8% | 0.6% |
-| Expanded monitor PSS | 380.4 MiB | 311.5 MiB |
-| Expanded monitor CPU | 3.59% | 4.00% |
+## Windows x64 and macOS Apple Silicon
 
-Settings now creates its WebView on demand. Symbols are stripped and Rust uses size optimization. The measured executable shrank 44%. Monitor CPU rose by 0.41 percentage points in this short sample. Repeat under sustained real workloads before attributing that change to a particular optimization. No long-duration leak, energy or physical display test has been completed.
+Desktop checks generates a separate before/after table for each OS in the job summary and in comparison.md and comparison.json in each performance artifact. Use the PR's matching SHA. Check the reference installer digest and the hardware in before.json and after.json. The fixed reference is 12,877,312 bytes for the Windows executable and 302,922,177 for NSIS including offline WebView2. The arm64 executable was 13,509,168 bytes and the DMG was 5,091,972. A missing measurement is NOT VERIFIED. Physical battery impact, first interactive paint, native input-to-presentation, display scaling and sustained 60/120 Hz delivery require hardware validation.
 
-## Reproduction
+## Supporting Cloud measurements
 
-Run `source scripts/cloud-env.sh`, build with `pnpm tauri build --no-bundle -- --locked`, then run `bash scripts/measure.sh path/to/executable` once per build with compilation stopped. The script requires Linux /proc, xwininfo, Xvfb, Bubblewrap, D-Bus, WebKit and Python 3. Each run creates a private networkless desktop. It probes window size at roughly 20 ms intervals, waits four seconds and samples CPU ticks over ten seconds with end-of-window proportional set size for the app and WebKit. CPU is relative to one logical processor. The monitor uses default metrics, two-second sampling, pinned open. Fresh profile does not flush the OS cache. Window detection does not time the first usable paint.
+Debian 13 x64, Xeon Platinum 8573C, five visible logical CPUs with four CPU quota, 32 GiB cgroup memory, Xvfb and software WebKitGTK. Release binaries under a private PID and network namespace. Final app code at 9325f01 with the initial fixture path, no claim of statistical significance. Warm idle includes 60 seconds of CPU time after settling. Memory is the median PSS in MiB across the application and WebKit processes. Compare decimal MB for targets. Active means pinned System Monitor at default cadence. Startup is time to expected window geometry on a fresh and then reused profile.
 
-## Component observations
+| Linux release | Before | After | Change | Target | Status |
+|---|---:|---:|---:|---:|---|
+| Idle CPU | 0.183% | 0.216% | +0.033 pp | <0.5% | PASS |
+| Hidden CPU | 0.133% | 0.183% | +0.050 pp | near zero | NOT VERIFIED |
+| Active CPU | 1.532% | 1.997% | +0.465 pp | observe | NOT VERIFIED |
+| Idle memory | 237.2 | 233.1 | −4.1 MiB | <100 MB | FAIL |
+| Active memory | 318.4 | 314.4 | −4.0 MiB | <150 MB | FAIL |
+| Cold profile | 1,672 ms | 797 ms | −875 ms | <1,500 ms | PASS |
+| Warm profile | 737 ms | 554 ms | −183 ms | <500 ms | FAIL |
+| Executable | 15,929,136 B | 15,922,096 B | −7,040 B | ≤10% growth | PASS |
 
-- Vitest verbose output measured a mean 4.19 ms per synthetic Fuse search across 1,000 apps over 30 queries. Keyboard traversal now renders only the selected page of 24 entries.
-- Linux debug SQLite measured 118.4 ms for 100 indexed 40-row queries over 1,000 notes. Five real sampler calls ranged from 1.03 to 9.86 ms. These are elapsed times, including scheduling.
-- The Chromium small-panel run recorded 24 switches at 28.5–92.3 ms through two animation frames with reduced motion. See switch-performance.json in test results. This includes frame waits. Playwright also checks spring settlement, interruptions and collapse. Native dropped-frame counts remain unverified.
-- CI reports installer and executable byte counts, synthetic clipboard capture time and system sampling durations. A single clipboard write is insufficient to characterize steady-state observer cost.
+Idle main-process PSS decreased from 81.5 to 79.0 MiB. Helpers alone accounted for about 154 MiB afterward. Their cost dominates this software display, and destroying the overlay would lose the live input surface. Idle PSS stayed within 0.1 MiB across six samples, active PSS rose 4.8 MiB as charts filled. Check longer plateaus. The idle and hidden increases represent about 20 and 30 ms extra CPU time across a minute. Monitor CPU varied from 1.499% in the first implementation run to 1.997% here. Investigate on quiet hardware before attributing either to code. The native topology fallback still wakes every three seconds and the WebView has its own scheduling.
 
-On both targets compare ten launches, idle and monitor CPU, working set including WebViews and ten minutes of synthetic clipboard changes versus recording paused. Profile expansion at 60/120 Hz. Record the device, scaling, power mode, OS, release SHA and median and p95 before setting budgets.
+A populated profile with 80,000 synthetic records used 233.0 MiB PSS idle versus 233.1 MiB empty. It averaged 0.266% CPU over 60.08 seconds with three processes. Storing more data caused no visible idle memory increase in this pair. The subsequent fixture-only fix supplies a volume-qualified temporary path on Windows. It leaves runtime code unchanged.
+
+## Components
+
+Chromium 156 on the optimized browser target with the same precise foreground selector on the reference and candidate. Rust uses release optimization. Timing is milliseconds. Browser p95 includes frame waits. See the matching CI run for independent native and Chromium observations.
+
+| Workload | Before | After | Change | Target | Status |
+|---|---:|---:|---:|---|---|
+| Desktop JS entry gzip | 123,833 B | 110,531 B | −10.7% | ≤10% growth | PASS |
+| All desktop JS gzip | 238,617 B | 225,556 B | −5.5% | ≤10% growth | PASS |
+| Chromium frame p95 | 16.8 | 16.7 | −0.1 | 60 Hz proxy | PASS |
+| Pin response p95 | 18.0 | 16.8 | −1.2 | <50 | PASS |
+| Widget switch p95 | 166.5 | 17.7 | −148.8 | <100 | PASS |
+| Launcher search p95 | 26.0 | 34.5 | +8.5 | <50 | PASS |
+| Clipboard search p95 | 17.43 | 11.40 | −6.03 | <50 | PASS |
+| Clipboard page median | 61.75 | 0.191 | −99.7% | ≤10% growth | PASS |
+| Shelf page median | 11.49 | 0.182 | −98.4% | ≤10% growth | PASS |
+| Notes page median | 8.56 | 0.170 | −98.0% | ≤10% growth | PASS |
+| Repeated shelf preview median | 99.98 | 0.0016 | cache hit | ≤10% growth | PASS |
+
+The biggest win was removing per-row window totals and full preview sorts. SQLite now scans clip_age, shelf_age and notes_recent for common pages with a small final tie sort. An intermediate filtered implementation scanned text twice and took 20.7 ms. Materializing matching IDs once restored a 9.8 ms median. Initial thumbnail decoding remains expensive. Payloads are bounded, offscreen requests are cancelled and full-size previews bypass the cache. Hash and catalog costs remain worth watching. No runtime package was added or removed.
+
+Checking the requested widget at the front of the stack exposed six delayed switches in 36 on the reference. Limiting overlapping layers to two removed those stalls. The revised search uses one normalized field per entry. Deferring search work trades some individual query latency for better burst responsiveness. The maximum observed long task fell from 2,083 to 75 ms for 100 synchronous edits. Track isolated search tails separately. The final trace showed no missed slots in 384 intervals, but earlier trials dropped frames. Idle requested zero frames in three half-second windows and had no running animations. Neither result verifies compositor delivery on native displays.
+
+Across the last five steady endurance snapshots covering 1,000 cycles, listeners and DOM nodes stayed at 257 and 666, while post-GC JS heap rose 402 kB. No confirmed unbounded leak was isolated. The implementation removes specific retention risks in wake queues, stale image requests and cached inactive launchers. Multi-hour memory stability remains NOT VERIFIED.
+
+Follow up on first-launch scans, remaining rapid-input work, native compositor overhead, clipboard image acquisition before decoding limits and long-session energy use. Treat the performance suite as a release gate for new work. Owner acceptance of outstanding hardware findings is required before advancing.

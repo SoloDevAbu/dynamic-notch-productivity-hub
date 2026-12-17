@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useVisibleImage } from "../hub/images";
+import { useDeferredValue, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AppWindow,
   Calculator,
@@ -25,24 +26,22 @@ import { engine } from "../engine/state";
 import { native } from "../engine/bridge";
 import { Sheet, Tool, More } from "../hub/ui";
 import { failure, notify } from "../hub/api";
-import { utility, catalog, useUtils, type Entry, type Launch } from "../utilities/api";
+import {
+  utility,
+  subscribeCatalog,
+  catalog,
+  useUtils,
+  type Entry,
+  type Launch,
+} from "../utilities/api";
 import { createIndex, shortcut } from "../utilities/search";
 
 function Icon({ entry }: { entry: Entry }) {
-  const [src, set] = useState("");
   const { id, label, kind, available } = entry;
-  useEffect(() => {
-    if (!native || !available || kind === "web") return;
-    let here = true;
-    utility<string>({ op: "launch", id, action: "icon" })
-      .then((url) => {
-        if (here) set(url);
-      })
-      .catch(() => {});
-    return () => {
-      here = false;
-    };
-  }, [id, kind, available]);
+  const { ref, src } = useVisibleImage(
+    native && available && kind !== "web",
+    useCallback(() => utility<string>({ op: "launch", id, action: "icon" }), [id]),
+  );
   const EntryIcon =
     kind === "folder"
       ? Folder
@@ -61,12 +60,13 @@ function Icon({ entry }: { entry: Entry }) {
               } as Record<string, typeof AppWindow>
             )[label] ?? AppWindow);
   return (
-    <span className="app-icon" data-kind={kind}>
+    <span ref={ref} className="app-icon" data-kind={kind}>
       {src ? <img src={src} alt="" /> : <EntryIcon />}
     </span>
   );
 }
 export function Launcher({ manage = false }: { manage?: boolean }) {
+  useEffect(subscribeCatalog, []);
   const items = useUtils((s) => s.catalog),
     prefs = useUtils((s) => s.prefs.launcher);
   const [q, search] = useState(""),
@@ -78,7 +78,8 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
     [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const index = useMemo(() => createIndex(items, prefs.fuzzy), [items, prefs.fuzzy]);
-  const results = useMemo(() => index(q), [index, q]);
+  const query = useDeferredValue(q);
+  const results = useMemo(() => index(query), [index, query]);
   const current = Math.min(choice, Math.max(results.length - 1, 0));
   const start = Math.floor(current / 24) * 24;
   const list = useRef<HTMLDivElement>(null);
@@ -142,15 +143,19 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
-              if (["ArrowUp", "ArrowDown"].includes(e.key) && results.length) {
+              const latest =
+                query === q || !["Enter", "ArrowUp", "ArrowDown"].includes(e.key)
+                  ? results
+                  : index(q);
+              if (["ArrowUp", "ArrowDown"].includes(e.key) && latest.length) {
                 e.preventDefault();
                 const next =
-                  (current + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
+                  (current + (e.key === "ArrowUp" ? -1 : 1) + latest.length) % latest.length;
                 select(next);
               }
-              if (e.key === "Enter" && results[current]) {
+              if (e.key === "Enter" && latest[current]) {
                 e.preventDefault();
-                void run("open", results[current]);
+                void run("open", latest[current]);
               }
               if (e.key === "Escape" && !manage) {
                 e.preventDefault();

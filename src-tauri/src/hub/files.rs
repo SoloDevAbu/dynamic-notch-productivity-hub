@@ -135,6 +135,46 @@ impl Db {
     }
 }
 
+// Only cache small shelf previews. Never retain clipboard data or full previews.
+struct Preview {
+    path: PathBuf,
+    modified: std::time::SystemTime,
+    len: u64,
+    url: String,
+}
+pub fn shelf_thumbnail(path: PathBuf) -> Result<Value> {
+    static CACHE: Mutex<Vec<Preview>> = Mutex::new(Vec::new());
+    let metadata = path.metadata()?;
+    let Ok(modified) = metadata.modified() else {
+        return thumbnail(path, false);
+    };
+    let len = metadata.len();
+    let mut cache = CACHE.lock().map_err(|_| "Preview unavailable")?;
+    if let Some(entry) = cache
+        .iter()
+        .find(|e| e.path == path && e.len == len && e.modified == modified)
+    {
+        return Ok(Value::String(entry.url.clone()));
+    }
+    let value = thumbnail(path.clone(), false)?;
+    if let Some(url) = value.as_str() {
+        const LIMIT: usize = 3 * 1024 * 1024;
+        cache.retain(|e| e.path != path);
+        let mut size = cache.iter().map(|e| e.url.len()).sum::<usize>() + url.len();
+        while !cache.is_empty() && (cache.len() >= 96 || size > LIMIT) {
+            size -= cache.remove(0).url.len();
+        }
+        if size <= LIMIT {
+            cache.push(Preview {
+                path,
+                modified,
+                len,
+                url: url.to_owned(),
+            })
+        }
+    }
+    Ok(value)
+}
 pub fn thumbnail(path: PathBuf, large: bool) -> Result<Value> {
     // Bound peak memory even when many thumbnails enter the viewport together.
     static DECODER: Mutex<()> = Mutex::new(());

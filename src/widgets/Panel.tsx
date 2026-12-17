@@ -1,14 +1,62 @@
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import * as motion from "motion/react-m";
 import "../hub/hub.css";
 import { registry } from "./registry";
 import { change, openSettings } from "../engine/bridge";
 import { engine, useHub } from "../engine/state";
 import { visible } from "../settings/model";
 
+// A burst of switches must never stack every previous panel. Keep the outgoing
+// instance just for its fade. Keying both slots preserves an interrupted return.
+function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
+  const [layers, setLayers] = useState([id]);
+  const current = layers[layers.length - 1];
+  if (current !== id) {
+    setLayers(reduced ? [id] : [current, id]);
+    return null;
+  }
+  return layers.map((key) => {
+    const w = registry.get(key);
+    const exiting = key !== id;
+    return (
+      <motion.div
+        key={key}
+        className="widget"
+        inert={exiting}
+        style={{ position: "absolute", inset: 0 }}
+        initial={reduced || layers.length === 1 ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: exiting ? 0 : 1, y: 0 }}
+        transition={{ duration: reduced ? 0 : 0.14 }}
+        onAnimationComplete={() => {
+          if (exiting)
+            setLayers((active) => (active.length > 1 && active[0] === key ? [active[1]] : active));
+        }}
+      >
+        {w ? (
+          <Suspense
+            fallback={
+              <span role="status" className="notice">
+                Loading…
+              </span>
+            }
+          >
+            <w.Expanded />
+          </Suspense>
+        ) : (
+          <button type="button" onClick={openSettings}>
+            Choose widgets in settings
+          </button>
+        )}
+      </motion.div>
+    );
+  });
+}
+
 export function Panel({ reduced }: { reduced: boolean }) {
-  const { settings: s, activity, widget: id } = useHub();
+  const s = useHub((state) => state.settings);
+  const activity = useHub((state) => state.activity);
+  const id = useHub((state) => state.widget);
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => release.current?.(), []);
   const w = registry.get(id);
@@ -67,32 +115,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
           release.current = undefined;
         }}
       >
-        <AnimatePresence initial={false} mode="popLayout">
-          <motion.div
-            key={id}
-            className="widget"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : 0.14 }}
-          >
-            {w ? (
-              <Suspense
-                fallback={
-                  <span role="status" className="notice">
-                    Loading…
-                  </span>
-                }
-              >
-                <w.Expanded />
-              </Suspense>
-            ) : (
-              <button type="button" onClick={openSettings}>
-                Choose widgets in settings
-              </button>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <Widgets id={id} reduced={reduced} />
       </div>
       <nav
         aria-label="Widget navigation"

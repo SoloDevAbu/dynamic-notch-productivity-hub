@@ -13,7 +13,10 @@
     "test:e2e": "playwright test",
     "tauri": "tauri",
     "build:desktop": "node scripts/compliance.mjs && tsc --noEmit && vite build --mode desktop",
-    "lint": "biome lint src tests vite.config.ts playwright.config.ts"
+    "lint": "biome lint src tests vite.config.ts playwright.config.ts",
+    "perf:web": "pnpm build && node scripts/browser-perf.mjs",
+    "perf:db": "cargo test --release --locked --manifest-path src-tauri/Cargo.toml performance_fixture -- --ignored",
+    "perf": "node --test scripts/comparison.test.mjs && pnpm perf:web && pnpm build:desktop && pnpm perf:db && node scripts/budgets.mjs"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.4.4",
