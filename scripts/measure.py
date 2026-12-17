@@ -42,27 +42,33 @@ def measure(binary, mode):
     then = time.monotonic()
     app = subprocess.Popen([binary])
     try:
-        while True:
-            # A transient window can disappear while X11 enumerates it.
-            probe = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True, text=True)
-            if probe.returncode == 0 and target in probe.stdout:
-                break
-            if time.monotonic() - then > 15 or app.poll() is not None:
-                raise RuntimeError("Overlay unavailable")
-            time.sleep(.02)
+        if mode != "hidden":
+            while True:
+                probe = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True, text=True)
+                if probe.returncode == 0 and target in probe.stdout:
+                    break
+                if time.monotonic() - then > 15 or app.poll() is not None:
+                    raise RuntimeError("Overlay unavailable")
+                time.sleep(.02)
         launch = time.monotonic() - then
         time.sleep(4)
+        if mode=="hidden" and target in subprocess.check_output(["xwininfo","-root","-tree"],text=True):
+            raise RuntimeError("Expected hidden overlay")
         start = snapshot(app.pid)
         t = time.monotonic()
-        time.sleep(10)
-        end = snapshot(app.pid)
+        samples = []
+        for _ in range(6 if mode!="cold" else 1):
+            time.sleep(10)
+            end = snapshot(app.pid)
+            if app.poll() is not None or start.keys() != end.keys():
+                raise RuntimeError("Process set changed during measurement")
+            samples.append(round(sum(v[1] for v in end.values()), 1))
         elapsed = time.monotonic() - t
-        if app.poll() is not None or start.keys() != end.keys():
-            raise RuntimeError("Process set changed during measurement")
         ticks = sum(end[k][0] - start[k][0] for k in start)
-        print(json.dumps(dict(mode=mode, startup_ms=round(launch * 1000), processes=len(end),
-                              cpu_percent=round(100 * ticks / os.sysconf("SC_CLK_TCK") / elapsed, 2),
-                              pss_mib=round(sum(v[1] for v in end.values()), 1))), flush=True)
+        print(json.dumps(dict(mode=mode, startup_ms=round(launch*1000) if mode!="hidden" else None,
+                              processes=len(end), seconds=round(elapsed,2), pss_mib=samples,
+                              cpu_percent=round(100 * ticks / os.sysconf("SC_CLK_TCK") / elapsed, 3),
+                              main_pss_mib=round(end[Path("/proc")/str(app.pid)][1],1))), flush=True)
     finally:
         if app.poll() is None:
             app.terminate()
@@ -74,7 +80,9 @@ if os.getenv("NOTCH_BENCH") != "isolated":
     sys.exit("Use scripts/measure.sh")
 config = Path("/tmp/data/com.solodevabu.dynamicnotch/preferences.json")
 config.parent.mkdir(parents=True, exist_ok=False)
-for mode in ["cold", "warm", "monitor"]:
+for mode in ["cold", "warm", "hidden", "monitor"]:
+    if mode=="hidden":
+        config.write_text(json.dumps({"settings":{"enabled":False}}))
     if mode == "monitor":
         config.write_text(json.dumps({"settings": {"initial": "expanded",
                                                     "defaultWidget": "system", "pinned": True}}))

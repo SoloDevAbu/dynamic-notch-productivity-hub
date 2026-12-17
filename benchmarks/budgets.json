@@ -1,0 +1,32 @@
+{
+  "limits": {
+    "idleCPU": 0.5,
+    "idleMB": 100,
+    "activeMB": 150,
+    "coldMs": 1500,
+    "warmMs": 500,
+    "interactionP95": 50,
+    "switchP95": 100,
+    "searchP95": 50,
+    "notesSearchP95": 50,
+    "clipboardSearchP95": 50
+  },
+  "hiddenCPU": "as close to zero as practical",
+  "maxRegression": 0.1,
+  "Hz": [
+    60,
+    120
+  ],
+  "idleAnimationLoops": 0,
+  "externalRequests": 0,
+  "unexplainedGrowth": 0,
+  "cycles": 50,
+  "extendedCycles": 1000,
+  "rows": {
+    "notes": 10000,
+    "shelf": 10000,
+    "clipboard": 50000,
+    "launcher": 10000
+  },
+  "maxResults": 24
+}

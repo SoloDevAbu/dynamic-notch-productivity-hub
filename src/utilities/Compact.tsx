@@ -7,7 +7,8 @@ export function CompactUtility({ children }: { children: React.ReactNode }) {
   const t = useUtils((s) => s.timer),
     p = useUtils((s) => s.prefs),
     m = useUtils((s) => s.history.at(-1));
-  const { widget, settings } = useHub();
+  const widget = useHub((state) => state.widget);
+  const settings = useHub((state) => state.settings);
   if (
     active(t) &&
     p.focus.compact &&

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import * as motion from "motion/react-m";
+import { useReducedMotion } from "motion/react";
 import { Pause, Play, RotateCcw, SkipForward, Flag, X } from "lucide-react";
 import { Tool } from "../hub/ui";
 import { failure } from "../hub/api";

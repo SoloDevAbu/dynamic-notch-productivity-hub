@@ -210,40 +210,14 @@ impl Db {
             tx.execute("INSERT INTO attachments VALUES(?1,?2)", params![key, bytes])?;
         }
         tx.commit()?;
-        self.expire()?;
+        self.expire_clipboard()?;
         Ok(true)
     }
+    #[cfg(all(test, any(windows, target_os = "macos")))]
     pub fn capture(&mut self) -> Result<bool> {
-        let p = &self.prefs.clipboard;
-        if !p.active() {
-            return Ok(false);
-        }
-        let clip = ClipboardContext::new()?;
-        if !p.allowed(source(), &clip.available_formats()?) {
-            return Ok(false);
-        }
-        if clip.has(ContentFormat::Files) {
-            let files = clip.get_files()?;
-            if files.is_empty() {
-                return Ok(false);
-            }
-            self.record("files", &serde_json::to_string(&files)?, &[])
-        } else if clip.has(ContentFormat::Image) {
-            if !p.types.iter().any(|k| k == "image") {
-                return Ok(false);
-            }
-            let image = clip.get_image()?;
-            let (w, h) = image.get_size();
-            if u64::from(w) * u64::from(h) > 16_777_216 {
-                return Ok(false);
-            }
-            self.record("image", "", image.to_png()?.get_bytes())
-        } else if clip.has(ContentFormat::Text) {
-            let body = clip.get_text()?;
-            self.record(classify(&body), &body, &[])
-        } else {
-            Ok(false)
-        }
+        read_clipboard(&self.prefs.clipboard.clone(), |kind, body, bytes| {
+            self.record(kind, body, bytes)
+        })
     }
     pub fn copy(&mut self, module: Module, key: &str) -> Result<()> {
         let (kind, body): (String, String) = match module {
@@ -284,10 +258,69 @@ impl Db {
         Ok(())
     }
 }
+fn read_clipboard(
+    p: &Recording,
+    mut save: impl FnMut(&str, &str, &[u8]) -> Result<bool>,
+) -> Result<bool> {
+    if !p.active() {
+        return Ok(false);
+    }
+    let clip = ClipboardContext::new()?;
+    if !p.allowed(source(), &clip.available_formats()?) {
+        return Ok(false);
+    }
+    if clip.has(ContentFormat::Files) {
+        if !p.types.iter().any(|k| k == "files") {
+            return Ok(false);
+        }
+        let files = clip.get_files()?;
+        if files.is_empty() {
+            return Ok(false);
+        }
+        save("files", &serde_json::to_string(&files)?, &[])
+    } else if clip.has(ContentFormat::Image) {
+        if !p.types.iter().any(|k| k == "image") {
+            return Ok(false);
+        }
+        let image = clip.get_image()?;
+        let (w, h) = image.get_size();
+        if u64::from(w) * u64::from(h) > 16_777_216 {
+            return Ok(false);
+        }
+        save("image", "", image.to_png()?.get_bytes())
+    } else if clip.has(ContentFormat::Text) {
+        if !p
+            .types
+            .iter()
+            .any(|k| matches!(k.as_str(), "text" | "url" | "code"))
+        {
+            return Ok(false);
+        }
+        let body = clip.get_text()?;
+        if body.len() > p.mb as usize * 1024 * 1024 {
+            return Ok(false);
+        }
+        save(classify(&body), &body, &[])
+    } else {
+        Ok(false)
+    }
+}
 struct Listener(AppHandle);
 impl ClipboardHandler for Listener {
     fn on_clipboard_change(&mut self) {
-        match db(&self.0).and_then(|mut d| d.store()?.capture()) {
+        // Never block unrelated database reads during native clipboard access or PNG encoding.
+        let result = (|| {
+            let prefs = db(&self.0)?.store()?.prefs.clipboard.clone();
+            read_clipboard(&prefs, |kind, body, bytes| {
+                let mut state = db(&self.0)?;
+                let store = state.store()?;
+                if store.prefs.clipboard != prefs {
+                    return Ok(false);
+                }
+                store.record(kind, body, bytes)
+            })
+        })();
+        match result {
             Ok(true) => {
                 let _ = self.0.emit("hub-changed", "clipboard");
             }

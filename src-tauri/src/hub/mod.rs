@@ -254,6 +254,9 @@ fn run(app: &AppHandle, request: Request) -> Result<Value> {
                 }
                 _ => return Err("Invalid preview".into()),
             };
+            if matches!(module, Module::Shelf) && !large {
+                return files::shelf_thumbnail(path);
+            }
             return files::thumbnail(path, large);
         }
         Export { id, markdown } => {
@@ -373,3 +376,6 @@ pub async fn productivity(app: AppHandle, request: Request) -> std::result::Resu
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod performance;

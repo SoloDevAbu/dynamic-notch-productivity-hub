@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useVisibleImage } from "../hub/images";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Search,
   ChevronLeft,
@@ -216,26 +217,13 @@ export function Thumb({
   module: Module;
   fallback: ReactNode;
 }) {
-  const [src, set] = useState("");
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    let alive = true;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      observer.disconnect();
-      request<string>({ op: "preview", module, id: item.id, large: false })
-        .then((url) => {
-          if (alive) set(url);
-        })
-        .catch(() => {});
-    });
-    observer.observe(ref.current);
-    return () => {
-      alive = false;
-      observer.disconnect();
-    };
-  }, [module, item.id]);
+  const { ref, src } = useVisibleImage(
+    true,
+    useCallback(
+      () => request<string>({ op: "preview", module, id: item.id, large: false }),
+      [module, item.id],
+    ),
+  );
   return (
     <span ref={ref}>
       {src ? <img draggable={false} className="photo" src={src} alt="" /> : fallback}

@@ -143,8 +143,11 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_secs(3));
         let app = handle.clone();
+        let (done, ack) = std::sync::mpsc::sync_channel::<()>(0);
         if handle
             .run_on_main_thread(move || {
+                // Dropping the sender on any return acknowledges this inspection.
+                let _done = done;
                 let old = snapshot(&app);
                 if !old.settings.enabled
                     && !app
@@ -165,6 +168,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         {
             break;
         }
+        let _ = ack.recv();
     });
     Ok(())
 }

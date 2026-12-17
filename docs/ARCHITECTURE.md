@@ -43,18 +43,46 @@ Migration 3 preserves versions 1 and 2. It adds launcher targets with stable IDs
 
 ### Launcher
 
-A serialized startup or manual scan updates availability in one transaction. Scans visit standard app roots to depth six, skip symlinks and stop at macOS bundle boundaries. Removed entries survive when saved or recently used. Custom local paths come from a native picker. JavaScript gets labels and opaque IDs. The Rust boundary checks local targets on open and parses HTTP(S) addresses without credentials. There is no arbitrary executable-and-arguments API. OS associations handle local opens and the user's browser handles website navigation. The icon cache holds up to 128 PNGs and clears on refresh. Search constructs a Fuse index only when the catalog or search mode changes.
+A serialized first-use, discovery-setting or manual scan updates availability in one transaction. Scans visit standard app roots to depth six, skip symlinks and stop at macOS bundle boundaries. Removed entries survive when saved or recently used. Custom local paths come from a native picker. JavaScript gets labels and opaque IDs. The Rust boundary checks local targets on open and parses HTTP(S) addresses without credentials. There is no arbitrary executable-and-arguments API. OS associations handle local opens and the user's browser handles website navigation. The icon cache holds up to 128 PNGs and clears on refresh. Search constructs a Fuse index only when the catalog or search mode changes.
 
 ### Timer
 
-A blocking channel wakes a single timer worker. Each command or active tick accounts for elapsed monotonic milliseconds. Ticks refresh the display once per second. Idle and paused states block without polling. A command or transition commits the snapshot and any completed sessions together. Restart adds the nonnegative wall-clock gap since the last committed running snapshot. Stopped time never counts. Phase transitions carry excess elapsed time into the next automatically started phase, with catch-up limited to one unattended cycle. Completed sessions are grouped by local completion day for today and a rolling seven calendar days. Skipped sessions do not count.
+A blocking channel wakes a single timer worker. Each command or active tick accounts for elapsed monotonic milliseconds. Visible clocks update on second boundaries. Hidden stopwatches block and hidden countdowns wait up to 15 seconds or until their deadline. This limits wake latency after suspend on clocks whose timeout excludes sleep. Idle and paused states block without polling. A command or transition commits the snapshot and any completed sessions together. Restart adds the nonnegative wall-clock gap since the last committed running snapshot. Stopped time never counts. Phase transitions carry excess elapsed time into the next automatically started phase, with catch-up limited to one unattended cycle. Completed sessions are grouped by local completion day for today and a rolling seven calendar days. Skipped sessions do not count.
 
 ### Monitor and activities
 
-The overlay derives sampling visibility from the selected widget, notch mode and compact timer precedence. The worker samples enabled metrics every 1–60 seconds. Compact mode collects only its selected metrics and enabled alert sources. With no visible monitor it drops collectors and waits unless background monitoring is enabled, in which case it uses at least 30 seconds. Network rates use differences of OS byte counters over actual elapsed time. New interfaces establish a baseline. Resets cannot produce negative traffic. The overlay holds up to 300 samples within the selected history window. No metric history goes to SQLite.
+The overlay derives sampling visibility from the selected widget, notch mode and compact timer precedence. A capacity-one signal and shared latest view prevent obsolete requests from accumulating. Disabled monitoring releases collectors. The expanded view requests enabled metrics every 1–60 seconds and compact mode uses at least two seconds. Detected battery power or OS power saving imposes floors of 3, 10 and 60 seconds for expanded, compact and background sampling. Background samples drive alerts without streaming charts to the WebView. Compact mode collects only its selected metrics and enabled alert sources. With no visible monitor it drops collectors and waits unless background monitoring is enabled, in which case it uses at least 30 seconds. Network rates use differences of OS byte counters over actual elapsed time. New interfaces establish a baseline. Resets cannot produce negative traffic. The overlay holds up to 300 samples within the selected history window. No metric history goes to SQLite.
 
 A persistent compact face survives widget switches and temporary activities. Timer completion has priority 5 and monitor alerts use 3. Temporary events expire, the active timer takes precedence over selected compact metrics, and drag state retains control until the drop ends. Compact-to-activity transitions share geometry and only cross-fade. Each system alert has its own monotonic cooldown. Charging is edge-triggered.
 
 ## Portable recovery
 
 The desktop-only backup request opens a native file dialog off the UI thread. SQLite reads happen under the shared lock. Export uses a temporary sibling with no overwrite. Version 1 plaintext JSON has a 32 MiB limit and carries notes and completed focus sessions only. The importer rejects unknown fields, invalid UUIDs, invalid timestamps and oversized content. It inserts both collections in one transaction and skips conflicting note IDs or completion times. Successful restore refreshes lists and statistics. No launch targets, executable instructions, file paths or clipboard history can be restored through this format.
+
+## Permanent performance requirements
+
+These apply to every release, including Phases 5–8 and beyond. See [benchmarks](BENCHMARKS.md) and [budgets](PERFORMANCE_BUDGETS.md).
+
+1. Preserve versioned performance budgets.
+2. Run the permanent regression suite on each change.
+3. Add benchmarks for each new feature to the shared suite.
+4. Minimize idle CPU and memory, including helper processes.
+5. Prefer event-driven work.
+6. Load expensive functionality on demand.
+7. Bound caches, queues and background concurrency.
+8. Keep blocking work off UI and native main threads.
+9. Prefer efficient, commercially compatible open-source libraries.
+10. Check maintenance, licenses, transitive costs and measured performance.
+11. Preserve offline operation and privacy.
+12. Test synthetic scale before shipping data-heavy features.
+13. Include performance changes, evidence and limitations in every PR.
+14. Never disable checks, weaken budgets or replace references to pass CI.
+15. Suspend inactive and disabled features while preserving required timers and explicitly enabled services.
+
+### Lifecycle and contention
+
+The overlay subscribes to geometry and mode independently of the selected tab. Motion loads DOM animation features only. Size springs match the actual input surface. One resize can be outstanding, with a replaceable pending frame. Equal pixel geometry is skipped within an unchanged display snapshot and offsets. A blocked main loop can have only one queued topology check.
+
+Launcher consumers share one request per WebView, a dirty flag, a weakly keyed search index and a 30-second reuse window. First use populates the index. Later scans update changed and missing records transactionally. The two-slot image queue drops offscreen work. Shelf previews share a serialized decoder and a 96-entry, 3 MiB encoded payload cache keyed by path, length and modification time. Full previews and clipboard images bypass that cache. Filesystems with coarse timestamps can briefly return stale thumbnails after a same-size rewrite.
+
+Clipboard acquisition and PNG encoding run outside the database lock. Preferences are checked again before insertion. Clipboard changes invalidate clipboard pages independently. Notes skip list queries while editing. Pages use prepared statements with a scalar total and indexed ordering. Filtered reads materialize matching row IDs once. Expiry on capture only prunes clipboard rows and managed cleanup checks indexed IDs. No schema, security or durability setting changed.

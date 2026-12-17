@@ -155,21 +155,36 @@ fn label(path: &Path) -> String {
 }
 fn index(d: &mut Db, rows: Vec<(String, String, bool)>) -> Result<()> {
     let tx = d.sql.transaction()?;
-    tx.execute("UPDATE launcher SET available=0 WHERE custom=0", [])?;
+    let mut missing = tx
+        .prepare("SELECT target FROM launcher WHERE custom=0 AND available=1")?
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<std::collections::HashSet<_>>>()?;
+    let mut insert = tx.prepare_cached(
+        "INSERT INTO launcher VALUES(?1,?2,?3,'app',0,?4)
+        ON CONFLICT(target) DO UPDATE SET available=?4,label=?2
+        WHERE custom=0 AND (available<>?4 OR label<>?2)",
+    )?;
     for (target, name, available) in rows {
-        tx.execute(
-            "INSERT INTO launcher VALUES(?1,?2,?3,'app',0,?4)
- ON CONFLICT(target) DO UPDATE SET available=?4",
-            params![id(), name, target, available],
-        )?;
+        missing.remove(&target);
+        insert.execute(params![id(), name, target, available])?;
+    }
+    drop(insert);
+    for target in missing {
+        tx.execute("UPDATE launcher SET available=0 WHERE target=?1", [target])?;
     }
     tx.execute("DELETE FROM launcher WHERE custom=0 AND available=0 AND id NOT IN (SELECT entry FROM favorites UNION SELECT entry FROM recent)",[])?;
     tx.commit()?;
     Ok(())
 }
 pub fn refresh(app: &AppHandle) -> Result<()> {
+    scan(app, true)
+}
+pub fn scan(app: &AppHandle, force: bool) -> Result<()> {
     let rt = app.state::<Runtime>();
-    let _scan = rt.scan.lock().unwrap();
+    let mut loaded = rt.scan.lock().unwrap();
+    if *loaded && !force {
+        return Ok(());
+    }
     let mut items = Vec::new();
     if rt.options.lock().unwrap().launcher.discover {
         items = discover(roots(), cfg!(target_os = "macos"))
@@ -183,7 +198,10 @@ pub fn refresh(app: &AppHandle) -> Result<()> {
     }
     index(db(app)?.store()?, items)?;
     rt.icons.lock().unwrap().clear();
-    app.emit("catalog-changed", ())?;
+    *loaded = true;
+    if force {
+        app.emit("catalog-changed", ())?;
+    }
     Ok(())
 }
 fn entry(d: &Db, key: &str) -> Result<(String, String)> {

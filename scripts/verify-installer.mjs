@@ -19,6 +19,7 @@ import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { homedir, tmpdir } from "node:os";
 
+import { measure, config } from "./native-perf.mjs";
 const win = process.platform === "win32";
 assert(
   process.env.GITHUB_ACTIONS === "true" &&
@@ -38,7 +39,10 @@ const installDir = win
 const exe = win
   ? join(installDir, "dynamic-notch.exe")
   : join(installDir, "Contents/MacOS/dynamic-notch");
-assert(!existsSync(data) && !existsSync(installDir), "Expected an empty test profile");
+assert(
+  !existsSync(config) && !existsSync(data) && !existsSync(installDir),
+  "Expected an empty test profile",
+);
 const artifact = resolve(process.argv[2]);
 const sha = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const sum = sha(artifact);
@@ -158,3 +162,30 @@ if (
   console.log("::notice title=Upgrade::Upgrade from Phase 3 retained the test note");
   await uninstall();
 } else console.log("::warning::Previous artifact unavailable. Upgrade NOT VERIFIED");
+
+// The checks above run first. Preserve their synthetic profiles and use empty
+// application data for each comparison. WebView runtime caches may be warm.
+if (process.argv.includes("--measure")) {
+  const baseline = JSON.parse(readFileSync("benchmarks/baselines.json", "utf8"))[process.platform];
+  const name =
+    existsSync("reference") &&
+    readdirSync("reference").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
+  const candidates = [];
+  if (name) {
+    const file = resolve("reference", name);
+    assert.equal(sha(file), baseline.sha256, "Unexpected reference installer");
+    candidates.push(["before", file]);
+  } else
+    console.log("::warning::Reference installer unavailable. Paired native timing NOT VERIFIED");
+  candidates.push(["after", artifact]);
+  for (const [label, file] of candidates) {
+    if (existsSync(data)) renameSync(data, data + "-fixture-" + randomUUID());
+    if (existsSync(config)) renameSync(config, config + "-fixture-" + randomUUID());
+    install(file);
+    try {
+      await measure(exe, database, label);
+    } finally {
+      await uninstall();
+    }
+  }
+}

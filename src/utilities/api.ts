@@ -86,7 +86,7 @@ export type Launch = {
 export type Command =
   | TimerCommand
   | Launch
-  | { op: "observe"; view: "expanded" | "compact" | "hidden" }
+  | { op: "observe"; view: "expanded" | "compact" | "hidden" | "disabled"; timerVisible: boolean }
   | { op: "settings"; section: keyof Options; patch: object }
   | { op: "init" | "catalog" | "stats" | "clearHistory" };
 export const initial: Timer = {
@@ -112,8 +112,42 @@ export async function utility<T = void>(request: Command): Promise<T> {
     return (await import("../preview/utilities")).simulate(request) as Promise<T>;
   return invoke<T>("utility", { request });
 }
-export async function catalog() {
-  useUtils.setState({ catalog: await utility<Entry[]>({ op: "catalog" }) });
+// One in-flight read per WebView. Changes during a read request at most one follow-up.
+let readers = 0,
+  dirty = true;
+let loading: Promise<void> | undefined;
+let eviction: ReturnType<typeof setTimeout>;
+async function readCatalog() {
+  while (readers && dirty) {
+    dirty = false;
+    const items = await utility<Entry[]>({ op: "catalog" });
+    if (readers && !dirty) useUtils.setState({ catalog: items });
+    if (!readers) dirty = true;
+  }
+}
+export function catalog() {
+  dirty = true;
+  loading ??= readCatalog()
+    .catch((error) => {
+      dirty = true;
+      throw error;
+    })
+    .finally(() => {
+      loading = undefined;
+    });
+  return loading;
+}
+export function subscribeCatalog() {
+  clearTimeout(eviction);
+  readers++;
+  if (dirty && !loading) void catalog().catch(failure);
+  return () => {
+    if (!--readers)
+      eviction = setTimeout(() => {
+        dirty = true;
+        useUtils.setState({ catalog: [] });
+      }, 30000);
+  };
 }
 export async function stats() {
   useUtils.setState({ stats: await utility<Stats>({ op: "stats" }) });
@@ -141,6 +175,17 @@ export function display(t: Timer, p: Options["focus"]) {
 }
 export function timerState(timer: Timer) {
   const old = useUtils.getState().timer;
+  if (
+    old.saved === timer.saved &&
+    old.elapsed === timer.elapsed &&
+    old.status === timer.status &&
+    old.mode === timer.mode &&
+    old.laps.length === timer.laps.length &&
+    old.phase === timer.phase &&
+    old.duration === timer.duration &&
+    old.round === timer.round
+  )
+    return;
   useUtils.setState({ timer });
   if (old.phase !== timer.phase || (timer.status === "finished" && old.status !== "finished"))
     void stats().catch(failure);
@@ -204,8 +249,7 @@ export async function connectUtilities() {
     } else off.push((await import("../preview/utilities")).connect());
     const state = await utility<{ prefs: Options; timer: Timer }>({ op: "init" });
     useUtils.setState({ ...state, ready: true });
-    void catalog().catch(failure);
-    void stats().catch(failure);
+
     if (!preferencesWindow) {
       let previous: string | undefined;
       function synchronize() {
@@ -217,17 +261,21 @@ export async function connectUtilities() {
           !settings.disabled.includes("focus") &&
           !settings.hidden.includes("focus");
         engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
-        const view =
-          widget !== "system"
+        const view = settings.disabled.includes("system")
+          ? "disabled"
+          : !settings.enabled || widget !== "system"
             ? "hidden"
             : mode === "expanded"
               ? "expanded"
               : mode === "compact" && !persist && prefs.system.compact.length
                 ? "compact"
                 : "hidden";
-        if (previous !== view) {
-          previous = view;
-          void utility({ op: "observe", view }).catch(failure);
+        const timerVisible =
+          (mode === "expanded" && widget === "focus") || (mode === "compact" && persist);
+        const key = view + timerVisible;
+        if (previous !== key) {
+          previous = key;
+          void utility({ op: "observe", view, timerVisible }).catch(failure);
         }
       }
       off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));

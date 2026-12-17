@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import * as motion from "motion/react-m";
+import { AnimatePresence } from "motion/react";
 import "../hub/hub.css";
 import { registry } from "./registry";
 import { change, openSettings } from "../engine/bridge";
@@ -8,7 +9,9 @@ import { engine, useHub } from "../engine/state";
 import { visible } from "../settings/model";
 
 export function Panel({ reduced }: { reduced: boolean }) {
-  const { settings: s, activity, widget: id } = useHub();
+  const s = useHub((state) => state.settings);
+  const activity = useHub((state) => state.activity);
+  const id = useHub((state) => state.widget);
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => release.current?.(), []);
   const w = registry.get(id);

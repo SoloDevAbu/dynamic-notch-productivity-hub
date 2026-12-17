@@ -197,15 +197,13 @@ function Editor({ initial, back }: { initial: Note; back: () => void }) {
   );
 }
 export default function Notes() {
-  const {
-    prefs: { notes },
-    createNote,
-    ready,
-  } = useData();
+  const notes = useData((s) => s.prefs.notes);
+  const createNote = useData((s) => s.createNote);
+  const ready = useData((s) => s.ready);
   const [q, setQ] = useState("");
   const [note, open] = useState<Note | undefined>(() => recover());
   const [menu, set] = useState<Item>();
-  const page = usePage("notes", q);
+  const page = usePage("notes", q, "", !note);
   function create() {
     const next = { id: crypto.randomUUID(), title: "", body: "", markdown: notes.markdown };
     stage(next);

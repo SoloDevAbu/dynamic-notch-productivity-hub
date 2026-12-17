@@ -18,7 +18,7 @@ pub struct Shelf {
     pub sort: String,
     pub grid: bool,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Recording {
     pub limit: u32,
     pub days: u32,
@@ -217,10 +217,20 @@ impl Db {
         Ok(path)
     }
     pub fn clean(&mut self) -> Result<()> {
-        self.expire()?;
+        self.prune(false)?;
         self.sweep()
     }
     pub fn expire(&mut self) -> Result<()> {
+        self.prune(false)?;
+        let _ = self.sweep();
+        Ok(())
+    }
+    pub fn expire_clipboard(&mut self) -> Result<()> {
+        self.prune(true)?;
+        let _ = self.sweep();
+        Ok(())
+    }
+    fn prune(&mut self, clipboard_only: bool) -> Result<()> {
         let tx = self.sql.transaction()?;
         for (table, limit, days) in [
             ("shelf", self.prefs.shelf.limit, self.prefs.shelf.days),
@@ -230,6 +240,9 @@ impl Db {
                 self.prefs.clipboard.days,
             ),
         ] {
+            if clipboard_only && table == "shelf" {
+                continue;
+            }
             let cutoff = if days == 0 {
                 0
             } else {
@@ -245,13 +258,12 @@ impl Db {
             )?;
         }
         tx.commit()?;
-        let _ = self.sweep();
         Ok(())
     }
     fn sweep(&self) -> Result<()> {
         let mut stmt=self.sql.prepare(
             "SELECT id FROM pending_cleanup
-             WHERE id NOT IN (SELECT id FROM shelf WHERE managed=1 UNION ALL SELECT id FROM attachments)"
+             WHERE NOT EXISTS (SELECT 1 FROM shelf WHERE id=pending_cleanup.id AND managed=1) AND NOT EXISTS (SELECT 1 FROM attachments WHERE id=pending_cleanup.id)"
         )?;
         let keys = stmt
             .query_map([], |r| r.get::<_, String>(0))?
@@ -320,15 +332,28 @@ impl Db {
         } else {
             q
         };
-        let mut stmt = self.sql.prepare(&format!(
-            "SELECT id,pinned,created,{fields},count(*) OVER() FROM {table}
-             WHERE {search} AND (?2='' OR kind=?2)
-             ORDER BY pinned DESC,{sort},rowid DESC LIMIT 40 OFFSET ?3"
-        ))?;
+        // Count unfiltered rows directly and walk the ordering index up to LIMIT.
+        // For filters evaluate the expensive predicate once, materializing IDs only.
+        let column = if matches!(module, Module::Notes) {
+            "'note'"
+        } else {
+            "kind"
+        };
+        let order_by = format!("ORDER BY pinned DESC,{sort},rowid DESC LIMIT 40 OFFSET ?3");
+        let sql = if q.is_empty() && kind.is_empty() {
+            format!("SELECT id,pinned,created,{fields},(SELECT count(*) FROM {table}) FROM {table} {order_by}")
+        } else {
+            format!("WITH matches AS MATERIALIZED (SELECT rowid AS rid FROM {table} WHERE {search} AND (?2='' OR {column}=?2))
+                SELECT id,pinned,created,{fields},(SELECT count(*) FROM matches)
+                FROM {table} WHERE rowid IN (SELECT rid FROM matches) {order_by}")
+        };
+        let mut stmt = self.sql.prepare_cached(&sql)?;
+        let mut total = 0u32;
         let mut rows = stmt.query(params![q, kind, offset])?;
         let mut items = vec![];
-        let mut total = 0u32;
+
         while let Some(r) = rows.next()? {
+            total = r.get(10)?;
             let key: String = r.get(0)?;
             let title: String = r.get(3)?;
             let managed: bool = r.get(6)?;
@@ -342,7 +367,7 @@ impl Db {
                     _ => (),
                 }
             }
-            total = r.get(10)?;
+
             items.push(json!({
                 "id":key, "pinned":r.get::<_,bool>(1)?, "created":r.get::<_,i64>(2)?,
                 "title":title, "kind":r.get::<_,String>(4)?, "size":size, "managed":managed,

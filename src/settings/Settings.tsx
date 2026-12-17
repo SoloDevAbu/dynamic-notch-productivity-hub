@@ -235,7 +235,8 @@ function Widgets() {
   );
 }
 function PageContent({ page }: { page: Page }) {
-  const { settings: s, environment: env } = useHub();
+  const s = useHub((state) => state.settings);
+  const env = useHub((state) => state.environment);
   const [reset, confirm] = useState(false);
   const display = env?.displays.find((d) => d.id === env.selected.id);
   switch (page) {

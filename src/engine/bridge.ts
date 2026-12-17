@@ -121,6 +121,8 @@ export function change(changes: Partial<Settings>) {
 
 // Only the newest animation frame matters while a native move is outstanding.
 let moving = false;
+let placed = "";
+let lastDisplay: Environment | undefined;
 let next: Bounds | undefined;
 export async function syncFrame(bounds: Bounds) {
   if (!native) return;
@@ -131,7 +133,18 @@ export async function syncFrame(bounds: Bounds) {
     while (next) {
       const frame = next;
       next = undefined;
+      const { settings, environment } = useHub.getState();
+      const scale = environment?.selected.scale ?? 1;
+      const key = [
+        frame.visible,
+        settings.offsetX,
+        settings.offsetY,
+        ...[frame.width, frame.height, frame.radius].map((n) => Math.round(n * scale)),
+      ].join("/");
+      if (lastDisplay === environment && placed === key) continue;
       await call("resize", frame);
+      lastDisplay = environment;
+      placed = key;
     }
   } catch (error) {
     problem(error);

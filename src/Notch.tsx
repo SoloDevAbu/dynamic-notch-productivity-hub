@@ -1,6 +1,7 @@
 import { CompactUtility } from "./utilities/Compact";
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import * as motion from "motion/react-m";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import {
   Timer,
   Activity,
@@ -18,7 +19,9 @@ import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
 
 function Compact() {
-  const { widget, mode, activity } = useHub();
+  const widget = useHub((state) => state.widget);
+  const mode = useHub((state) => state.mode);
+  const activity = useHub((state) => state.activity);
   const w = registry.get(widget);
   const active = mode === "activity" && activity;
   const notice =
@@ -54,7 +57,12 @@ function Compact() {
 }
 
 export function Notch() {
-  const { settings: s, mode, environment, phase, generation, activity } = useHub();
+  const s = useHub((state) => state.settings);
+  const mode = useHub((state) => state.mode);
+  const environment = useHub((state) => state.environment);
+  const phase = useHub((state) => state.phase);
+  const generation = useHub((state) => state.generation);
+  const activity = useHub((state) => state.activity);
   const [width, setWidth] = useState(innerWidth);
   const reduced = Boolean(useReducedMotion()) || s.reduced;
   const d = environment?.selected;
@@ -81,7 +89,7 @@ export function Notch() {
       if (!e.defaultPrevented && e.key === "Escape") engine.send("escape");
     }
     const release = () => engine.send("unlock");
-    window.addEventListener("resize", resize);
+    if (!native) window.addEventListener("resize", resize);
     window.addEventListener("keydown", key);
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
@@ -116,7 +124,12 @@ export function Notch() {
       animate={target}
       transition={transition(s, reduced)}
       onUpdate={(frame) => {
-        if (native && typeof frame.width === "number" && typeof frame.height === "number") {
+        if (
+          native &&
+          useHub.getState().mode !== "hidden" &&
+          typeof frame.width === "number" &&
+          typeof frame.height === "number"
+        ) {
           void syncFrame({
             width: frame.width,
             height: frame.height,

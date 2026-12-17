@@ -9,3 +9,23 @@
 - Run node scripts/compliance.mjs, pnpm audit and cargo audit --file src-tauri/Cargo.lock for release changes. Review missing licenses and protect the manual signing environment. Installer automation is for disposable GitHub-hosted runners only.
 - Preserve original data, reject links at managed boundaries and back up the full profile before migration testing. Keep backup restore transactional and additive.
 - Keep generated test results, credentials and installers out of Git.
+
+## Permanent performance requirements
+
+These apply to every release, including Phases 5–8 and beyond. See [benchmarks](docs/BENCHMARKS.md) and [budgets](docs/PERFORMANCE_BUDGETS.md).
+
+1. Preserve versioned performance budgets.
+2. Run the permanent regression suite on each change.
+3. Add benchmarks for each new feature to the shared suite.
+4. Minimize idle CPU and memory, including helper processes.
+5. Prefer event-driven work.
+6. Load expensive functionality on demand.
+7. Bound caches, queues and background concurrency.
+8. Keep blocking work off UI and native main threads.
+9. Prefer efficient, commercially compatible open-source libraries.
+10. Check maintenance, licenses, transitive costs and measured performance.
+11. Preserve offline operation and privacy.
+12. Test synthetic scale before shipping data-heavy features.
+13. Include performance changes, evidence and limitations in every PR.
+14. Never disable checks, weaken budgets or replace references to pass CI.
+15. Suspend inactive and disabled features while preserving required timers and explicitly enabled services.

@@ -1,0 +1,35 @@
+# Reproducing the performance suite
+
+Use Node 24, the pinned pnpm and stable Rust. Start at the repository root with an empty reports/perf directory. On Cloud Linux first source scripts/cloud-env.sh. All records are synthetic. Runtime networking is unnecessary. Toolchain installation, audits and CI downloads need connectivity.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm perf
+PERF_EXTENDED=true pnpm perf
+```
+
+In PowerShell use `$env:PERF_EXTENDED="true"` before `pnpm perf`. The component commands are `pnpm perf:web`, `pnpm build:desktop`, `pnpm perf:db`, `node --test scripts/comparison.test.mjs` and `node scripts/budgets.mjs`. Run in that order so size checks see desktop assets. Keep raw JSON with the SHA and runtime version. CI also produces side-by-side results for the immutable reference using scripts/reference.sh in a separate disposable checkout.
+
+## Workloads
+
+- Chromium uses optimized browser assets and isolated synthetic services. Only loopback requests are permitted. Warm six widgets, time 36 switches to the selected widget DOM, 30 pin responses and 32 searches to the requested first match with 10,000 labels. Dispatch 100 rapid inputs then assert the last result and bounded rows. Record rAF intervals across six full spring cycles, estimated missed 60 Hz slots and long tasks. These are event-to-DOM measurements sampled at animation frames. They exclude OS input delivery and presentation.
+- Reload with reduced motion for lifecycle stress. After warmup, run five batches of ten or 200 expand/collapse and switch operations. Open and close settings every tenth cycle. Force GC between batches and capture DOM nodes, listeners, layouts and used JS heap. Repeat full-motion and high-refresh checks on native displays separately.
+- Rust uses release optimization and a new temp store with all migrations. Insert 10,000 each of shelf references, notes and launcher entries plus 50,000 clips, bypassing normal write retention. Exercise 40-row pages, text and trigram queries with expected totals, query plans, catalog serialization, retention cleanup, repeated previews of a 2048-square image, hash deduplication and oversize rejection. Warm once, then sample 7–21 times. Compare warm cache hits separately from initial decoding. Unit tests also advance a stopwatch through 86,400 seconds and repeatedly sample enabled sensors.
+
+## Native runs
+
+Run Desktop checks on a PR or dispatch after the workflow is on the default branch. The Sunday schedule runs endurance. Commands for an authorized disposable runner from the repository root follow.
+
+```sh
+gh workflow run desktop.yml --ref <branch> -f extended=true
+gh run watch <run-id>
+gh run download <run-id> -n performance-x86_64-pc-windows-msvc
+gh run download <run-id> -n performance-aarch64-apple-darwin -D mac-results
+```
+
+Desktop checks builds Windows x64 NSIS and macOS arm64 DMG from locked source. Its `node scripts/verify-installer.mjs <installer> <release-binary> --measure` requires GitHub-hosted disposable profiles. Never run the install script on a personal machine or bypass the environment guard. The prior Phase 3 package tests migration. A separate SHA-256 checked Phase 4 artifact supplies paired timing until expiry. The verifier installs each package, starts with empty application settings and database, then removes the test installation. First profile launch is a cold-profile proxy. Prior install checks can warm OS and WebView caches. Three more launches give a warm median. A prestarted native observer measures process spawn to visible overlay width via EnumWindows or CGWindowListCopyWindowInfo at roughly 10 ms intervals. It reads no titles or screen pixels. This is window visibility, not first interactive paint. Unsupported observations remain NOT VERIFIED.
+
+Sample idle, disabled and pinned System Monitor after 4.5 seconds of settling. Measure six 10-second intervals per mode, 18 for extended candidates. Extended mode adds the same idle profile with 80,000 synthetic records, pinned where necessary. Compare populated versus empty memory. Count process CPU time over actual elapsed time, as a percent of one logical CPU. Windows sums working sets of the release and descendant WebView2 processes. macOS sums RSS of descendants and newly appearing WebKit content, GPU and network helpers on the isolated runner. Shared pages can be counted repeatedly. Pre-existing helpers, unrelated launches and process churn can distort attribution. Changed membership invalidates CPU, absent helpers invalidate family memory. Compare only like platforms. Linux `pnpm tauri build --no-bundle -- --locked` followed by `bash scripts/measure.sh` uses a disposable offline namespace and proportional set size instead.
+
+For controlled hardware repeat release measurements on a dedicated test account with no other WebViews. Record OS build, CPU, memory, scale, refresh, power mode and WebView versions. Use WPR/WPA or Instruments Time Profiler, Core Animation and Energy Log for 60/120 Hz, sleep recovery, ten cold/warm launches, long idle and active plateaus, foreground switches, synthetic clipboard traffic versus paused and battery drain on matching hardware. Verify zero outbound traffic with system tracing. Keep recordings private. Never infer these results from Chromium. See [budget policy](PERFORMANCE_BUDGETS.md).
