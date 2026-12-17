@@ -45,7 +45,7 @@ Checked the locked package manifests, license expressions, upstream releases, Ru
 | [tauri-plugin-notification 2.8.1](https://github.com/tauri-apps/plugins-workspace) | MIT | Official Tauri 2 native notifications invoked from Rust |
 | url 2.5.9 and libc 0.2.191 | MIT | Explicit URL parsing and Darwin clock access, already in the resolved graph |
 
-Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. Startup and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.
+Reused Tauri opener, dialog, global shortcuts, windows-rs, walkdir, rusqlite, Motion and Lucide. First-use discovery and explicit refresh avoid permanent filesystem watchers. Native monotonic clocks, SQLite local dates and numeric duration formatting cover the timer without adding direct chrono or date-fns dependencies. Small SVG traces plot bounded samples without a charting package. The included WAV is an original synthesized chime.
 
 ## Release audit
 

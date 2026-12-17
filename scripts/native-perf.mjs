@@ -71,6 +71,8 @@ function family(root, before) {
 function populate(database) {
   const db = new DatabaseSync(database);
   try {
+    db.exec("CREATE TEMP TABLE fixture_root(prefix TEXT)");
+    db.prepare("INSERT INTO fixture_root VALUES(?)").run(join(configDir, "synthetic", "ref-"));
     db.exec(readFileSync("benchmarks/populated.sql", "utf8"));
   } finally {
     db.close();

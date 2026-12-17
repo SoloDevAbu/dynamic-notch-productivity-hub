@@ -102,6 +102,9 @@ for mode in modes:
         config.write_text(json.dumps({"settings": {"initial": "idle"}}))
         connection = sqlite3.connect(config.parent / "productivity" / "hub.sqlite")
         try:
+            connection.execute("CREATE TEMP TABLE fixture_root(prefix TEXT)")
+            connection.execute("INSERT INTO fixture_root VALUES (?)",
+                               (str(config.parent / "synthetic" / "ref-"),))
             connection.executescript(Path("benchmarks/populated.sql").read_text())
         finally:
             connection.close()

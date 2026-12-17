@@ -23,9 +23,13 @@ fn performance_fixture() -> Result<()> {
     let tx = d.sql.transaction()?;
     tx.execute_batch("WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<50000)
     INSERT INTO clipboard SELECT 'c'||x,'h'||x,'Synthetic clipboard '||x,'text',32,0,x FROM n;
-    INSERT INTO shelf SELECT 's'||rowid,'/synthetic/'||rowid,0,'File '||rowid,'txt',12,0,rowid FROM clipboard WHERE rowid<=10000;
     INSERT INTO launcher SELECT 'a'||rowid,'Application '||rowid,'/App/'||rowid,'app',0,1 FROM clipboard WHERE rowid<=10000;
     INSERT INTO notes SELECT 'n'||rowid,'Title '||rowid,'Field journal '||rowid,0,0,rowid,rowid FROM clipboard WHERE rowid<=10000;")?;
+    // Windows requires the volume prefix as well as a rooted path.
+    let prefix = tmp.path().join("synthetic").join("ref-");
+    assert!(prefix.is_absolute());
+    tx.execute("INSERT INTO shelf SELECT 's'||rowid,?1||rowid,0,'File '||rowid,'txt',12,0,rowid FROM clipboard WHERE rowid<=10000",
+        [prefix.to_str().ok_or("Temporary path is not UTF-8")?])?;
     tx.commit()?;
     for (key, m, q, total) in [
         ("shelfPage", Module::Shelf, "", 10000),
