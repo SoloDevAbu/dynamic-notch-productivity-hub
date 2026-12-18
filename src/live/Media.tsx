@@ -20,18 +20,26 @@ const clock = (ms: number) =>
   `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 function usePicture(s: Session) {
   const key = useLive((state) => state.prefs.art && s.art);
-  const [picture, set] = useState<{ url: string; accent: string; key: string }>();
+  const [picture, set] = useState<{
+    url: string;
+    accent: string;
+    key: string;
+    previous?: string;
+  }>();
   useEffect(() => {
-    if (!key) return;
+    if (!key) {
+      set(undefined);
+      return;
+    }
     let alive = true;
     void artwork(key).then((v) => {
-      if (alive && v) set({ ...v, key });
+      if (alive) set((old) => (v ? { ...v, key, previous: old?.url } : undefined));
     });
     return () => {
       alive = false;
     };
   }, [key]);
-  return key === picture?.key ? picture : undefined;
+  return key ? picture : undefined;
 }
 function Timeline({ s, mini = false }: { s: Session; mini?: boolean }) {
   const [, tick] = useState(0);
@@ -78,13 +86,35 @@ function Timeline({ s, mini = false }: { s: Session; mini?: boolean }) {
     </div>
   );
 }
+function Volume({ s }: { s: Session }) {
+  const [draft, set] = useState<number>();
+  const commit = () => {
+    if (draft !== undefined) void control(s, "volume", draft);
+    set(undefined);
+  };
+  return (
+    <input
+      aria-label="Volume"
+      type="range"
+      value={draft ?? s.volume ?? 0}
+      onChange={(e) => set(Number(e.target.value))}
+      onPointerCancel={() => set(undefined)}
+      onKeyUp={commit}
+      onBlur={commit}
+      onPointerUp={commit}
+    />
+  );
+}
 function Player({ s, mini = false, title }: { s: Session; mini?: boolean; title?: string }) {
-  const { media, prefs: p, selected } = useLive();
+  const media = useLive((row) => row.media),
+    p = useLive((row) => row.prefs),
+    selected = useLive((row) => row.selected);
   const picture = usePicture(s);
   const supports = (key: string) => s.controls.includes(key);
   const style = { "--tint": (p.colors && picture?.accent) || "var(--accent)" } as CSSProperties;
   const cover = (
     <div className="sleeve">
+      {picture?.previous && p.animate && <img alt="" src={picture.previous} />}
       {picture ? <img key={picture.key} alt="Album cover" src={picture.url} /> : <Music2 />}
     </div>
   );
@@ -150,18 +180,13 @@ function Player({ s, mini = false, title }: { s: Session; mini?: boolean; title?
           <p>{[s.artist, s.album].filter(Boolean).join(" · ") || s.source}</p>
           <div className="sound">
             <span>
-              {s.playing ? "Playing" : "Paused"}
+              {s.playing ? "Playing" : s.status === "stopped" ? "Stopped" : "Paused"}
               {s.duration ? ` · ${clock(s.duration)}` : ""}
             </span>
             {supports("volume") && (
               <>
                 <Volume2 size={14} />
-                <input
-                  aria-label="Volume"
-                  type="range"
-                  value={s.volume ?? 0}
-                  onChange={(e) => control(s, "volume", Number(e.target.value))}
-                />
+                <Volume key={s.id} s={s} />
               </>
             )}
           </div>
@@ -231,7 +256,9 @@ function Player({ s, mini = false, title }: { s: Session; mini?: boolean; title?
   );
 }
 export default function Media({ mini = false, title }: { mini?: boolean; title?: string }) {
-  const { prefs, current, media } = useLive();
+  const media = useLive((row) => row.media),
+    prefs = useLive((row) => row.prefs),
+    current = useLive((row) => row.current);
   if (mini) return current ? <Player s={current} mini title={title} /> : null;
   return (
     <div className="hub live">

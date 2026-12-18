@@ -65,7 +65,8 @@ export function createEngine() {
   let ongoing = false;
   let queue: Activity[] = [];
   let prefs = liveDefaults,
-    selected = "";
+    selected = "",
+    interrupted = "";
   const dismissed = new Set<string>();
   function quiet() {
     return prefs.dnd || (prefs.quietFullscreen && Boolean(get().environment?.fullscreen));
@@ -91,7 +92,7 @@ export function createEngine() {
     if (s.mode === mode) return;
     set({
       mode,
-      // The two compact faces have identical frames. Motion may have no resize to finish.
+      // Compact faces can share dimensions, leaving no resize to finish.
       phase:
         s.mode === "hidden" ||
         (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode))
@@ -202,6 +203,10 @@ export function createEngine() {
     const now = Date.now();
     queue = queue.filter((a) => a.expires > now);
     const activities = ranked(queue, prefs, quiet());
+    if (interrupted && !activities.some((a) => !a.persistent)) {
+      selected = interrupted;
+      interrupted = "";
+    }
     const picked = activities.find((a) => a.id === selected);
     if (!picked) selected = "";
     const activity = picked ?? activities[0];
@@ -231,6 +236,7 @@ export function createEngine() {
   function cycle() {
     const { activity, activities } = get();
     if (activity && activities.length > 1) {
+      interrupted = "";
       selected = activities[(activities.indexOf(activity) + 1) % activities.length].id;
       refresh();
     }
@@ -242,6 +248,7 @@ export function createEngine() {
     cycle,
     preferences(next: typeof liveDefaults) {
       if (JSON.stringify(next) === JSON.stringify(prefs)) return;
+      if (prefs.battery && !next.battery) queue = queue.filter((a) => !a.id.startsWith("power-"));
       prefs = next;
       if (quiet()) queue = queue.filter((a) => a.persistent);
       if (next.auto) queue = queue.filter((a) => a.persistent || Number.isFinite(a.expires));
@@ -287,7 +294,11 @@ export function createEngine() {
         prior.expires > Date.now()
       )
         return;
-      if (!item.persistent) selected = "";
+      if (!item.persistent) {
+        if (selected && queue.some((a) => a.id === selected && a.persistent))
+          interrupted = selected;
+        selected = "";
+      }
       const expires =
         item.persistent || !prefs.auto
           ? Infinity
@@ -350,6 +361,8 @@ export function createEngine() {
       clearTimeout(expiry);
       queue = [];
       dismissed.clear();
+      selected = interrupted = "";
+      ongoing = false;
     },
   };
 }

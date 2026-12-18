@@ -51,6 +51,10 @@ test("interruption restores media, keeps the timer and cleans hidden deadlines",
   expect(state().activity?.id).toBe("media");
   hub.cycle();
   expect(state().activity?.id).toBe("timer");
+  show("power-warning", false);
+  expect(state().activity?.id).toBe("power-warning");
+  vi.advanceTimersByTime(2001);
+  expect(state().activity?.id).toBe("timer");
   hub.dismiss();
   show("timer");
   expect(state().activities).toHaveLength(1);

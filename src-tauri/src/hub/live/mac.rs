@@ -5,6 +5,26 @@ use std::{
     sync::mpsc::RecvTimeoutError,
 };
 
+// NSWorkspace runs locally without Automation consent. Avoid launching
+// osascript when no supported, permitted player is present.
+fn available(skip: &[String]) -> bool {
+    objc2::rc::autoreleasepool(|_| {
+        let apps = objc2_app_kit::NSWorkspace::sharedWorkspace().runningApplications();
+        (0..apps.count()).any(|i| {
+            let Some(bundle) = apps.objectAtIndex(i).bundleIdentifier() else {
+                return false;
+            };
+            let player = match bundle.to_string().as_str() {
+                "com.apple.Music" => "Music",
+                "com.spotify.client" => "Spotify",
+                "org.videolan.vlc" => "VLC",
+                _ => return false,
+            };
+            !skip.iter().any(|name| name == player)
+        })
+    })
+}
+
 fn query(args: &[String], old: &Value) -> Option<Value> {
     let mut identities = json!({});
     for s in old["sessions"].as_array().into_iter().flatten() {
@@ -71,8 +91,11 @@ pub(super) fn player(
                 .flatten()
                 .filter_map(|v| v.as_str().map(String::from)),
         );
-        let next = query(&args, &previous)
-            .ok_or("Automation unavailable. Check permissions and retry.")?;
+        let next = if available(&args[3..]) {
+            query(&args, &previous).ok_or("Automation unavailable. Check permissions and retry.")?
+        } else {
+            json!({"sessions":[],"denied":previous["denied"],"message":previous["message"],"failed":!args[0].is_empty()})
+        };
         if next["failed"] == true {
             utilities::alert(
                 app,
@@ -91,7 +114,7 @@ pub(super) fn player(
             }
             previous = next;
             rt.sessions = previous.clone();
-            rt.publish(app);
+            rt.publish_media(app);
         }
         match rx.recv_timeout(Duration::from_secs(if active { 4 } else { 12 })) {
             Ok(event) => request = Some(event),

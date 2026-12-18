@@ -252,7 +252,7 @@
   height: 16px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-reduced="false"] [data-animate="true"] .sleeve img {
+  [data-reduced="false"] [data-animate="true"] .sleeve img:last-child {
     animation: live-in 0.24s ease-out;
   }
   [data-reduced="false"] [data-animate="true"] .track-line > span {

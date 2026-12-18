@@ -15,6 +15,7 @@ export type Session = {
   art?: string;
   current?: boolean;
   playing: boolean;
+  status?: string;
   controls: string[];
   volume?: number;
   shuffle?: boolean;
@@ -73,11 +74,11 @@ function update(data: Snapshot, id = useLive.getState().selected) {
   const sessions = data.media?.sessions ?? [];
   const selected = sessions.some((s) => s.id === id) ? id : "";
   const current = choose(sessions, selected, p.preferred);
-  if (current && !current.stamp) current.stamp = Date.now();
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  for (const s of sessions) s.stamp ??= Date.now();
+  const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
   useLive.setState({ ...data, prefs: same(p, prev.prefs) ? prev.prefs : p, selected, current });
   if (preferencesWindow) return;
-  engine.preferences(p);
+  if (p !== prev.prefs) engine.preferences(p);
   const present = (id: string, title: string, persistent = true) =>
     engine.present({
       id,
@@ -104,7 +105,9 @@ function update(data: Snapshot, id = useLive.getState().selected) {
             ? "Now playing"
             : current.playing
               ? "Resumed"
-              : "Paused";
+              : current.status === "stopped"
+                ? "Stopped"
+                : "Paused";
       present("media-change", `${message} · ${title}`, false);
     } else if (!p.changes) engine.remove("media-change");
   } else {
@@ -146,10 +149,18 @@ export function artwork(key: string) {
   return picture;
 }
 export async function connectLive() {
-  const receive = (state: Snapshot) => {
+  let initial = true;
+  const pending: Partial<Snapshot> = {};
+  const receive = (patch: Partial<Snapshot>) => {
+    if (initial) {
+      Object.assign(pending, patch);
+      return;
+    }
+    const state = { ...useLive.getState(), ...patch };
     if (!state.prefs.art || !state.media?.sessions.length) cache.clear();
     const prev = useLive.getState();
     if (
+      prev.media !== state.media &&
       prev.media &&
       state.media &&
       JSON.stringify(state.media) ===
@@ -163,7 +174,9 @@ export async function connectLive() {
       ? await listen<Snapshot>("live-state", (e) => receive(e.payload))
       : (await import("../preview/live")).connect(receive);
   try {
-    receive(await call<Snapshot>({ op: "init" }));
+    const snapshot = await call<Snapshot>({ op: "init" });
+    initial = false;
+    receive({ ...snapshot, ...pending });
   } catch (e) {
     stop();
     throw e;

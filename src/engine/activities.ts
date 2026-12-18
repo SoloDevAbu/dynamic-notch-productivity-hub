@@ -28,7 +28,10 @@ export function ranked(queue: Activity[], p: typeof defaults, quiet: boolean) {
         (a.persistent ? 0 : 10) +
         a.priority
       : a.priority * 10 + 10 + a.priority;
+  // A transient track announcement temporarily represents its player.
+  const announce = !quiet && queue.some((a) => a.id === "media-change");
   return queue
+    .filter((a) => !announce || a.id !== "media")
     .filter((a) => (!a.group || p.priority[a.group] > 0) && (!quiet || a.persistent))
     .sort((a, b) => rank(b) - rank(a));
 }

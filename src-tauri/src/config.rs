@@ -254,6 +254,22 @@ mod tests {
         assert_eq!(fs::read(saved).unwrap(), b"part");
     }
     #[test]
+    fn phase_five_order_and_opt_out_survive() {
+        let mut old = Settings {
+            version: 3,
+            ..Settings::default()
+        };
+        old.order.truncate(7);
+        old.order.reverse();
+        old.default_widget.clear();
+        old.disabled = old.order.clone();
+        let restored = Settings::migrate(serde_json::to_value(&old).unwrap()).unwrap();
+        assert!(restored.order.starts_with(&old.order));
+        assert_eq!(restored.disabled, restored.order);
+        assert_eq!(restored.version, 4);
+    }
+
+    #[test]
     fn round_trip() {
         let s = Settings::default();
         assert_eq!(

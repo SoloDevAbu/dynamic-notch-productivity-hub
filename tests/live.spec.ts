@@ -10,6 +10,10 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("live-fixture", "test");
     localStorage.setItem(
+      "notch-preview",
+      JSON.stringify({ initial: "expanded", hover: false, pinned: true }),
+    );
+    localStorage.setItem(
       "live-prefs",
       JSON.stringify({ changes: false, media: true, downloads: true }),
     );
@@ -108,4 +112,37 @@ test("integration preferences and activity priorities", async ({ page }, info) =
   await expect(dialog.getByLabel("media priority")).toHaveValue("5");
   await dialog.getByRole("switch", { name: "Do Not Disturb" }).click();
   await expect(dialog.getByRole("switch", { name: "Do Not Disturb" })).toBeChecked();
+});
+
+test("temporary playback states restore the player and release it on disable", async ({
+  page,
+}, info) => {
+  await button(page, "Open settings").click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.getByRole("button", { name: "Media Controls" }).click();
+  await dialog.getByRole("switch", { name: "Track and playback activities" }).click();
+  await dialog.getByRole("button", { name: "Close settings" }).click();
+  await button(page, "Now Playing").click();
+  await button(page, "Next track").click();
+  await expect(page.locator(".liner h2")).toHaveText("Afterglow");
+  await button(page, "Collapse").click();
+  await expect(page.locator(".song strong")).toContainText("Now playing");
+  await shot(page, info, "track-change");
+  await button(page, "Pause media").click();
+  await expect(page.locator(".song strong")).toContainText("Paused");
+  await shot(page, info, "paused");
+  await button(page, "Play media").click();
+  await expect(page.locator(".song strong")).toContainText("Resumed");
+  await shot(page, info, "resumed");
+  await button(page, "Dismiss activity").click();
+  await expect(page.locator(".song strong")).toHaveText("Afterglow");
+  await button(page, "Expand notch").focus();
+  await page.keyboard.press("Enter");
+  await button(page, "Open settings").click();
+  await dialog.getByRole("button", { name: "Media Controls" }).click();
+  await dialog.getByRole("switch", { name: "Connect media players" }).click();
+  await dialog.getByRole("button", { name: "Close settings" }).click();
+  await expect(button(page, "Enable media")).toBeVisible();
+  await button(page, "Collapse").click();
+  await expect(page.locator(".compact")).toContainText("2 downloads");
 });

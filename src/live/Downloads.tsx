@@ -23,7 +23,9 @@ const icon = (name: string) =>
         ? FileArchive
         : File;
 export default function Downloads() {
-  const { downloads, prefs, history } = useLive();
+  const downloads = useLive((s) => s.downloads),
+    prefs = useLive((s) => s.prefs),
+    history = useLive((s) => s.history);
   const widgets = visible(useHub((s) => s.settings));
   const active = downloads?.active ?? [];
   return (

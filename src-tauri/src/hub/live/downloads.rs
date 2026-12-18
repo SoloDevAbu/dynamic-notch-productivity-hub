@@ -113,7 +113,7 @@ impl Tracker {
         for path in &batch.paths {
             if target(path).is_some() {
                 if self.active.len() < 100 {
-                    self.active.entry(path.clone()).or_insert(Growing {
+                    self.active.entry(path.clone()).or_insert_with(|| Growing {
                         id: id(),
                         seen: now,
                         bytes: 0,
@@ -201,6 +201,9 @@ fn subscribe(
                         batch.error = true
                     }
                     for path in event.paths {
+                        if dirs.contains(&path) && !path.is_dir() {
+                            batch.error = true;
+                        }
                         if dirs.iter().any(|d| Some(d.as_path()) == path.parent()) {
                             batch.push(path);
                         }
@@ -284,7 +287,11 @@ pub(super) fn watch(
             }
             if count > 0 || view != rt.transfers {
                 rt.transfers = view;
-                rt.publish(&app);
+                if count > 0 {
+                    rt.publish(&app);
+                } else {
+                    let _ = app.emit_to("main", "live-state", json!({"downloads":rt.transfers}));
+                }
             }
         }
         if tracker.active.is_empty() {
@@ -303,6 +310,36 @@ pub(super) fn watch(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn temporary_growth_and_disappearance() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("file.partial");
+        let now = Instant::now();
+        let mut tracker = Tracker::default();
+        for (at, bytes) in [(0, 300), (1, 900)] {
+            let mut events = Batch::default();
+            std::fs::write(&path, vec![42; bytes]).unwrap();
+            events.push(path.clone());
+            assert!(tracker
+                .update(events, now + Duration::from_secs(at))
+                .is_empty());
+        }
+        assert_eq!(tracker.view(now + Duration::from_secs(1))[0]["rate"], 600);
+        assert!(tracker.view(now + Duration::from_secs(6))[0]["rate"].is_null());
+        assert!(tracker
+            .update(Batch::default(), now + Duration::from_secs(901))
+            .is_empty());
+        assert!(tracker.active.is_empty());
+        let mut events = Batch::default();
+        for i in 0..10000 {
+            events.push(root.path().join(format!("{i}.part")));
+        }
+        assert!(events.error);
+        assert_eq!(events.paths.len(), 512);
+        assert!(target(Path::new("file.pdf")).is_none());
+        assert!(target(Path::new("...part")).is_none());
+    }
+
     #[test]
     fn filesystem_events_and_completion() {
         let temp = tempfile::tempdir().unwrap();
@@ -345,5 +382,14 @@ mod tests {
             .is_empty());
         assert!(t.active.is_empty());
         assert!(subscribe(&[root.join("missing")], Arc::downgrade(&tx), batch).1);
+        // Callbacks keep only weak references. Disabling must wake an idle worker.
+        drop(tx);
+        loop {
+            match rx.recv_timeout(Duration::from_secs(2)) {
+                Ok(()) => continue,
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(_) => panic!("watcher did not release sender"),
+            }
+        }
     }
 }

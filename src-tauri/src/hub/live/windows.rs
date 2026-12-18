@@ -147,7 +147,7 @@ fn playback(s: &Session, mut data: Value, id: &str, current: bool) -> Option<Val
             data["position"] = json!(position.max(0));
         }
     }
-    data.as_object_mut()?.extend(json!({"id":id,"source":source,"current":current,"playing":playing,"rate":rate,"controls":controls,"shuffle":shuffle,"repeat":repeat}).as_object()?.clone());
+    data.as_object_mut()?.extend(json!({"id":id,"source":source,"current":current,"playing":playing,"status":if status==Status::Stopped{"stopped"}else if playing{"playing"}else{"paused"},"rate":rate,"controls":controls,"shuffle":shuffle,"repeat":repeat}).as_object()?.clone());
     Some(data)
 }
 fn execute(s: &Session, key: &str, n: u64) -> WinResult<bool> {
@@ -295,7 +295,7 @@ pub(super) fn player(
             }
             if rt.sessions != next {
                 rt.sessions = next;
-                rt.publish(app);
+                rt.publish_media(app);
             }
         }
         metadata = false;

@@ -14,7 +14,8 @@ function run(args) {
       const app = Application(bundle)
       const vlc = name === "VLC", music = name === "Music"
       const read = (f, fallback = "") => { try { return f() || fallback } catch { return fallback } }
-      const playing = vlc ? app.playing() : app.playerState() === "playing"
+      const status = vlc ? (app.playing() ? "playing" : "paused") : app.playerState()
+      const playing = status === "playing"
       if (target === name) {
         switch (action) {
           case "open": app.activate(); break
@@ -34,7 +35,7 @@ function run(args) {
         failed = false
       }
       const controls = ["open",playing ? "pause" : "play","previous","next"]
-      const row = { id:name,source:name,playing,controls }
+      const row = { id:name,source:name,status,playing,controls }
       if (vlc) {
         row.title = read(()=>app.nameOfCurrentItem())
         row.duration = read(()=>app.durationOfCurrentItem(),0)*1000

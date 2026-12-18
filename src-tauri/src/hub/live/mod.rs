@@ -130,6 +130,11 @@ impl Runtime {
     fn snapshot(&self) -> Value {
         json!({"prefs":self.config.prefs,"folders":self.config.folders,"media":self.sessions,"downloads":self.transfers,"history":self.config.history.iter().map(downloads::Record::display).collect::<Vec<_>>()})
     }
+    // High frequency events carry only changed data. Full snapshots are
+    // reserved for initialization, configuration and retained history changes.
+    fn publish_media(&self, app: &AppHandle) {
+        let _ = app.emit("live-state", json!({"media":self.sessions}));
+    }
     fn publish(&self, app: &AppHandle) {
         let _ = app.emit("live-state", self.snapshot());
     }
@@ -160,7 +165,7 @@ impl Runtime {
                         let mut rt = service(&handle);
                         if rt.media_epoch == epoch {
                             rt.sessions = json!({"sessions":[],"message":e});
-                            rt.publish(&handle);
+                            rt.publish_media(&handle);
                         }
                     }
                 });
