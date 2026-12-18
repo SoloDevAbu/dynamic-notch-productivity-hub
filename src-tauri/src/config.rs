@@ -69,7 +69,7 @@ impl Settings {
                 return Err(format!("Invalid {key}"));
             }
         }
-        if self.version != 3
+        if self.version != 4
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())
             || !["system", "light", "dark"].contains(&self.theme.as_str())
             || !["show", "hide"].contains(&self.fullscreen.as_str())
@@ -155,6 +155,17 @@ impl Settings {
                 s.disabled.push("tools".into());
             }
             s.version = 3;
+        }
+        if s.version == 3 {
+            for id in ["media", "downloads"] {
+                if !s.order.iter().any(|v| v == id) {
+                    s.order.push(id.into());
+                    if s.default_widget.is_empty() {
+                        s.disabled.push(id.into());
+                    }
+                }
+            }
+            s.version = 4;
         }
         s.validate()?;
         Ok(s)
@@ -242,6 +253,22 @@ mod tests {
         assert_eq!(recover(&file).unwrap(), s);
         assert_eq!(fs::read(saved).unwrap(), b"part");
     }
+    #[test]
+    fn phase_five_order_and_opt_out_survive() {
+        let mut old = Settings {
+            version: 3,
+            ..Settings::default()
+        };
+        old.order.truncate(7);
+        old.order.reverse();
+        old.default_widget.clear();
+        old.disabled = old.order.clone();
+        let restored = Settings::migrate(serde_json::to_value(&old).unwrap()).unwrap();
+        assert!(restored.order.starts_with(&old.order));
+        assert_eq!(restored.disabled, restored.order);
+        assert_eq!(restored.version, 4);
+    }
+
     #[test]
     fn round_trip() {
         let s = Settings::default();

@@ -48,3 +48,17 @@ Verify real housing alignment and virtual positioning separately. Test Retina an
 ## File tools
 
 Windows x64 and Apple Silicon use the same Rust transformations. Native dialogs provide inputs and destinations. Cross-app drag uses the existing Windows and macOS adapter. Linux is a development target. Browser preview simulates operations with local fixtures and cannot produce user files.
+
+## V1.2 integration matrix
+
+| Surface | Windows x64 | macOS Apple Silicon |
+|---|---|---|
+| Media | Public GSMTC session broker. Edge, Chrome, Spotify, VLC, Apple Music and other players depend on their Windows media transport integration and current content. | Public Apple events via JavaScript for Automation for Music, Spotify and VLC. Permission per player. No universal browser media API. |
+| Controls | Session flags gate transport, seeking, repeat and shuffle. App activation requires a validated packaged identity. No per-session volume. | Music and Spotify scripting dictionaries offer track, transport, volume, shuffle and repeat. VLC uses its play toggle, next/previous and available timing. Commands can be rejected by player or content. |
+| Artwork | Session thumbnail streams only, subject to size and decoder limits. | Placeholder. Remote artwork URLs and private frameworks are excluded. |
+| Files | ReadDirectoryChangesW through notify | FSEvents through notify. Downloads access may require permission. |
+| Power | Battery library and system power status | Battery library and NSProcessInfo for Low Power Mode |
+
+Player names describe integration candidates, not a validated player/version matrix. Verify on interactive desktops with local tracks, multiple sessions, streams without duration, denied/revoked consent, seek restrictions, sleep/wake, battery hardware and adapter changes before shipping. The generic battery provider identifies external versus battery supply where known. Adapter model and wattage are unavailable.
+
+Download recognition uses direct children ending in .crdownload, .part, .partial, .download or .opdownload and a corresponding final name. Other files, randomized temporary names, direct writes, nested files, events missed during shutdown or coalesced away by the OS can be missed. A manually created matching pattern may look like a download. No reliable byte total, ETA, percentage or provider commands are available through this interface. Use local folders only. Reconnect unavailable directories and retry. Linux is a development host without a production media adapter.

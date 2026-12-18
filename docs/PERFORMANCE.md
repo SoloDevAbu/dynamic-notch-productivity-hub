@@ -54,3 +54,7 @@ Follow up on first-launch scans, remaining rapid-input work, native compositor o
 ## Phase 5 measurements
 
 The desktop workflow retains the Phase 4 replay and all existing gates. It adds a hash-checked Phase 4.1 installer pair where still retained. Phase 4.1 shipped no transformation engine. For these new workloads, tools.json and tools-ui.json establish initial observations. phase41-delta.json records pairs of prior and current measurements. Browser and size comparisons use the historical run in benchmarks/phase41.json. Native resource pairs use the same runner. Missing fixtures stay unverified. Hosted timing is observational. Do not infer product readiness from a green CI status alone.
+
+## Phase 6
+
+The permanent workload includes live-web.json, live.json and phase5-delta.json. See [methodology](BENCHMARKS.md). Default installations start with no media or file watcher worker. The existing monitor blocks until needed. Decoder input is capped at 4 MiB and 4096 pixels per edge with a 48 MiB allocation limit, eight cached 144-pixel thumbnails and lazy image IPC. Active transfers keep a bounded set with a three-second housekeeping wake and 15-minute inactivity timeout. Browser timings represent synthetic state delivery. Use the exact candidate run for measured platform results.

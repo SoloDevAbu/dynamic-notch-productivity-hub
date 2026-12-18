@@ -276,7 +276,17 @@ export async function connectUtilities() {
           active(timer) &&
           !settings.disabled.includes("focus") &&
           !settings.hidden.includes("focus");
-        engine.ongoing(persist || (widget === "system" && prefs.system.compact.length > 0));
+        if (persist)
+          engine.present({
+            id: "timer",
+            priority: 1,
+            progress: 0,
+            title: "Focus Timer",
+            persistent: true,
+            expires: Infinity,
+          });
+        else engine.remove("timer");
+        engine.ongoing(widget === "system" && prefs.system.compact.length > 0);
         const { mode } = useHub.getState();
         const view = settings.disabled.includes("system")
           ? "disabled"
@@ -288,7 +298,8 @@ export async function connectUtilities() {
                 ? "compact"
                 : "hidden";
         const timerVisible =
-          (mode === "expanded" && widget === "focus") || (mode === "compact" && persist);
+          (mode === "expanded" && widget === "focus") ||
+          (mode === "compact" && persist && useHub.getState().activity?.id === "timer");
         const key = view + timerVisible;
         if (previous !== key) {
           previous = key;

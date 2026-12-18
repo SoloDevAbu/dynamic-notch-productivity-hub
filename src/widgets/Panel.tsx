@@ -73,7 +73,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
-        {activity ? (
+        {activity && !activity.persistent ? (
           <span role="status" className="notice">
             {activity.title}
           </span>

@@ -35,7 +35,7 @@ fn name(item: &IShellItem, format: SIGDN) -> Option<String> {
         value
     }
 }
-fn identity(id: &str) -> bool {
+pub(super) fn identity(id: &str) -> bool {
     id.len() <= 130
         && id.split_once('!').is_some_and(|(family, app)| {
             family.contains('_')

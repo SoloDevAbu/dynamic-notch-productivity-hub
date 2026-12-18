@@ -11,7 +11,7 @@ use std::{
 use sysinfo::{Components, Disks, Gpus, Networks, System};
 use utilities::{Monitor, Runtime};
 
-fn battery() -> Option<Value> {
+pub(super) fn battery() -> Option<Value> {
     let manager = BatteryManager::new().ok()?;
     let b = manager.batteries().ok()?.flatten().next()?;
     let charge = b.state_of_charge().get::<percent>();
@@ -284,7 +284,7 @@ fn policy(mut prefs: Monitor, view: View) -> Monitor {
 }
 // Only consult power policy when a sample is already due.
 #[cfg(windows)]
-fn conserving() -> bool {
+pub(super) fn conserving() -> bool {
     use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     let mut status = SYSTEM_POWER_STATUS::default();
     unsafe {
@@ -293,7 +293,7 @@ fn conserving() -> bool {
     }
 }
 #[cfg(target_os = "macos")]
-fn conserving() -> bool {
+pub(super) fn conserving() -> bool {
     if objc2::available!(macos = 12.0) {
         unsafe {
             let info: &objc2::runtime::AnyObject =
@@ -304,7 +304,7 @@ fn conserving() -> bool {
     false
 }
 #[cfg(not(any(windows, target_os = "macos")))]
-fn conserving() -> bool {
+pub(super) fn conserving() -> bool {
     false
 }
 fn cadence(timeout: Duration, view: View, save: bool) -> Duration {
@@ -319,6 +319,7 @@ fn cadence(timeout: Duration, view: View, save: bool) -> Duration {
 }
 pub fn worker(app: AppHandle, rx: Receiver<()>) {
     let mut sampler = None;
+    let mut power = live::power::PowerEvents::default();
     let mut alerts = Alerts::default();
     let rt = app.state::<Runtime>();
     loop {
@@ -334,7 +335,11 @@ pub fn worker(app: AppHandle, rx: Receiver<()>) {
             if view != View::Hidden && *rt.view.lock().unwrap() == view {
                 let _ = app.emit_to("main", "metrics", &data);
             }
+            let live = power.observe(&app, data.get("battery"));
             for (key, title) in alerts.check(&p, &data, Instant::now()) {
+                if live && matches!(key, "battery" | "charging") {
+                    continue;
+                }
                 utilities::alert(&app, key, title, 3, p.notifications, false);
             }
             if matches!(
@@ -345,6 +350,15 @@ pub fn worker(app: AppHandle, rx: Receiver<()>) {
             }
         } else {
             sampler = None;
+            if power.observe(&app, None) {
+                if matches!(
+                    rx.recv_timeout(Duration::from_secs(30)),
+                    Err(RecvTimeoutError::Disconnected)
+                ) {
+                    break;
+                }
+                continue;
+            }
             if rx.recv().is_err() {
                 break;
             }

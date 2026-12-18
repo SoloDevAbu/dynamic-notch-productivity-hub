@@ -1,0 +1,24 @@
+{
+  "revision": "a6e6ebb4209fdc86609fe2a3ebe71237c63a950c",
+  "run": 50270954362,
+  "darwin": {
+    "entryGzip": 110910,
+    "allGzip": 233655,
+    "binary": 10545040,
+    "installer": 4719357,
+    "interactionP95": 73.7,
+    "switchP95": 52.8,
+    "frameP95": 50.1,
+    "sha256": "27218084bb909f39c69c8051a681e1090503498aec2ea53be9d6d0998e2b804c"
+  },
+  "win32": {
+    "entryGzip": 110906,
+    "allGzip": 233803,
+    "binary": 12911104,
+    "installer": 303025722,
+    "interactionP95": 17.9,
+    "switchP95": 18.8,
+    "frameP95": 16.7,
+    "sha256": "c462ca390beb50a6923f3fe7a63264a8e4072820e30655043153f6bc2dbfc4fb"
+  }
+}

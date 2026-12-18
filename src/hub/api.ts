@@ -48,9 +48,16 @@ export const useData = create(() => ({
   ready: false,
 }));
 export const refresh = () => useData.setState((s) => ({ revision: s.revision + 1 }));
-export function notify(title: string) {
+export function notify(title: string, error = false) {
+  const widget = useHub.getState().widget;
+  const group = error
+    ? "error"
+    : widget === "notes" || widget === "clipboard" || widget === "shelf"
+      ? widget
+      : "success";
   engine.present({
-    id: "operation",
+    id: `operation-${group}`,
+    group,
     title,
     priority: 1,
     progress: 100,
@@ -59,7 +66,7 @@ export function notify(title: string) {
 }
 export function failure(error: unknown) {
   if (preferencesWindow || document.querySelector("dialog[open]")) problem(error);
-  else notify(typeof error === "string" ? error : "Operation failed");
+  else notify(typeof error === "string" ? error : "Operation failed", true);
 }
 export function quick() {
   engine.select("notes");

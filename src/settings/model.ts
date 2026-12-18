@@ -24,6 +24,7 @@ export function validate(input: unknown): Settings {
   if (!input || typeof input !== "object") return initial;
   const raw = input as Record<string, unknown>;
   if (
+    raw.version !== 4 &&
     raw.version !== 3 &&
     raw.version !== 2 &&
     raw.version !== 1 &&

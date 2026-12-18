@@ -1,3 +1,4 @@
+import { connectLive } from "./live/api";
 import { connectUtilities } from "./utilities/api";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { connect, native, preferencesWindow, problem } from "./engine/bridge";
@@ -13,9 +14,11 @@ export function App() {
   const accent = useHub((s) => s.settings.accent),
     error = useHub((s) => s.error);
   useEffect(() => {
+    const live = connectLive().catch(problem);
     const data = init().catch(problem);
     const services = connectUtilities().catch(problem);
     const stop = () => {
+      void live.then((off) => off?.());
       void data.then((off) => off?.());
       void services.then((off) => off?.());
     };

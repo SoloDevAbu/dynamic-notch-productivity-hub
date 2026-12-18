@@ -16,6 +16,19 @@
     ) {
       clearInterval(interval);
       const call = (request) => window.__TAURI_INTERNALS__.invoke("productivity", { request });
+      const live = (request) => window.__TAURI_INTERNALS__.invoke("live_action", { request });
+      const initial = await live({ op: "init" });
+      if (initial.prefs.media || initial.prefs.downloads || initial.prefs.battery)
+        throw Error("Live consent");
+      await live({ op: "configure", patch: { duration: 6000 } });
+      if ((await live({ op: "init" })).prefs.duration !== 6000) throw Error("Live preferences");
+      if (
+        await live({ op: "control", id: "unavailable", action: "play", value: 0 }).then(
+          () => true,
+          () => false,
+        )
+      )
+        throw Error("Inactive player");
       const prefs = await call({ op: "preferences" });
       if (prefs.clipboard.enabled || prefs.notes.shortcut === "Off") throw Error("Module defaults");
       const id = crypto.randomUUID();

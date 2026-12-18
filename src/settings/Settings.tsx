@@ -1,5 +1,13 @@
 import { lazy, Suspense } from "react";
-import { LayoutGrid, Timer, Activity } from "lucide-react";
+import {
+  Music2,
+  Download,
+  BatteryCharging,
+  Layers,
+  LayoutGrid,
+  Timer,
+  Activity,
+} from "lucide-react";
 import {
   utility,
   configure as updateUtility,
@@ -48,6 +56,7 @@ const Notices = lazy(async () => {
   return { default: () => <pre>{licenses.default}</pre> };
 });
 import "./settings.css";
+const LiveSettings = lazy(() => import("../live/Settings"));
 const pages = {
   General: SlidersHorizontal,
   Appearance: Palette,
@@ -61,6 +70,10 @@ const pages = {
   "Focus Timer": Timer,
   "System Monitor": Activity,
   "Quick File Tools": Files,
+  "Media Controls": Music2,
+  "Download Monitor": Download,
+  "Battery Activities": BatteryCharging,
+  "Live Activities": Layers,
   Storage: HardDrive,
   About: Info,
 };
@@ -410,6 +423,15 @@ function PageContent({ page }: { page: Page }) {
       );
     case "System Monitor":
       return <UtilitySettings key={page} section="system" />;
+    case "Download Monitor":
+    case "Battery Activities":
+    case "Live Activities":
+    case "Media Controls":
+      return (
+        <Suspense fallback={null}>
+          <LiveSettings page={page} />
+        </Suspense>
+      );
     case "Storage":
       return <Storage />;
     case "About":

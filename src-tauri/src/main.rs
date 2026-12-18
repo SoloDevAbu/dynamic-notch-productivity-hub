@@ -55,6 +55,12 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
             environment,
         },
     );
+    if old.settings.enabled != next.enabled
+        || old.settings.disabled != next.disabled
+        || old.settings.hidden != next.hidden
+    {
+        tauri::async_runtime::spawn_blocking(move || hub::live::refresh(&app));
+    }
     Ok(next)
 }
 
@@ -218,6 +224,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             hub::productivity,
             hub::tools::file_tools,
+            hub::live::live_action,
             hub::utilities::utility,
             bootstrap,
             update,
@@ -230,6 +237,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         hub::productivity,
         hub::tools::file_tools,
+        hub::live::live_action,
         hub::utilities::utility,
         bootstrap,
         update,

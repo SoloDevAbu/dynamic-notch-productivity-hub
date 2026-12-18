@@ -22,6 +22,7 @@ function update(j: Status) {
       : `Processing ${j.done + 1} of ${j.total}`,
     progress: j.percent,
     priority: finished ? 4 : 2,
+    persistent: !finished,
     expires: Date.now() + 4500,
   });
 }

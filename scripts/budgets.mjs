@@ -114,19 +114,24 @@ for (const key of ["idleMB", "activeMB", "hiddenMB"]) {
     if (control) failed = true;
   }
 }
-const phase41 = optional("phase41");
-const prior = read("benchmarks/phase41.json")[process.platform];
-if (prior) {
-  const values = resources(phase41);
-  const comparison = {};
-  for (const k of new Set([...Object.keys(values), ...Object.keys(prior)])) {
-    if (k === "sha256") continue;
-    const a = prior[k] ?? score(k, values[k], phase41);
-    const b = current[k] ?? score(k, times[k], after);
-    comparison[k] = [round(a), round(b)];
+for (const [key, label] of [
+  ["phase41", "Phase 4.1"],
+  ["phase5", "Phase 5"],
+]) {
+  const referenceRun = optional(key);
+  const prior = read("benchmarks/" + key + ".json")[process.platform];
+  if (prior) {
+    const values = resources(referenceRun);
+    const comparison = {};
+    for (const k of new Set([...Object.keys(values), ...Object.keys(prior)])) {
+      if (k === "sha256") continue;
+      const a = prior[k] ?? score(k, values[k], referenceRun);
+      const b = current[k] ?? score(k, times[k], after);
+      comparison[k] = [round(a), round(b)];
+    }
+    writeFileSync(dir + key + "-delta.json", JSON.stringify(comparison, null, 2));
+    console.log("::notice title=" + label + "::" + JSON.stringify(comparison));
   }
-  writeFileSync(dir + "phase41-delta.json", JSON.stringify(comparison, null, 2));
-  console.log("::notice title=Phase 4.1::" + JSON.stringify(comparison));
 }
 const motion = (b) =>
   b && {
