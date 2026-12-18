@@ -29,6 +29,7 @@
       "cargo:objc2-core-graphics@0.3.2",
       "cargo:objc2-core-image@0.3.2",
       "cargo:objc2-core-location@0.3.2",
+      "cargo:objc2-core-services@0.3.2",
       "cargo:objc2-core-text@0.3.2",
       "cargo:objc2-core-video@0.3.2",
       "cargo:objc2-foundation@0.3.2",

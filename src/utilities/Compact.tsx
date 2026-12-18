@@ -9,7 +9,9 @@ export function CompactUtility({ children }: { children: React.ReactNode }) {
     m = useUtils((s) => s.history.at(-1));
   const widget = useHub((state) => state.widget);
   const settings = useHub((state) => state.settings);
+  const timerFace = useHub((s) => s.activity?.id === "timer");
   if (
+    timerFace &&
     active(t) &&
     p.focus.compact &&
     !settings.disabled.includes("focus") &&

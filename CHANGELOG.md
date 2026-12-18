@@ -1,3 +1,11 @@
+# Dynamic Notch 1.2.0-rc.1
+
+Unsigned internal test candidate.
+
+- Add optional local media controls, download watching and battery activities.
+- Share the compact notch between background jobs, alerts, playback and focus timers. Customize priorities and quiet mode.
+- Migrate widget order and retain existing app data. Extend offline, resource and installer comparisons with Phase 5.
+
 # Dynamic Notch 1.1.0-rc.1
 
 Internal test candidate.

@@ -3,6 +3,7 @@ mod clipboard;
 mod db;
 mod files;
 mod launcher;
+pub mod live;
 mod monitor;
 #[cfg(windows)]
 mod packaged;
@@ -84,6 +85,7 @@ pub fn setup(app: &AppHandle) {
         watch: Mutex::new(watch),
     });
     app.manage(tools::Runtime::default());
+    live::setup(app);
     let _ = utilities::setup(app);
     let handle = app.clone();
     std::thread::spawn(move || loop {

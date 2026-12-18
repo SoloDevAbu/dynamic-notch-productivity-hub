@@ -15,6 +15,7 @@ mod archive;
 mod pdf;
 mod pictures;
 mod process;
+pub(super) use process::local;
 use process::*;
 
 #[derive(Default)]
@@ -157,7 +158,7 @@ fn status_event(app: &AppHandle, status: &Status) {
         _ => "Files queued".into(),
     };
     let finished = !matches!(status.state, "queued" | "running");
-    let _=app.emit_to("main","activity",json!({"id":format!("files-{}",status.id),"title":title,"progress":status.percent,"priority":if finished{4}else{2},"duration":if finished{4500}else{5000}}));
+    let _=app.emit_to("main","activity",json!({"id":format!("files-{}",status.id),"title":title,"persistent":!finished,"progress":status.percent,"priority":if finished{4}else{2},"duration":if finished{4500}else{5000}}));
 }
 fn filename(path: &Path) -> String {
     path.file_name()
@@ -372,7 +373,7 @@ pub enum Command {
         job: String,
     },
 }
-fn pick_folder(app: &AppHandle) -> Result<Option<PathBuf>> {
+pub(super) fn pick_folder(app: &AppHandle) -> Result<Option<PathBuf>> {
     let Some(selection) = app.dialog().file().blocking_pick_folder() else {
         return Ok(None);
     };

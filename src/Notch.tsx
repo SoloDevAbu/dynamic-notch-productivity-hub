@@ -1,9 +1,12 @@
 import { CompactUtility } from "./utilities/Compact";
-import { useEffect, useState } from "react";
+import { useLive } from "./live/api";
+import { lazy, Suspense, useEffect, useState } from "react";
 import * as motion from "motion/react-m";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import {
   Timer,
+  X,
+  Layers,
   Activity,
   BatteryCharging,
   ArrowDownToLine,
@@ -18,39 +21,82 @@ import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
 
+const Media = lazy(() => import("./live/Media"));
 function Compact() {
-  const widget = useHub((state) => state.widget);
-  const mode = useHub((state) => state.mode);
-  const activity = useHub((state) => state.activity);
-  const w = registry.get(widget);
-  const active = mode === "activity" && activity;
-  const notice =
-    active &&
-    ["charging", "battery", "memory", "cpu", "disk", "timer-complete"].includes(active.id);
-  const Icon = active
-    ? active.id === "operation"
-      ? Info
-      : notice
-        ? active.id === "timer-complete"
-          ? Timer
-          : active.id === "charging"
-            ? BatteryCharging
-            : Activity
-        : ArrowDownToLine
-    : (w?.icon ?? Boxes);
-  return (
+  const widget = useHub((s) => s.widget),
+    a = useHub((s) => s.activity),
+    activities = useHub((s) => s.activities);
+  const max = useLive((s) => s.prefs.indicators);
+  const Icon = a
+    ? a.group === "battery"
+      ? BatteryCharging
+      : a.group === "focus"
+        ? Timer
+        : a.group === "system"
+          ? Activity
+          : a.group === "downloads"
+            ? ArrowDownToLine
+            : Info
+    : (registry.get(widget)?.icon ?? Boxes);
+  const fallback = (
     <div className="compact">
       <Icon size={18} />
-      <strong>{active ? active.title : (w?.name ?? "Widgets")}</strong>
-      {notice || (active && active.id === "operation") ? (
-        <i />
-      ) : active ? (
+      <strong>{a?.title ?? registry.get(widget)?.name ?? "Widgets"}</strong>
+      {a && ((a.group === "processing" && a.persistent) || !a.group) ? (
         <>
-          <progress value={active.progress} max={100} />
-          <small>{active.progress}%</small>
+          <progress value={a.progress} max={100} />
+          <small>{a.progress}%</small>
         </>
       ) : (
         <i />
+      )}
+    </div>
+  );
+  return (
+    <div className="live-strip">
+      <div className="live-item" key={a?.id}>
+        {a?.group === "media" ? (
+          <Suspense fallback={fallback}>
+            <Media mini title={a.title} />
+          </Suspense>
+        ) : !a || a.id === "timer" ? (
+          <CompactUtility>{fallback}</CompactUtility>
+        ) : (
+          fallback
+        )}
+      </div>
+      {a && (
+        <div className="live-actions">
+          {activities.length > 1 && (
+            <button
+              type="button"
+              aria-label="Next activity"
+              title={activities.map((v) => v.title).join(" · ")}
+              onClick={(e) => {
+                e.stopPropagation();
+                engine.cycle();
+              }}
+            >
+              {max > 1 ? (
+                activities
+                  .slice(0, max)
+                  .map((item) => <i key={item.id} data-current={a.id === item.id} />)
+              ) : (
+                <Layers size={13} />
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Dismiss activity"
+            onClick={(e) => {
+              e.stopPropagation();
+              engine.dismiss();
+            }}
+          >
+            <X size={14} />
+          </button>
+        </div>
       )}
     </div>
   );
@@ -67,6 +113,17 @@ export function Notch() {
   const reduced = Boolean(useReducedMotion()) || s.reduced;
   const d = environment?.selected;
   const target = dimensions(mode, s, d, native ? Infinity : width);
+  const multiple = useHub((s) => s.activities.length > 1);
+  if (activity && (mode === "activity" || mode === "compact")) {
+    target.width = Math.min(
+      native ? Infinity : width,
+      d?.width ?? Infinity,
+      Math.max(
+        target.width,
+        (activity.group === "media" || mode === "compact" ? 338 : 302) + (multiple ? 36 : 0),
+      ),
+    );
+  }
   const { height, width: w, borderBottomLeftRadius: radius } = target;
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
@@ -102,6 +159,8 @@ export function Notch() {
   }, []);
   function activate() {
     if (!s.click || mode === "drop" || expanded) return;
+    if (mode === "activity" && (activity?.group === "media" || activity?.group === "downloads"))
+      engine.select(activity.group);
     if (mode === "activity" && activity?.id.startsWith("files-")) {
       engine.select("tools");
       if (useHub.getState().widget === "tools") useData.setState({ showJobs: true });
@@ -193,13 +252,7 @@ export function Notch() {
               <small>Originals stay where they are</small>
             </div>
           ) : mode === "compact" || mode === "activity" ? (
-            mode === "compact" ? (
-              <CompactUtility>
-                <Compact />
-              </CompactUtility>
-            ) : (
-              <Compact />
-            )
+            <Compact />
           ) : (
             <div className="idle">
               <span />

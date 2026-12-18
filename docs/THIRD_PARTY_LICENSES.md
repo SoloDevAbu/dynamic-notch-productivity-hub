@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 1.1.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 1.2.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
 ## Additional attribution
 
@@ -567,6 +567,8 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - indexmap 2.15.0 — Apache-2.0 OR MIT
 - infer 0.22.0 — MIT
 - ini_core 0.2.0 — MIT
+- inotify 0.11.5 — ISC
+- inotify-sys 0.1.8 — ISC
 - inout 0.2.6 — MIT OR Apache-2.0
 - ipnet 2.12.3 — MIT OR Apache-2.0
 - is-docker 0.2.0 — MIT
@@ -594,6 +596,8 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - kamadak-exif 0.6.2 — BSD-2-Clause
 - keyboard-types 0.7.0 — MIT OR Apache-2.0
 - keyboard-types 0.8.3 — MIT OR Apache-2.0
+- kqueue 1.2.1 — MIT
+- kqueue-sys 1.1.2 — MIT
 - lazycell 1.3.0 — MIT OR Apache-2.0
 - libappindicator 0.9.0 — Apache-2.0 OR MIT
 - libappindicator-sys 0.9.0 — Apache-2.0 OR MIT
@@ -629,7 +633,9 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - new_debug_unreachable 1.0.6 — MIT
 - nix 0.31.4 — MIT
 - nom 8.0.0 — MIT
+- notify 9.0.0 — CC0-1.0
 - notify-rust 4.19.0 — MIT OR Apache-2.0
+- notify-types 2.3.1 — MIT OR Apache-2.0
 - ntapi 0.4.3 — Apache-2.0 OR MIT
 - num-conv 0.2.2 — MIT OR Apache-2.0
 - num-traits 0.2.19 — MIT OR Apache-2.0
@@ -643,6 +649,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - objc2-core-graphics 0.3.2 — Zlib OR Apache-2.0 OR MIT
 - objc2-core-image 0.3.2 — Zlib OR Apache-2.0 OR MIT
 - objc2-core-location 0.3.2 — Zlib OR Apache-2.0 OR MIT
+- objc2-core-services 0.3.2 — Zlib OR Apache-2.0 OR MIT
 - objc2-core-text 0.3.2 — Zlib OR Apache-2.0 OR MIT
 - objc2-core-video 0.3.2 — Zlib OR Apache-2.0 OR MIT
 - objc2-encode 4.1.0 — MIT
@@ -932,6 +939,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - x11rb 0.13.2 — MIT OR Apache-2.0
 - x11rb-protocol 0.13.2 — MIT OR Apache-2.0
 - xkeysym 0.2.1 — MIT OR Apache-2.0 OR Zlib
+- xxhash-rust 0.8.21 — BSL-1.0
 - yoke 0.8.4 — Unicode-3.0
 - yoke-derive 0.8.4 — Unicode-3.0
 - zbus 5.19.0 — MIT

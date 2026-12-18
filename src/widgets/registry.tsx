@@ -3,6 +3,8 @@ import {
   Folder,
   Clipboard,
   Files,
+  Music2,
+  Download,
   NotebookPen,
   LayoutGrid,
   Timer,
@@ -93,6 +95,24 @@ const entries: [string, string, LucideIcon, string, ComponentType, string[], str
     FileTools,
     ["selected files"],
     ["process", "cancel", "export"],
+  ],
+  [
+    "media",
+    "Now Playing",
+    Music2,
+    "Control local media sessions",
+    lazy(() => import("../live/Media")),
+    ["media sessions"],
+    ["playback", "seek"],
+  ],
+  [
+    "downloads",
+    "Downloads",
+    Download,
+    "Follow downloads and move files to the shelf",
+    lazy(() => import("../live/Downloads")),
+    ["selected folders"],
+    ["monitor", "shelf"],
   ],
 ];
 export function buildRegistry(widgets: Widget[]) {

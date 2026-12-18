@@ -69,7 +69,7 @@ impl Settings {
                 return Err(format!("Invalid {key}"));
             }
         }
-        if self.version != 3
+        if self.version != 4
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())
             || !["system", "light", "dark"].contains(&self.theme.as_str())
             || !["show", "hide"].contains(&self.fullscreen.as_str())
@@ -155,6 +155,17 @@ impl Settings {
                 s.disabled.push("tools".into());
             }
             s.version = 3;
+        }
+        if s.version == 3 {
+            for id in ["media", "downloads"] {
+                if !s.order.iter().any(|v| v == id) {
+                    s.order.push(id.into());
+                    if s.default_widget.is_empty() {
+                        s.disabled.push(id.into());
+                    }
+                }
+            }
+            s.version = 4;
         }
         s.validate()?;
         Ok(s)

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import defaults from "../src/settings/defaults.json" with { type: "json" };
 
-test("seven widgets fit the smallest overlay and survive rapid switching offline", async ({
+test("nine widgets fit the smallest overlay and survive rapid switching offline", async ({
   page,
   context,
 }, info) => {
@@ -29,6 +29,8 @@ test("seven widgets fit the smallest overlay and survive rapid switching offline
     "Focus Timer",
     "System Monitor",
     "Quick File Tools",
+    "Now Playing",
+    "Downloads",
   ];
   for (const name of modules) {
     await page.getByRole("button", { name, exact: true }).click();

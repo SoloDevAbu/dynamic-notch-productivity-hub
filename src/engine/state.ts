@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { initial, visible, type Settings } from "../settings/model";
-import { current, register, type Activity } from "./activities";
+import liveDefaults from "../live/defaults.json";
+import { ranked, category, register, type Activity } from "./activities";
 
 export type Mode = "idle" | "hovered" | "compact" | "expanded" | "drop" | "activity" | "hidden";
 type Event =
@@ -42,6 +43,7 @@ interface State {
   phase: Mode | "transitioning";
   generation: number;
   activity?: Activity;
+  activities: Activity[];
   environment?: Environment;
   error: string;
 }
@@ -52,6 +54,7 @@ export const useHub = create<State>(() => ({
   phase: "idle",
   generation: 0,
   error: "",
+  activities: [],
 }));
 const { getState: get, setState: set } = useHub;
 
@@ -61,6 +64,16 @@ export function createEngine() {
   let holds = 0;
   let ongoing = false;
   let queue: Activity[] = [];
+  let prefs = liveDefaults,
+    selected = "";
+  const dismissed = new Set<string>();
+  function quiet() {
+    return prefs.dnd || (prefs.quietFullscreen && Boolean(get().environment?.fullscreen));
+  }
+  function resting(): Mode {
+    const a = get().activity;
+    return a?.id === "timer" ? "compact" : a ? "activity" : ongoing ? "compact" : base;
+  }
   let inside = false,
     locked = false,
     manualHidden = false;
@@ -88,7 +101,7 @@ export function createEngine() {
     });
   }
   function rest() {
-    move(get().activity ? "activity" : ongoing ? "compact" : base);
+    move(resting());
   }
   function collapseLater() {
     clearTimeout(timer);
@@ -127,7 +140,15 @@ export function createEngine() {
         clearTimeout(timer);
         if (s.hover && ["idle", "compact", "activity", "hovered"].includes(mode)) {
           if (mode === "idle") move("hovered");
-          timer = setTimeout(() => move("expanded"), s.hoverDelay);
+          timer = setTimeout(() => {
+            const group = get().activity?.group;
+            if (
+              (group === "media" || group === "downloads") &&
+              visible(get().settings).includes(group)
+            )
+              set({ widget: group });
+            move("expanded");
+          }, s.hoverDelay);
         }
         break;
       case "leave":
@@ -141,10 +162,8 @@ export function createEngine() {
         break;
       case "escape":
         locked = false;
-        if (mode === "activity") {
-          queue = [];
-          refresh();
-        } else if (mode !== "hidden") rest();
+        if ((mode === "activity" || mode === "compact") && get().activity) dismiss();
+        else if (mode !== "hidden") rest();
         break;
       case "toggle":
         if (mode === "expanded") rest();
@@ -180,14 +199,54 @@ export function createEngine() {
   }
   function refresh() {
     clearTimeout(expiry);
-    const activity = current(queue, Date.now());
-    set({ activity });
-    if (activity) expiry = setTimeout(refresh, Math.max(1, activity.expires - Date.now()));
-    else queue = [];
-    if (!["expanded", "drop", "hidden"].includes(get().mode)) rest();
+    const now = Date.now();
+    queue = queue.filter((a) => a.expires > now);
+    const activities = ranked(queue, prefs, quiet());
+    const picked = activities.find((a) => a.id === selected);
+    if (!picked) selected = "";
+    const activity = picked ?? activities[0];
+    const deadline = Math.min(...queue.map((a) => a.expires));
+    if (Number.isFinite(deadline)) expiry = setTimeout(refresh, Math.max(1, deadline - now));
+    set({ activity, activities });
+    const mode = get().mode;
+    if (!["expanded", "drop", "hidden", "hovered"].includes(mode) && mode !== resting()) rest();
+  }
+  function remove(id: string) {
+    dismissed.delete(id);
+    if (queue.some((a) => a.id === id)) {
+      queue = queue.filter((a) => a.id !== id);
+      refresh();
+    }
+  }
+  function dismiss() {
+    const a = get().activity;
+    if (!a) return;
+    queue = queue.filter((i) => i.id !== a.id);
+    if (a.persistent) {
+      dismissed.add(a.id);
+      if (dismissed.size > 32) dismissed.delete([...dismissed][0]);
+    }
+    refresh();
+  }
+  function cycle() {
+    const { activity, activities } = get();
+    if (activity && activities.length > 1) {
+      selected = activities[(activities.indexOf(activity) + 1) % activities.length].id;
+      refresh();
+    }
   }
   return {
     send,
+    remove,
+    dismiss,
+    cycle,
+    preferences(next: typeof liveDefaults) {
+      if (JSON.stringify(next) === JSON.stringify(prefs)) return;
+      prefs = next;
+      if (quiet()) queue = queue.filter((a) => a.persistent);
+      if (next.auto) queue = queue.filter((a) => a.persistent || Number.isFinite(a.expires));
+      refresh();
+    },
     ongoing(value: boolean) {
       if (value === ongoing) return;
       ongoing = value;
@@ -209,7 +268,33 @@ export function createEngine() {
       if (generation === get().generation && get().phase !== get().mode) set({ phase: get().mode });
     },
     present(item: Activity) {
-      queue = register(queue, item);
+      const group = item.group ?? category(item.id);
+      if (item.persistent && dismissed.has(item.id)) return;
+      if (!item.persistent) {
+        dismissed.delete(item.id);
+        if (quiet() || (group && !prefs.priority[group])) {
+          remove(item.id);
+          return;
+        }
+      }
+      const prior = queue.find((a) => a.id === item.id);
+      if (
+        prior &&
+        prior.progress === item.progress &&
+        prior.title === item.title &&
+        prior.priority === item.priority &&
+        prior.persistent === item.persistent &&
+        prior.expires > Date.now()
+      )
+        return;
+      if (!item.persistent) selected = "";
+      const expires =
+        item.persistent || !prefs.auto
+          ? Infinity
+          : group && prefs.duration !== liveDefaults.duration
+            ? Date.now() + prefs.duration
+            : item.expires;
+      queue = register(queue, { ...item, group, expires });
       refresh();
     },
     configure(settings: Settings, start = false) {
@@ -227,7 +312,7 @@ export function createEngine() {
       if (reset) {
         base = settings.initial === "compact" ? "compact" : "idle";
         manualHidden = false;
-        if (settings.initial === "idle" && ongoing) rest();
+        if (settings.initial !== "expanded" && (ongoing || get().activity)) rest();
         else move(settings.initial as Mode);
         if (start) set({ phase: get().mode });
       } else if (!settings.hover && old.settings.hover) {
@@ -247,6 +332,10 @@ export function createEngine() {
     environment(environment: Environment) {
       const old = get().environment;
       set({ environment });
+      if (Boolean(old?.fullscreen) !== environment.fullscreen) {
+        if (quiet()) queue = queue.filter((a) => a.persistent);
+        refresh();
+      }
       if (
         Boolean(old?.fullscreen) !== environment.fullscreen &&
         get().settings.fullscreen === "hide"
@@ -259,6 +348,8 @@ export function createEngine() {
     dispose() {
       clearTimeout(timer);
       clearTimeout(expiry);
+      queue = [];
+      dismissed.clear();
     },
   };
 }

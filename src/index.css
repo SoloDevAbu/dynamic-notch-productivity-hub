@@ -114,6 +114,59 @@ input:focus-visible {
 .drop svg {
   color: var(--accent);
 }
+.live-strip,
+.live-actions,
+.live-actions button {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.live-item {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.live-strip:has(.live-actions) .compact {
+  padding-right: 6px;
+}
+.live-actions {
+  padding-right: 10px;
+}
+.live-actions button,
+.song .toggle-player {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  color: #aaa;
+  gap: 3px;
+  padding-inline: 6px;
+  justify-content: center;
+  min-height: 28px;
+}
+.live-actions i {
+  background: #555;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.live-actions i[data-current="true"] {
+  background: var(--accent);
+}
+@keyframes live-in {
+  from {
+    opacity: 0.3;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced="false"] .live-item {
+    animation: live-in 0.16s ease-out;
+  }
+}
 .panel {
   display: grid;
   grid-template-rows: 34px minmax(0, 1fr) 48px;
