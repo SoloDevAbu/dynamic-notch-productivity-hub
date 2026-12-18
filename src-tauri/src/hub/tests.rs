@@ -17,7 +17,10 @@ fn shelf_references_missing_duplicates_and_persistence() -> Result<()> {
     let root = dir.join("app");
     let mut d = Db::open(root.clone())?;
     let result = d.add_many(vec![file.clone(), folder.clone(), file.clone()])?;
-    assert_eq!(result, json!({"added":2,"failed":0}));
+    assert_eq!(result["added"], 2);
+    assert_eq!(result["failed"], 0);
+    assert_eq!(result["ids"].as_array().unwrap().len(), 2);
+    assert_ne!(result["ids"][0], result["ids"][1]);
     assert_eq!(list(&d, Shelf, "")["total"], 2);
     d.sql
         .execute("UPDATE shelf SET pinned=1 WHERE title='Plan.txt'", [])?;

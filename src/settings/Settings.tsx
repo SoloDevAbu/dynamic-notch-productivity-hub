@@ -9,10 +9,14 @@ import {
 } from "../utilities/api";
 import { names } from "../utilities/metrics";
 import { Sheet } from "../hub/ui";
+const ToolSettings = lazy(() =>
+  import("../widgets/FileTools").then((m) => ({ default: m.ToolSettings })),
+);
 const Manager = lazy(() => import("../widgets/Launcher").then((m) => ({ default: m.Launcher })));
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Switch from "@radix-ui/react-switch";
 import {
+  Files,
   Folder,
   Clipboard,
   NotebookPen,
@@ -56,6 +60,7 @@ const pages = {
   "Quick Launcher": LayoutGrid,
   "Focus Timer": Timer,
   "System Monitor": Activity,
+  "Quick File Tools": Files,
   Storage: HardDrive,
   About: Info,
 };
@@ -397,6 +402,12 @@ function PageContent({ page }: { page: Page }) {
       return <UtilitySettings key={page} section="launcher" />;
     case "Focus Timer":
       return <UtilitySettings key={page} section="focus" />;
+    case "Quick File Tools":
+      return (
+        <Suspense fallback={null}>
+          <ToolSettings />
+        </Suspense>
+      );
     case "System Monitor":
       return <UtilitySettings key={page} section="system" />;
     case "Storage":

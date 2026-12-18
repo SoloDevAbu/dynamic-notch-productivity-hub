@@ -69,7 +69,7 @@ impl Settings {
                 return Err(format!("Invalid {key}"));
             }
         }
-        if self.version != 2
+        if self.version != 3
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())
             || !["system", "light", "dark"].contains(&self.theme.as_str())
             || !["show", "hide"].contains(&self.fullscreen.as_str())
@@ -146,6 +146,15 @@ impl Settings {
                     .unwrap_or_default();
             }
             s.version = 2;
+        }
+        if s.version == 2 {
+            if !s.order.iter().any(|key| key == "tools") {
+                s.order.push("tools".into());
+            }
+            if s.default_widget.is_empty() {
+                s.disabled.push("tools".into());
+            }
+            s.version = 3;
         }
         s.validate()?;
         Ok(s)

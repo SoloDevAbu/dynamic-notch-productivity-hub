@@ -217,6 +217,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             hub::productivity,
+            hub::tools::file_tools,
             hub::utilities::utility,
             bootstrap,
             update,
@@ -228,6 +229,7 @@ fn main() {
     #[cfg(not(feature = "smoke"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         hub::productivity,
+        hub::tools::file_tools,
         hub::utilities::utility,
         bootstrap,
         update,

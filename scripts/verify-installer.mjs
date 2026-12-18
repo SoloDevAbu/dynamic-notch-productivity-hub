@@ -177,6 +177,15 @@ if (process.argv.includes("--measure")) {
     candidates.push(["before", file]);
   } else
     console.log("::warning::Reference installer unavailable. Paired native timing NOT VERIFIED");
+  const name41 =
+    existsSync("reference41") &&
+    readdirSync("reference41").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
+  if (name41) {
+    const file = resolve("reference41", name41);
+    const ref = JSON.parse(readFileSync("benchmarks/phase41.json", "utf8"))[process.platform];
+    assert.equal(sha(file), ref.sha256, "Unexpected Phase 4.1 installer");
+    candidates.push(["phase41", file]);
+  } else console.log("::warning::Phase 4.1 pair NOT VERIFIED");
   candidates.push(["after", artifact]);
   for (const [label, file] of candidates) {
     if (existsSync(data)) renameSync(data, data + "-fixture-" + randomUUID());

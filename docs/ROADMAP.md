@@ -10,4 +10,4 @@
 - Phase 7 — Calendar, reminders and quick actions.
 - Phase 8 — Advanced file tools, automation and extensibility.
 
-Phases 1–3 are integrated. Phase 4 is an internal 1.0.0 candidate. Commercial release is blocked by the gates in [known limitations](KNOWN_LIMITATIONS.md). All later phases require separate owner approval.
+Phases 1–4.1 are integrated. Phase 5 targets 1.1.0-rc.1 for internal validation. Commercial release is blocked by the gates in [known limitations](KNOWN_LIMITATIONS.md). All later phases require separate owner approval.

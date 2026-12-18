@@ -7,6 +7,7 @@ mod monitor;
 #[cfg(windows)]
 mod packaged;
 mod timer;
+pub mod tools;
 pub mod utilities;
 use db::*;
 use rusqlite::params;
@@ -54,6 +55,16 @@ pub fn setup(app: &AppHandle) {
     let mut storage = root.and_then(|path| Db::open(path).ok());
     let mut watch = None;
     if let Some(d) = storage.as_mut() {
+        #[cfg(feature = "smoke")]
+        {
+            let fixture = tempfile::tempdir().expect("temporary tools fixture");
+            let image = fixture.path().join("Fixture.png");
+            image::RgbImage::new(16, 8)
+                .save(&image)
+                .expect("fixture image");
+            d.add(&image).expect("fixture shelf reference");
+            app.manage(fixture);
+        }
         let p = &mut d.prefs;
         if p.notes.shortcut != "Off"
             && app
@@ -72,6 +83,7 @@ pub fn setup(app: &AppHandle) {
         db: Mutex::new(storage),
         watch: Mutex::new(watch),
     });
+    app.manage(tools::Runtime::default());
     let _ = utilities::setup(app);
     let handle = app.clone();
     std::thread::spawn(move || loop {

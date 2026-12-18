@@ -1,3 +1,11 @@
+# Dynamic Notch 1.1.0-rc.1
+
+Internal test candidate.
+
+- Add Quick File Tools for still images, ZIP, GZIP and static PDF pages.
+- Extend File Shelf selection, background job activities and local settings.
+- Add offline processing, safety and performance regression fixtures.
+
 # Dynamic Notch 1.0.0-rc.1
 
 Internal release candidate for Windows x64 and Apple Silicon. Owner approval, signing, rights clearance and hardware testing remain open. Use only on a test profile.

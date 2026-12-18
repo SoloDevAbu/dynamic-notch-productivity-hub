@@ -13,7 +13,9 @@ import {
   FileQuestion,
   FolderInput,
 } from "lucide-react";
-import { engine } from "../engine/state";
+import { visible } from "../settings/model";
+import { openTools } from "../hub/api";
+import { useHub, engine } from "../engine/state";
 import {
   request,
   useData,
@@ -53,6 +55,8 @@ export default function Shelf() {
   const [q, setQ] = useState("");
   const [menu, set] = useState<Item>();
   const { grid, sort, managed } = useData((s) => s.prefs.shelf);
+  const tools = useHub((s) => visible(s.settings).includes("tools"));
+  const dropped = useData((s) => s.dropped);
   const page = usePage("shelf", q);
   const drag = useRef<{ x: number; y: number; started: boolean } | null>(null);
   function pick(folders: boolean) {
@@ -154,10 +158,28 @@ export default function Shelf() {
           {page.total} {page.total === 1 ? "item" : "items"}
         </span>
         <Pages page={page} />
-        <span>{managed ? "Managed copies" : "References"} · Drag in or out</span>
+        {tools && dropped.length ? (
+          <button type="button" className="notice" onClick={() => openTools(dropped)}>
+            File tools · {dropped.length} selected
+          </button>
+        ) : (
+          <span>{managed ? "Managed copies" : "References"} · Drag in or out</span>
+        )}
       </div>
       {menu && (
         <Menu module="shelf" item={menu} close={() => set(undefined)}>
+          {tools && !menu.missing && (
+            <button
+              type="button"
+              onClick={() => {
+                set(undefined);
+                openTools([menu.id]);
+              }}
+            >
+              <FileArchive />
+              Quick File Tools
+            </button>
+          )}
           <button type="button" onClick={() => file(menu, "open")}>
             <ArrowUpRight />
             Open

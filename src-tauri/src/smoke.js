@@ -23,6 +23,35 @@
       const page = await call({ op: "list", module: "notes", q: "fixture", kind: "", offset: 0 });
       if (page.items[0]?.id !== id) throw Error("Missing note");
       await call({ op: "remove", module: "notes", id, all: false });
+      const tools = (request) => window.__TAURI_INTERNALS__.invoke("file_tools", { request });
+      const { options } = await tools({ op: "preferences" });
+      options.quality = 81;
+      await tools({ op: "configure", options });
+      if ((await tools({ op: "preferences" })).options.quality !== 81) throw Error("Tool settings");
+      const shelf = await call({
+        op: "list",
+        module: "shelf",
+        q: "Fixture.png",
+        kind: "",
+        offset: 0,
+      });
+      const [file] = await tools({ op: "inputs", ids: [shelf.items[0].id], folders: false });
+      if ((await tools({ op: "inspect", token: file.token, offset: 0 })).width !== 16)
+        throw Error("Image metadata");
+      const job = await tools({
+        op: "start",
+        tokens: [file.token],
+        plan: { op: "convert", options },
+        choose: false,
+      });
+      for (let i = 0; i < 100; i++) {
+        if ((await tools({ op: "jobs" }))[0]?.state === "complete") break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      const [result] = (await tools({ op: "results", job: job.id, offset: 0 })).items;
+      if (!result?.added || !result.name.endsWith(".webp") || !result.after)
+        throw Error("Image conversion");
+      await tools({ op: "dismiss", job: job.id });
       const utility = (request) => window.__TAURI_INTERNALS__.invoke("utility", { request });
       const { prefs: settings } = await utility({ op: "init" });
       if (!settings.launcher.discover || settings.system.background)

@@ -44,3 +44,7 @@ CPU and network rates need a baseline. Traffic sums per-interface deltas across 
 The Windows package installs per user and carries the offline WebView2 installer. macOS uses system WebKit. The bundle minimum is macOS 12. Certify CSS container queries, modern color functions and keyboard navigation on each supported WebKit version before advertising minimum-version support. Windows and macOS both require an interactive account for the tray, clipboard, shortcuts and dialogs. The Linux Cloud host is a development target.
 
 Verify real housing alignment and virtual positioning separately. Test Retina and fractional Windows DPI, negative display offsets, hot-plug, rotation, scaling, taskbar placement, menu-bar auto-hide, Spaces and full-screen transitions. Check edge hit testing, focus return, native drags, shortcut conflicts, launch at login, system sleep, audio, notification delivery, shutdown, restarts and retention on upgraded hardware profiles. Compare measured battery, thermals and GPU with system tools. Log the device, OS, scale and actual outcomes without personal data.
+
+## File tools
+
+Windows x64 and Apple Silicon use the same Rust transformations. Native dialogs provide inputs and destinations. Cross-app drag uses the existing Windows and macOS adapter. Linux is a development target. Browser preview simulates operations with local fixtures and cannot produce user files.

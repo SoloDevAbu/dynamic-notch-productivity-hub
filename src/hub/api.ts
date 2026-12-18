@@ -18,7 +18,7 @@ export type Item = Omit<Note, "body"> & {
   managed: boolean;
 };
 export type Page = { total: number; items: Item[] };
-export type Added = { added: number; failed: number };
+export type Added = { added: number; failed: number; ids?: string[] };
 export type Action =
   | { op: "backup"; restore: boolean }
   | { op: "preferences" | "clean" | "usage" }
@@ -40,6 +40,8 @@ export async function request<T = void>(request: Action): Promise<T> {
 export const useData = create(() => ({
   prefs: defaults,
   revision: 0,
+  dropped: [] as string[],
+  toolRequest: [] as string[],
   clips: 0,
   createNote: false,
   ready: false,
@@ -65,9 +67,21 @@ export function quick() {
   focus(true);
   useData.setState({ createNote: true });
 }
+export function openTools(ids: string[]) {
+  useData.setState({ toolRequest: ids });
+  engine.select("tools");
+  if (useHub.getState().widget === "tools") engine.send("expand");
+}
 export function added(result: Added | null) {
   if (!result) return;
   refresh();
+  if (result.ids?.length) {
+    useData.setState({ dropped: result.ids });
+    if (useHub.getState().widget === "tools") {
+      openTools(result.ids);
+      return;
+    }
+  }
   if (result.added) engine.select("shelf");
   notify(
     result.failed
@@ -94,7 +108,7 @@ export function finishDrag() {
   endDrag = undefined;
   engine.send("unlock");
 }
-export function startDrag(id: string) {
+export function startDrag(id: string, send?: () => Promise<void>) {
   finishDrag();
   const release = engine.hold();
   const timer = setTimeout(finishDrag, 30000);
@@ -102,7 +116,7 @@ export function startDrag(id: string) {
     clearTimeout(timer);
     release();
   };
-  request({ op: "file", action: "drag", id }).catch((e) => {
+  (send ? send() : request({ op: "file", action: "drag", id })).catch((e) => {
     finishDrag();
     failure(e);
   });

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "enabled": true,
   "tray": true,
   "startup": false,
@@ -28,7 +28,7 @@
   "virtual": false,
   "offsetX": 0,
   "offsetY": 0,
-  "order": ["shelf", "clipboard", "notes", "launcher", "focus", "system"],
+  "order": ["shelf", "clipboard", "notes", "launcher", "focus", "system", "tools"],
   "disabled": [],
   "hidden": [],
   "defaultWidget": "shelf",

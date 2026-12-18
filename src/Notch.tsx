@@ -102,6 +102,7 @@ export function Notch() {
   }, []);
   function activate() {
     if (!s.click || mode === "drop" || expanded) return;
+    if (mode === "activity" && activity?.id.startsWith("files-")) engine.select("tools");
     if (mode === "compact" && document.querySelector(".timer-mini")) engine.select("focus");
     if (mode === "activity" && activity?.id === "timer-complete") engine.select("focus");
     engine.send("expand");

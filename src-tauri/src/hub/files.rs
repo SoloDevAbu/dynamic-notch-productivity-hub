@@ -67,6 +67,9 @@ impl Db {
         Ok(path)
     }
     pub fn add(&self, path: &Path) -> Result<bool> {
+        self.store_path(path, self.prefs.shelf.managed)
+    }
+    pub fn store_path(&self, path: &Path, managed: bool) -> Result<bool> {
         if !path.is_absolute()
             || path.is_symlink()
             || path.to_string_lossy().starts_with(r"\\")
@@ -93,7 +96,7 @@ impl Db {
             .and_then(|n| n.to_str())
             .ok_or("Missing name")?;
         let key = id();
-        let managed = self.prefs.shelf.managed;
+
         let size = if managed {
             if root.starts_with(&path) {
                 return Err("Recursive directory".into());
@@ -123,15 +126,29 @@ impl Db {
     pub fn add_many(&mut self, paths: Vec<PathBuf>) -> Result<Value> {
         let mut added = 0;
         let mut failed = 0;
+        let mut ids = Vec::new();
         for path in paths {
             match self.add(&path) {
                 Ok(true) => added += 1,
                 Err(_) => failed += 1,
                 _ => {}
             }
+            if ids.len() < 1000 {
+                if let Ok(p) = dunce::canonicalize(&path) {
+                    if let Ok(key) = self.sql.query_row(
+                        "SELECT id FROM shelf WHERE source=?1",
+                        [p.to_string_lossy().as_ref()],
+                        |r| r.get::<_, String>(0),
+                    ) {
+                        if !ids.contains(&key) {
+                            ids.push(key);
+                        }
+                    }
+                }
+            }
         }
         self.clean()?;
-        Ok(json!({"added":added,"failed":failed}))
+        Ok(json!({"added":added,"failed":failed,"ids":ids}))
     }
 }
 

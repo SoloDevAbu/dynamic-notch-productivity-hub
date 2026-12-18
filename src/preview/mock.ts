@@ -65,6 +65,7 @@ function persist() {
   }
   localStorage.setItem(key, JSON.stringify(data));
 }
+export const mockShelf = () => data.shelf;
 export async function drop(files: File[]) {
   let count = 0;
   for (const file of files) {
@@ -82,7 +83,18 @@ export async function drop(files: File[]) {
     count++;
   }
   persist();
-  if (files.length) added({ added: count, failed: 0 });
+  if (files.length)
+    added({
+      added: count,
+      failed: 0,
+      ids: [
+        ...new Set(
+          files.flatMap((f) =>
+            data.shelf.filter((i) => i.title === f.name && i.size === f.size).map((i) => i.id),
+          ),
+        ),
+      ],
+    });
 }
 export function connectMock() {
   function keys(e: KeyboardEvent) {
