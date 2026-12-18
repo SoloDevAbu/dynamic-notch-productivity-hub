@@ -31,7 +31,7 @@ test("Contextual tools, batch order and background processing offline", async ({
   const notch = page.locator(".notch");
   await notch.dispatchEvent("dragenter", { dataTransfer: files });
   await notch.dispatchEvent("drop", { dataTransfer: files });
-  await page.getByText("File tools · 2 selected").click();
+  await page.getByRole("button", { name: /File tools · 2 selected.*Resize or convert/ }).click();
   const op = page.getByLabel("Operation", { exact: true });
   await expect(op).toHaveValue("convert");
   await context.setOffline(true);
@@ -105,5 +105,30 @@ test("File tool defaults persist", async ({ page }, info) => {
       await expect(format).toHaveValue("jpeg");
       await expect(dialog.getByLabel("Parallel jobs")).toHaveValue("2");
     }
+  }
+});
+
+test("Drop PDFs onto the tools widget and inspect merge order", async ({ page }, info) => {
+  await button(page, "Quick File Tools").click();
+  await expect(button(page, "Choose files")).toBeEnabled();
+  const files = await page.evaluateHandle(() => {
+    const dt = new DataTransfer();
+    for (const name of ["Chapter.pdf", "Appendix.pdf"]) dt.items.add(new File(["sample"], name));
+    return dt;
+  });
+  const notch = page.locator(".notch");
+  await notch.dispatchEvent("dragenter", { dataTransfer: files });
+  await notch.dispatchEvent("drop", { dataTransfer: files });
+  const op = page.getByLabel("Operation", { exact: true });
+  await expect(op).toHaveValue("merge");
+  await button(page, "Manage inputs").click();
+  await expect(page.getByText("12 pages")).toHaveCount(2);
+  await button(page, "Move down").first().click();
+  await expect(page.locator(".file-tools strong").first()).toHaveText("Appendix.pdf");
+  await shot(page, info, "merge-order");
+  await button(page, "Back").click();
+  for (const name of ["merge", "reorder", "pages", "remove", "optimize", "gzip"]) {
+    await op.selectOption(name);
+    await shot(page, info, name);
   }
 });

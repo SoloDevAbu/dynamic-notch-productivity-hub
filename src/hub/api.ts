@@ -41,6 +41,7 @@ export const useData = create(() => ({
   prefs: defaults,
   revision: 0,
   dropped: [] as string[],
+  showJobs: false,
   toolRequest: [] as string[],
   clips: 0,
   createNote: false,

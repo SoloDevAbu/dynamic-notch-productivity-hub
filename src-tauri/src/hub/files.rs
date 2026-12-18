@@ -126,28 +126,40 @@ impl Db {
     pub fn add_many(&mut self, paths: Vec<PathBuf>) -> Result<Value> {
         let mut added = 0;
         let mut failed = 0;
-        let mut ids = Vec::new();
+        let mut retained = Vec::new();
         for path in paths {
             match self.add(&path) {
                 Ok(true) => added += 1,
-                Err(_) => failed += 1,
-                _ => {}
-            }
-            if ids.len() < 1000 {
-                if let Ok(p) = dunce::canonicalize(&path) {
-                    if let Ok(key) = self.sql.query_row(
-                        "SELECT id FROM shelf WHERE source=?1",
-                        [p.to_string_lossy().as_ref()],
-                        |r| r.get::<_, String>(0),
-                    ) {
-                        if !ids.contains(&key) {
-                            ids.push(key);
-                        }
-                    }
+                Ok(false) => {}
+                Err(_) => {
+                    failed += 1;
+                    continue;
                 }
+            }
+            if let Ok(source) = dunce::canonicalize(path) {
+                retained.push(source);
             }
         }
         self.clean()?;
+        // Retention can remove earlier rows in a large drop. Never issue stale IDs.
+        let mut find = self
+            .sql
+            .prepare_cached("SELECT id FROM shelf WHERE source=?1")?;
+        let mut ids = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for source in retained {
+            if !seen.insert(source.clone()) {
+                continue;
+            }
+            if let Ok(key) = find.query_row([source.to_string_lossy().as_ref()], |r| {
+                r.get::<_, String>(0)
+            }) {
+                ids.push(key);
+                if ids.len() == 1000 {
+                    break;
+                }
+            }
+        }
         Ok(json!({"added":added,"failed":failed,"ids":ids}))
     }
 }

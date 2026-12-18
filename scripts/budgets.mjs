@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
-import { regression, memoryCheck, resources, score } from "./comparison.mjs";
+import { entryAsset, regression, memoryCheck, resources, score } from "./comparison.mjs";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const baseline = read("benchmarks/baselines.json"),
   budget = read("benchmarks/budgets.json");
@@ -36,7 +36,7 @@ const memory = memoryCheck(browser.memory);
 const assets = readdirSync("dist/assets").filter((n) => n.endsWith(".js"));
 const size = (n) => gzipSync(readFileSync("dist/assets/" + n)).length;
 const current = {
-  entryGzip: size(assets.find((n) => n.startsWith("index-"))),
+  entryGzip: size(entryAsset(readFileSync("dist/index.html", "utf8"), assets)),
   allGzip: assets.reduce((n, f) => n + size(f), 0),
 };
 const [binary, installer] = process.argv.slice(2);

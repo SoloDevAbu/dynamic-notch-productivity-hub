@@ -58,6 +58,19 @@ export default function Shelf() {
   const tools = useHub((s) => visible(s.settings).includes("tools"));
   const dropped = useData((s) => s.dropped);
   const page = usePage("shelf", q);
+  const selection = page.items.filter((i) => dropped.includes(i.id));
+  const hint =
+    selection.length !== dropped.length
+      ? ""
+      : selection.every((i) => /^(png|jpeg|jpg|webp|tiff?|bmp|gif)$/.test(i.kind))
+        ? "Resize or convert"
+        : selection.every((i) => i.kind === "pdf")
+          ? dropped.length > 1
+            ? "Merge PDFs"
+            : "Split or rotate"
+          : selection.every((i) => i.kind === "zip" || i.kind === "gz")
+            ? "Extract"
+            : "Create ZIP";
   const drag = useRef<{ x: number; y: number; started: boolean } | null>(null);
   function pick(folders: boolean) {
     const release = engine.hold();
@@ -161,6 +174,7 @@ export default function Shelf() {
         {tools && dropped.length ? (
           <button type="button" className="notice" onClick={() => openTools(dropped)}>
             File tools · {dropped.length} selected
+            {hint && <span className="notice"> · {hint}</span>}
           </button>
         ) : (
           <span>{managed ? "Managed copies" : "References"} · Drag in or out</span>

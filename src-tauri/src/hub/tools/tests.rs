@@ -464,3 +464,50 @@ fn storage_errors_and_invalid_requests() {
     )
     .is_err());
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn native_storage_failures_leave_original_intact() -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempdir()?;
+    let src = dir.path().join("photo.png");
+    photo(&src, 32, 16)?;
+    let original = fs::read(&src)?;
+    let dest = dir.path().join("locked");
+    fs::create_dir(&dest)?;
+    let p = Progress {
+        cancel: &AtomicBool::new(false),
+        report: &|_, _| {},
+    };
+    let op = plan(Op::Convert);
+    // SAFETY: geteuid has no arguments or preconditions. Root bypasses mode bits.
+    if unsafe { libc::geteuid() } != 0 {
+        fs::set_permissions(&dest, fs::Permissions::from_mode(0o500))?;
+        let result = execute(&[Source::new(src.clone())?], Some(&dest), &op, &p);
+        fs::set_permissions(&dest, fs::Permissions::from_mode(0o700))?;
+        assert!(failure(result.err().ok_or("Read-only write")?.as_ref()).0);
+        assert_eq!(fs::read_dir(&dest)?.count(), 0);
+    }
+    let mut full = File::options().write(true).open("/dev/full")?;
+    let err = pictures::write(&src, &mut full, &op, &p).unwrap_err();
+    assert!(failure(err.as_ref()).0);
+    assert_eq!(fs::read(&src)?, original);
+    clean(dir.path())
+}
+
+#[test]
+fn extract_corrupt_payload_and_cancelled_output_are_not_published() -> Result<()> {
+    let dir = tempdir()?;
+    let src = dir.path().join("test.txt");
+    fs::write(&src, b"unchanged original")?;
+    let mut store = plan(Op::Zip);
+    store.options.level = 0;
+    let archive = work(&[&src], &store)?.path;
+    let mut bytes = fs::read(&archive)?;
+    let offset = bytes.windows(9).position(|s| s == b"unchanged").unwrap();
+    bytes[offset] ^= 1;
+    fs::write(&archive, bytes)?;
+    assert!(work(&[&archive], &plan(Op::Extract)).is_err());
+    assert_eq!(fs::read_dir(dir.path())?.count(), 2);
+    clean(dir.path())
+}

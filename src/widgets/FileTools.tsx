@@ -407,6 +407,13 @@ function Jobs({ jobs }: { jobs: Status[] }) {
 export default function FileTools() {
   const [c] = useConfig();
   const { files, view, plan, choose, busy, jobs, error } = useTools();
+  const jobsRequested = useData((s) => s.showJobs);
+  useEffect(() => {
+    if (jobsRequested) {
+      go("jobs");
+      useData.setState({ showJobs: false });
+    }
+  }, [jobsRequested]);
   const pending = useData((s) => s.toolRequest);
   const pick = useCallback(
     (ids?: string[], folders = false) =>

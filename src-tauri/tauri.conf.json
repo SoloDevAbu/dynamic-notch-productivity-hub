@@ -76,9 +76,9 @@
     "macOS": {
       "minimumSystemVersion": "12.0",
       "hardenedRuntime": true,
-      "bundleVersion": "10001"
+      "bundleVersion": "10101"
     },
     "shortDescription": "Offline desktop productivity hub",
-    "longDescription": "A desktop notch for files, clipboard history, notes, application shortcuts, focus sessions and local system metrics."
+    "longDescription": "A desktop notch for files, clipboard history, notes, application shortcuts, focus sessions, local system metrics and offline file tools."
   }
 }

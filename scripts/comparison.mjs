@@ -82,3 +82,11 @@ export function score(key, values, report) {
   }
   return quantile(values, key.endsWith("P95") ? 0.95 : 0.5);
 }
+
+// Lazy chunks can also be named index-*. Read the actual Vite entry point.
+export function entryAsset(html, assets) {
+  const tags = [...html.matchAll(/<script\b[^>]*\bsrc="\/assets\/([^"/]+\.js)"/g)];
+  assert.equal(tags.length, 1, "Expected one desktop script entry");
+  assert(assets.includes(tags[0][1]), "Missing desktop entry asset");
+  return tags[0][1];
+}
