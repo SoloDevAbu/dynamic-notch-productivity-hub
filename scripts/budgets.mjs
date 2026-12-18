@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
-import { regression, memoryCheck, resources, score } from "./comparison.mjs";
+import { entryAsset, regression, memoryCheck, resources, score } from "./comparison.mjs";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const baseline = read("benchmarks/baselines.json"),
   budget = read("benchmarks/budgets.json");
@@ -36,7 +36,7 @@ const memory = memoryCheck(browser.memory);
 const assets = readdirSync("dist/assets").filter((n) => n.endsWith(".js"));
 const size = (n) => gzipSync(readFileSync("dist/assets/" + n)).length;
 const current = {
-  entryGzip: size(assets.find((n) => n.startsWith("index-"))),
+  entryGzip: size(entryAsset(readFileSync("dist/index.html", "utf8"), assets)),
   allGzip: assets.reduce((n, f) => n + size(f), 0),
 };
 const [binary, installer] = process.argv.slice(2);
@@ -113,6 +113,20 @@ for (const key of ["idleMB", "activeMB", "hiddenMB"]) {
     warning(key + " sustained growth over 10 percent");
     if (control) failed = true;
   }
+}
+const phase41 = optional("phase41");
+const prior = read("benchmarks/phase41.json")[process.platform];
+if (prior) {
+  const values = resources(phase41);
+  const comparison = {};
+  for (const k of new Set([...Object.keys(values), ...Object.keys(prior)])) {
+    if (k === "sha256") continue;
+    const a = prior[k] ?? score(k, values[k], phase41);
+    const b = current[k] ?? score(k, times[k], after);
+    comparison[k] = [round(a), round(b)];
+  }
+  writeFileSync(dir + "phase41-delta.json", JSON.stringify(comparison, null, 2));
+  console.log("::notice title=Phase 4.1::" + JSON.stringify(comparison));
 }
 const motion = (b) =>
   b && {

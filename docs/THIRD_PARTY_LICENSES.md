@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 1.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 1.1.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
 ## Additional attribution
 
@@ -347,8 +347,11 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 ## Cargo packages (all resolved platforms)
 
 - adler2 2.0.1 — 0BSD OR MIT OR Apache-2.0
+- aes 0.9.4 — MIT OR Apache-2.0
 - aho-corasick 1.1.5 — Unlicense OR MIT
+- alloc-no-stdlib 2.0.4 — BSD-3-Clause
 - alloc-no-stdlib 3.0.0 — BSD-3-Clause
+- alloc-stdlib 0.2.4 — BSD-3-Clause
 - alloc-stdlib 0.3.0 — BSD-3-Clause
 - android_system_properties 0.1.7 — MIT OR Apache-2.0
 - anyhow 1.0.105 — MIT OR Apache-2.0
@@ -371,20 +374,22 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - base64 0.21.7 — MIT OR Apache-2.0
 - base64 0.22.1 — MIT OR Apache-2.0
 - base64 0.23.1 — MIT OR Apache-2.0
-- bit-set 0.8.0 — Apache-2.0 OR MIT
 - bit-set 0.11.1 — Apache-2.0 OR MIT
-- bit-vec 0.8.0 — Apache-2.0 OR MIT
+- bit-set 0.8.0 — Apache-2.0 OR MIT
 - bit-vec 0.10.2 — Apache-2.0 OR MIT
-- bitflags 1.3.2 — MIT/Apache-2.0
+- bit-vec 0.8.0 — Apache-2.0 OR MIT
+- bitflags 1.3.2 — MIT OR Apache-2.0
 - bitflags 2.13.2 — MIT OR Apache-2.0
 - blake3 1.8.9 — CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception
 - block-buffer 0.10.4 — MIT OR Apache-2.0
 - block-buffer 0.12.2 — MIT OR Apache-2.0
+- block-padding 0.4.2 — MIT OR Apache-2.0
 - block2 0.6.2 — MIT
 - blocking 1.7.0 — Apache-2.0 OR MIT
 - brotli 9.1.5 — BSD-3-Clause AND MIT
-- brotli-decompressor 6.4.2 — BSD-3-Clause/MIT
-- bs58 0.5.1 — MIT/Apache-2.0
+- brotli-decompressor 5.0.3 — BSD-3-Clause OR MIT
+- brotli-decompressor 6.4.2 — BSD-3-Clause OR MIT
+- bs58 0.5.1 — MIT OR Apache-2.0
 - bumpalo 3.20.4 — MIT OR Apache-2.0
 - bytemuck 1.25.2 — Zlib OR Apache-2.0 OR MIT
 - byteorder 1.5.1 — Unlicense OR MIT
@@ -396,8 +401,9 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - cargo-platform 0.1.9 — MIT OR Apache-2.0
 - cargo_metadata 0.19.2 — MIT
 - cargo_toml 1.0.1 — Apache-2.0 OR MIT
+- cbc 0.2.1 — MIT OR Apache-2.0
 - cc 1.14.0 — MIT OR Apache-2.0
-- cesu8 1.1.0 — Apache-2.0/MIT
+- cesu8 1.1.0 — Apache-2.0 OR MIT
 - cfb 0.14.0 — MIT
 - cfg-expr 0.15.8 — MIT OR Apache-2.0
 - cfg-expr 0.20.11 — MIT OR Apache-2.0
@@ -405,6 +411,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - cfg_aliases 0.2.2 — MIT
 - chacha20 0.10.2 — MIT OR Apache-2.0
 - chrono 0.4.46 — MIT OR Apache-2.0
+- cipher 0.5.2 — MIT OR Apache-2.0
 - clipboard-rs 0.3.6 — MIT
 - clipboard-win 5.5.0 — BSL-1.0
 - color_quant 1.1.0 — MIT
@@ -418,6 +425,8 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - core-graphics 0.24.0 — MIT OR Apache-2.0
 - core-graphics 0.25.0 — MIT OR Apache-2.0
 - core-graphics-types 0.2.0 — MIT OR Apache-2.0
+- core_detect 1.0.0 — MIT OR Apache-2.0
+- cpubits 0.1.1 — MIT OR Apache-2.0
 - cpufeatures 0.2.17 — MIT OR Apache-2.0
 - cpufeatures 0.3.2 — MIT OR Apache-2.0
 - crc32fast 1.5.6 — MIT OR Apache-2.0
@@ -433,7 +442,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - darling 0.24.1 — MIT
 - darling_core 0.24.1 — MIT
 - darling_macro 0.24.1 — MIT
-- dbus 0.9.12 — Apache-2.0/MIT
+- dbus 0.9.12 — Apache-2.0 OR MIT
 - deranged 0.5.9 — MIT OR Apache-2.0
 - derive_more 2.1.1 — MIT
 - derive_more-impl 2.1.1 — MIT
@@ -454,8 +463,10 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - dtoa-short 0.3.5 — MPL-2.0
 - dunce 1.0.5 — CC0-1.0 OR MIT-0 OR Apache-2.0
 - dyn-clone 1.0.20 — MIT OR Apache-2.0
+- ecb 0.2.1 — MIT OR Apache-2.0
 - embed-resource 3.0.12 — MIT
 - embed_plist 1.2.2 — MIT OR Apache-2.0
+- encoding_rs 0.8.44 — (Apache-2.0 OR MIT) AND BSD-3-Clause
 - endi 1.1.1 — MIT
 - enumflags2 0.7.12 — MIT OR Apache-2.0
 - enumflags2_derive 0.7.12 — MIT OR Apache-2.0
@@ -465,8 +476,8 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - error-code 3.4.0 — BSL-1.0
 - event-listener 5.4.2 — Apache-2.0 OR MIT
 - event-listener-strategy 0.5.4 — Apache-2.0 OR MIT
-- fallible-iterator 0.3.0 — MIT/Apache-2.0
-- fallible-streaming-iterator 0.1.9 — MIT/Apache-2.0
+- fallible-iterator 0.3.0 — MIT OR Apache-2.0
+- fallible-streaming-iterator 0.1.9 — MIT OR Apache-2.0
 - fastrand 2.5.0 — Apache-2.0 OR MIT
 - fax 0.2.7 — MIT
 - fdeflate 0.3.7 — MIT OR Apache-2.0
@@ -474,11 +485,11 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - file_icon_provider 1.0.3 — MIT
 - find-msvc-tools 0.1.18 — MIT OR Apache-2.0
 - flate2 1.1.11 — MIT OR Apache-2.0
-- fnv 1.0.7 — Apache-2.0 / MIT
+- fnv 1.0.7 — Apache-2.0 OR MIT
 - foldhash 0.2.0 — Zlib
-- foreign-types 0.5.0 — MIT/Apache-2.0
-- foreign-types-macros 0.2.4 — MIT/Apache-2.0
-- foreign-types-shared 0.3.1 — MIT/Apache-2.0
+- foreign-types 0.5.0 — MIT OR Apache-2.0
+- foreign-types-macros 0.2.4 — MIT OR Apache-2.0
+- foreign-types-shared 0.3.1 — MIT OR Apache-2.0
 - form_urlencoded 1.2.3 — MIT OR Apache-2.0
 - futures-channel 0.3.34 — MIT OR Apache-2.0
 - futures-core 0.3.34 — MIT OR Apache-2.0
@@ -547,7 +558,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - icu_properties 2.4.0 — Unicode-3.0
 - icu_properties_data 2.4.0 — Unicode-3.0
 - icu_provider 2.4.0 — Unicode-3.0
-- ident_case 1.0.1 — MIT/Apache-2.0
+- ident_case 1.0.1 — MIT OR Apache-2.0
 - idna 1.1.0 — MIT OR Apache-2.0
 - idna_adapter 1.2.2 — Apache-2.0 OR MIT
 - image 0.25.10 — MIT OR Apache-2.0
@@ -556,6 +567,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - indexmap 2.15.0 — Apache-2.0 OR MIT
 - infer 0.22.0 — MIT
 - ini_core 0.2.0 — MIT
+- inout 0.2.6 — MIT OR Apache-2.0
 - ipnet 2.12.3 — MIT OR Apache-2.0
 - is-docker 0.2.0 — MIT
 - is-wsl 0.4.0 — MIT
@@ -572,20 +584,21 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - jiff-tzdb 1.0.0 — Unlicense OR MIT
 - jiff-tzdb-platform 0.1.3 — Unlicense OR MIT
 - jiff-tzdb-platform 1.0.0 — Unlicense OR MIT
-- jni 0.21.1 — MIT/Apache-2.0
+- jni 0.21.1 — MIT OR Apache-2.0
 - jni-sys 0.3.1 — MIT OR Apache-2.0
 - jni-sys 0.4.1 — MIT OR Apache-2.0
 - jni-sys-macros 0.4.1 — MIT OR Apache-2.0
 - js-sys 0.3.107 — MIT OR Apache-2.0
-- json-patch 4.2.0 — MIT/Apache-2.0
+- json-patch 4.2.0 — MIT OR Apache-2.0
 - jsonptr 0.7.1 — MIT OR Apache-2.0
+- kamadak-exif 0.6.2 — BSD-2-Clause
 - keyboard-types 0.7.0 — MIT OR Apache-2.0
 - keyboard-types 0.8.3 — MIT OR Apache-2.0
-- lazycell 1.3.0 — MIT/Apache-2.0
+- lazycell 1.3.0 — MIT OR Apache-2.0
 - libappindicator 0.9.0 — Apache-2.0 OR MIT
 - libappindicator-sys 0.9.0 — Apache-2.0 OR MIT
 - libc 0.2.191 — MIT OR Apache-2.0
-- libdbus-sys 0.2.7 — Apache-2.0/MIT
+- libdbus-sys 0.2.7 — Apache-2.0 OR MIT
 - libloading 0.7.4 — ISC
 - libredox 0.1.25 — MIT
 - libsqlite3-sys 0.41.0 — MIT
@@ -594,10 +607,12 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - litemap 0.8.3 — Unicode-3.0
 - lock_api 0.4.14 — MIT OR Apache-2.0
 - log 0.4.35 — MIT OR Apache-2.0
-- mac-notification-sys 0.6.16 — MIT/Apache-2.0
+- lopdf 0.48.0 — MIT
+- mac-notification-sys 0.6.16 — MIT OR Apache-2.0
 - mach2 0.7.0 — BSD-2-Clause OR MIT OR Apache-2.0
 - markup5ever 0.39.0 — MIT OR Apache-2.0
 - markup5ever 0.40.0 — MIT OR Apache-2.0
+- md-5 0.11.0 — MIT OR Apache-2.0
 - memchr 2.8.4 — Unlicense OR MIT
 - memoffset 0.9.1 — MIT
 - mime 0.3.18 — MIT OR Apache-2.0
@@ -606,11 +621,14 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - mio 1.2.6 — MIT
 - moxcms 0.8.2 — BSD-3-Clause OR Apache-2.0
 - muda 0.20.0 — Apache-2.0 OR MIT
+- multiversion_no_op 1.0.0 — Apache-2.0 OR MIT
+- mutate_once 0.1.2 — BSD-2-Clause
 - ndk 0.9.0 — MIT OR Apache-2.0
 - ndk-context 0.1.1 — MIT OR Apache-2.0
 - ndk-sys 0.6.0+11769913 — MIT OR Apache-2.0
 - new_debug_unreachable 1.0.6 — MIT
 - nix 0.31.4 — MIT
+- nom 8.0.0 — MIT
 - notify-rust 4.19.0 — MIT OR Apache-2.0
 - ntapi 0.4.3 — Apache-2.0 OR MIT
 - num-conv 0.2.2 — MIT OR Apache-2.0
@@ -678,13 +696,14 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - proc-macro-error-attr 1.0.4 — MIT OR Apache-2.0
 - proc-macro2 1.0.107 — MIT OR Apache-2.0
 - pxfm 0.2.2 — BSD-3-Clause OR Apache-2.0
-- quick-error 2.0.1 — MIT/Apache-2.0
+- quick-error 2.0.1 — MIT OR Apache-2.0
 - quick-xml 0.42.0 — MIT
 - quote 1.0.47 — MIT OR Apache-2.0
 - r-efi 5.3.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later
 - r-efi 7.2.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later
 - rand 0.10.5 — MIT OR Apache-2.0
 - rand_core 0.10.1 — MIT OR Apache-2.0
+- rangemap 1.9.0 — MIT OR Apache-2.0
 - raw-window-handle 0.6.2 — MIT OR Apache-2.0 OR Zlib
 - redox_syscall 0.5.18 — MIT
 - redox_users 0.5.3 — MIT
@@ -701,7 +720,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - rustc_version 0.4.1 — MIT OR Apache-2.0
 - rustix 1.1.6 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - rustversion 1.0.23 — MIT OR Apache-2.0
-- same-file 1.0.6 — Unlicense/MIT
+- same-file 1.0.6 — Unlicense OR MIT
 - schemars 0.8.22 — MIT
 - schemars 0.9.0 — MIT
 - schemars 1.2.3 — MIT
@@ -730,6 +749,7 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - shlex 2.0.1 — MIT OR Apache-2.0
 - signal-hook-registry 1.4.9 — MIT OR Apache-2.0
 - simd-adler32 0.3.10 — MIT
+- simdutf8 0.1.5 — MIT OR Apache-2.0
 - siphasher 1.0.5 — MIT OR Apache-2.0
 - slab 0.4.12 — MIT
 - smallvec 1.16.6 — MIT OR Apache-2.0
@@ -742,10 +762,11 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - stable_deref_trait 1.2.1 — MIT OR Apache-2.0
 - starship-battery 0.12.0 — ISC
 - static_vcruntime 3.0.0 — MIT OR Apache-2.0 OR Zlib
-- string_cache 0.9.0 — MIT OR Apache-2.0
 - string_cache 0.11.0 — MIT OR Apache-2.0
-- string_cache_codegen 0.6.1 — MIT OR Apache-2.0
+- string_cache 0.9.0 — MIT OR Apache-2.0
 - string_cache_codegen 0.11.2 — MIT OR Apache-2.0
+- string_cache_codegen 0.6.1 — MIT OR Apache-2.0
+- stringprep 0.1.5 — MIT OR Apache-2.0
 - strsim 0.11.1 — MIT
 - swift-rs 1.0.9 — MIT OR Apache-2.0
 - syn 1.0.109 — MIT OR Apache-2.0
@@ -790,7 +811,6 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - tinystr 0.8.5 — Unicode-3.0
 - tinyvec 1.13.3 — Zlib OR Apache-2.0 OR MIT
 - tokio 1.54.2 — MIT
-- tokio-macros 2.7.2 — MIT
 - tokio-util 0.7.20 — MIT
 - toml 0.8.2 — MIT OR Apache-2.0
 - toml 1.2.3+spec-1.1.0 — MIT OR Apache-2.0
@@ -810,10 +830,14 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - tracing-core 0.1.37 — MIT
 - tray-icon 0.25.1 — MIT OR Apache-2.0
 - try-lock 0.2.5 — MIT
+- typed-path 0.13.0 — MIT OR Apache-2.0
 - typeid 1.0.3 — MIT OR Apache-2.0
 - typenum 1.20.1 — MIT OR Apache-2.0
 - uds_windows 1.2.1 — MIT
+- unicode-bidi 0.3.18 — MIT OR Apache-2.0
 - unicode-ident 1.0.27 — (MIT OR Apache-2.0) AND Unicode-3.0
+- unicode-normalization 0.1.26 — (MIT OR Apache-2.0) AND Unicode-3.0
+- unicode-properties 0.1.5 — (MIT OR Apache-2.0) AND Unicode-3.0
 - unicode-segmentation 1.14.0 — MIT OR Apache-2.0
 - uom 0.38.0 — Apache-2.0 OR MIT
 - url 2.5.9 — MIT OR Apache-2.0
@@ -821,12 +845,12 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - utf8_iter 1.1.0 — Apache-2.0 OR MIT
 - utf_types 1.0.0 — Apache-2.0 OR MIT
 - uuid 1.29.3 — Apache-2.0 OR MIT
-- vcpkg 0.2.15 — MIT/Apache-2.0
+- vcpkg 0.2.15 — MIT OR Apache-2.0
 - version-compare 0.2.1 — MIT
-- version_check 0.9.5 — MIT/Apache-2.0
+- version_check 0.9.5 — MIT OR Apache-2.0
 - vswhom 0.1.0 — MIT
 - vswhom-sys 0.1.3 — MIT
-- walkdir 2.5.1 — Unlicense/MIT
+- walkdir 2.5.1 — Unlicense OR MIT
 - want 0.3.2 — MIT
 - wasi 0.11.1+wasi-snapshot-preview1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - wasip2 1.0.4+wasi-0.2.12 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
@@ -846,10 +870,11 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - webview2-com-macros 0.8.1 — MIT
 - webview2-com-sys 0.39.1 — MIT
 - weezl 0.1.12 — MIT OR Apache-2.0
-- winapi 0.3.9 — MIT/Apache-2.0
-- winapi-i686-pc-windows-gnu 0.4.0 — MIT/Apache-2.0
+- weezl 0.2.1 — MIT OR Apache-2.0
+- winapi 0.3.9 — MIT OR Apache-2.0
+- winapi-i686-pc-windows-gnu 0.4.0 — MIT OR Apache-2.0
 - winapi-util 0.1.11 — Unlicense OR MIT
-- winapi-x86_64-pc-windows-gnu 0.4.0 — MIT/Apache-2.0
+- winapi-x86_64-pc-windows-gnu 0.4.0 — MIT OR Apache-2.0
 - window-vibrancy 0.8.1 — Apache-2.0 OR MIT
 - windows 0.52.0 — MIT OR Apache-2.0
 - windows 0.62.2 — MIT OR Apache-2.0
@@ -864,18 +889,18 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - windows-interface 0.52.0 — MIT OR Apache-2.0
 - windows-interface 0.58.0 — MIT OR Apache-2.0
 - windows-interface 0.59.3 — MIT OR Apache-2.0
-- windows-link 0.2.1 — MIT OR Apache-2.0
 - windows-link 0.101.0 — MIT OR Apache-2.0
+- windows-link 0.2.1 — MIT OR Apache-2.0
 - windows-numerics 0.3.1 — MIT OR Apache-2.0
 - windows-registry 0.6.1 — MIT OR Apache-2.0
 - windows-result 0.2.0 — MIT OR Apache-2.0
 - windows-result 0.4.1 — MIT OR Apache-2.0
 - windows-strings 0.1.0 — MIT OR Apache-2.0
 - windows-strings 0.5.1 — MIT OR Apache-2.0
+- windows-sys 0.101.0 — MIT OR Apache-2.0
 - windows-sys 0.45.0 — MIT OR Apache-2.0
 - windows-sys 0.59.0 — MIT OR Apache-2.0
 - windows-sys 0.61.2 — MIT OR Apache-2.0
-- windows-sys 0.101.0 — MIT OR Apache-2.0
 - windows-targets 0.42.2 — MIT OR Apache-2.0
 - windows-targets 0.52.6 — MIT OR Apache-2.0
 - windows-threading 0.2.1 — MIT OR Apache-2.0
@@ -920,9 +945,12 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - zerocopy-derive 0.8.66 — BSD-2-Clause OR Apache-2.0 OR MIT
 - zerofrom 0.1.8 — Unicode-3.0
 - zerofrom-derive 0.1.8 — Unicode-3.0
+- zeroize 1.9.2 — Apache-2.0 OR MIT
+- zeroize_derive 1.5.0 — Apache-2.0 OR MIT
 - zerotrie 0.2.5 — Unicode-3.0
 - zerovec 0.11.9 — Unicode-3.0
 - zerovec-derive 0.11.7 — Unicode-3.0
+- zip 9.9.0 — MIT
 - zlib-rs 0.6.9 — Zlib
 - zmij 1.0.23 — MIT
 - zocket 0.2.1 — MIT

@@ -9,3 +9,7 @@ Clipboard recording is off by default. When enabled it may read text, code, link
 Unpinned clipboard and shelf entries default to seven days and limits of 200 and 100 respectively. Pinned items survive these limits. Other saved data persists until edited, cleared or removed. See [data controls](USER_GUIDE.md) and [profile removal](INSTALLATION.md). Files, SQLite records and exports are not encrypted by the app. Protect your account, disk and backups. Deletion may leave copies in backups, snapshots, system history or caches.
 
 The app hands explicitly selected destinations to system handlers. Browsers, external applications, mounted volumes, OS notifications, clipboard services, WebViews and security services have their own privacy and connectivity behavior. The hub does not fetch shortcut website content. Notifications can appear on a lock screen.
+
+## File tools
+
+Decoding, processing and previews stay local. Settings include a selected destination path. Output references may be added to the local shelf. Disable this in Quick File Tools preferences if desired. A folder synced by the operating system may independently upload files. Use a local unsynced volume when required. The hub does not upload outputs.

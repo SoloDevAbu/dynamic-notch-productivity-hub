@@ -1,0 +1,19 @@
+{
+  "format": "webp",
+  "quality": 84,
+  "width": 1920,
+  "height": 1080,
+  "resize": "fit",
+  "percent": 50,
+  "flatten": false,
+  "strip": true,
+  "level": 6,
+  "maxMb": 1024,
+  "entries": 5000,
+  "naming": "suffix",
+  "beside": true,
+  "workers": 1,
+  "cleanup": true,
+  "notify": false,
+  "shelf": true
+}

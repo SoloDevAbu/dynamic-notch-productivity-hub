@@ -7,3 +7,10 @@
 5. **Performance scope is limited.** Linux virtual-display results do not represent laptop battery life or real Windows/macOS latency. Long-running CPU, memory and network observation is still required. Verify the installed package on a disconnected device without preinstalled prerequisites where applicable.
 
 Do not publish, merge, tag, ship or begin subsequent features on the strength of automated checks alone.
+
+## Quick File Tools
+
+- Static images only, up to 36 megapixels, 16,384 pixels per axis and 160 MiB on disk. Decoder allocation limits do not cap total process RAM. Some extreme aspect ratios are refused. No AVIF or animation transcoding.
+- Classic stored or DEFLATE ZIP and GZIP. No ZIP64, multipart, password-protected archives or TAR. Default unpacked limit 1,024 MiB and 5,000 entries. Creation also respects safety limits.
+- Static PDFs up to 64 MiB of input and 1,000 pages. No rendering engine, encrypted documents, interactive forms, tagged pages or annotations. Image pages use JPEG. Page operations preserve page content within the supported subset and can lose document-level features.
+- Cancellation is cooperative. An in-flight codec call must return first. A forced process exit may leave hidden .notch- staging files. Remove only verified leftovers after quitting. Output folders and job inputs must remain available. The optional cleanup preference releases selection handles. Partial output cleanup cannot be disabled.

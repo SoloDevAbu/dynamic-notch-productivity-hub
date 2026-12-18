@@ -98,14 +98,14 @@ test("settings normalization preserves all registered widgets", () => {
   expect(s.height).toBe(22);
   expect(s.speed).toBe(180);
   expect(s.accent).toBe(initial.accent);
-  expect(s.order).toHaveLength(6);
-  expect(visible(s)).toHaveLength(4);
+  expect(s.order).toHaveLength(7);
+  expect(visible(s)).toHaveLength(5);
   expect(s.defaultWidget).toBe("clipboard");
   expect(validate({ version: 99 })).toEqual(initial);
 });
 test("registration rejects duplicate identifiers and navigation skips disabled widgets", () => {
   const entries = [...registry.values()];
-  expect(entries).toHaveLength(6);
+  expect(entries).toHaveLength(7);
   expect(() => buildRegistry([...entries, entries[0]])).toThrow();
   hub.select("notes");
   expect(state().widget).toBe("notes");

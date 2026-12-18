@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { regression, memoryCheck, quantile, resources, score } from "./comparison.mjs";
+import { entryAsset, regression, memoryCheck, quantile, resources, score } from "./comparison.mjs";
 test("Persistent paired changes above ten percent, no single spike or tiny sample", () => {
   const reference = Array(12).fill(100);
   assert.equal(
@@ -52,4 +52,10 @@ test("Reject short windows, missing helpers and incomplete CPU pairs", () => {
   assert.equal(resources(data).idleMB, undefined);
   run.readings.shift();
   assert.deepEqual(resources(data), {});
+});
+
+test("Measure the HTML entry even when a lazy chunk sorts first", () => {
+  const html = '<script type="module" crossorigin src="/assets/index-real.js"></script>';
+  assert.equal(entryAsset(html, ["index--helper.js", "index-real.js"]), "index-real.js");
+  assert.throws(() => entryAsset(html, ["index--helper.js"]));
 });

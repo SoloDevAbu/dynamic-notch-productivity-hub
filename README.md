@@ -1,6 +1,6 @@
 # Dynamic Notch
 
-An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.0.0-rc.1 is an unsigned internal candidate for the six widgets below. No account, telemetry, CDN or network service is required.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.1.0-rc.1 is an unsigned internal candidate for the seven widgets below. No account, telemetry, CDN or network service is required.
 
 ## Use the notch
 
@@ -10,6 +10,7 @@ An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Vers
 - **Quick Launcher** opens with Ctrl+Alt+Space or Command+Option+Space. Type to search, use the arrows and Enter to open, and Escape to dismiss. Add a local item or HTTP(S) website with Add. The star saves a favourite. Right-click for pinning, ordering within a group, deletion or forgetting a launch. Refresh after installing or moving applications. Only the external browser handles website navigation.
 - **Focus Timer** toggles with Ctrl+Alt+T or Command+Option+T. Reset or cancel an active timer before changing modes. Pomodoro defaults to four 25-minute sessions with five-minute short breaks and a 15-minute long break. Breaks and new sessions start on demand unless enabled in Settings. Countdown accepts 1–86,400 seconds. Stopwatch records up to 200 laps. A running or paused timer stays accessible after collapse. Adjust notifications, chime, compact visibility and shortcuts in Settings.
 - **System Monitor** shows live local counters. Select a metric for hardware, volume or interface details. Choose up to three compact metrics in Settings. Sampling defaults to every two seconds when visible. Background sampling and all alerts start off. A dash indicates an unavailable or warming sensor. Browser preview data is simulated.
+- **Quick File Tools** processes local images, archives and static PDFs. Select files directly, choose a shelf batch or drop files onto the open widget. Use the input count to change order. Run creates new files. Jobs shows progress, cancellation, retry, savings and output actions. See [formats and safety limits](docs/USER_GUIDE.md#quick-file-tools). Browser jobs simulate UI only.
 - **Settings** provides sorting, retention, exclusions, storage usage and module resets. Defaults keep 100 unpinned shelf items and 200 unpinned clipboard items for seven days each. Pinned items survive expiration and count limits. Lowering limits can remove entries immediately. Back up important data separately.
 
 Use Settings → Storage to back up saved notes and completed focus sessions to a private JSON file. Restore adds missing records only. Before upgrading, quit and back up your full local profile as explained in the [installation guide](docs/INSTALLATION.md).

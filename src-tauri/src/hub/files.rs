@@ -67,6 +67,9 @@ impl Db {
         Ok(path)
     }
     pub fn add(&self, path: &Path) -> Result<bool> {
+        self.store_path(path, self.prefs.shelf.managed)
+    }
+    pub fn store_path(&self, path: &Path, managed: bool) -> Result<bool> {
         if !path.is_absolute()
             || path.is_symlink()
             || path.to_string_lossy().starts_with(r"\\")
@@ -93,7 +96,7 @@ impl Db {
             .and_then(|n| n.to_str())
             .ok_or("Missing name")?;
         let key = id();
-        let managed = self.prefs.shelf.managed;
+
         let size = if managed {
             if root.starts_with(&path) {
                 return Err("Recursive directory".into());
@@ -123,15 +126,41 @@ impl Db {
     pub fn add_many(&mut self, paths: Vec<PathBuf>) -> Result<Value> {
         let mut added = 0;
         let mut failed = 0;
+        let mut retained = Vec::new();
         for path in paths {
             match self.add(&path) {
                 Ok(true) => added += 1,
-                Err(_) => failed += 1,
-                _ => {}
+                Ok(false) => {}
+                Err(_) => {
+                    failed += 1;
+                    continue;
+                }
+            }
+            if let Ok(source) = dunce::canonicalize(path) {
+                retained.push(source);
             }
         }
         self.clean()?;
-        Ok(json!({"added":added,"failed":failed}))
+        // Retention can remove earlier rows in a large drop. Never issue stale IDs.
+        let mut find = self
+            .sql
+            .prepare_cached("SELECT id FROM shelf WHERE source=?1")?;
+        let mut ids = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for source in retained {
+            if !seen.insert(source.clone()) {
+                continue;
+            }
+            if let Ok(key) = find.query_row([source.to_string_lossy().as_ref()], |r| {
+                r.get::<_, String>(0)
+            }) {
+                ids.push(key);
+                if ids.len() == 1000 {
+                    break;
+                }
+            }
+        }
+        Ok(json!({"added":added,"failed":failed,"ids":ids}))
     }
 }
 

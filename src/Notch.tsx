@@ -14,7 +14,7 @@ import {
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
 import { dimensions, transition } from "./engine/animation";
-import { failure } from "./hub/api";
+import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
 
@@ -102,6 +102,10 @@ export function Notch() {
   }, []);
   function activate() {
     if (!s.click || mode === "drop" || expanded) return;
+    if (mode === "activity" && activity?.id.startsWith("files-")) {
+      engine.select("tools");
+      if (useHub.getState().widget === "tools") useData.setState({ showJobs: true });
+    }
     if (mode === "compact" && document.querySelector(".timer-mini")) engine.select("focus");
     if (mode === "activity" && activity?.id === "timer-complete") engine.select("focus");
     engine.send("expand");

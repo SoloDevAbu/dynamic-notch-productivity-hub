@@ -102,6 +102,7 @@ jobs:
           set -o pipefail
           node --test scripts/comparison.test.mjs
           node scripts/browser-perf.mjs 2>&1 | tee reports/web-perf.log
+      - run: cp -R dist reports/tool-preview
       - name: Rust tests
         run: |
           set -o pipefail
@@ -119,7 +120,7 @@ jobs:
         run: |
           set -o pipefail
           pnpm tauri build --debug --no-bundle --features smoke -- --locked 2>&1 | tee reports/smoke-build.log
-          if grep -rE "Simulated processor|preview-utilities|Preview launch" dist/assets/*.js; then
+          if grep -rE "preview-file-tools|Simulated processor|preview-utilities|Preview launch" dist/assets/*.js; then
             echo "::error::Simulator leaked into desktop assets"
             exit 1
           fi
@@ -132,6 +133,11 @@ jobs:
         run: |
           set -o pipefail
           cargo test --release --target ${{ matrix.target }} --locked --manifest-path src-tauri/Cargo.toml performance_fixture -- --ignored 2>&1 | tee reports/database.log
+      - name: Measure local file processing and concurrent UI, validate archives
+        run: |
+          set -eo pipefail
+          node scripts/tools-perf.mjs "${{ matrix.target }}" 2>&1 | tee reports/tools.log
+          if [ "$RUNNER_OS" = Windows ]; then python scripts/verify-tools.py; else python3 scripts/verify-tools.py; fi
       - name: Fetch immutable Phase 4 comparison code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -150,6 +156,14 @@ jobs:
           path: reference
           github-token: ${{ github.token }}
           run-id: 49851380572
+      - name: Download retained Phase 4.1 comparison installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: installer-${{ matrix.target }}
+          path: reference41
+          github-token: ${{ github.token }}
+          run-id: 49987282708
       - name: Download the prior main build for upgrade testing while retained
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true

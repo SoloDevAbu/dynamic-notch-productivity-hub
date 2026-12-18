@@ -2,6 +2,7 @@ import { lazy, type ComponentType } from "react";
 import {
   Folder,
   Clipboard,
+  Files,
   NotebookPen,
   LayoutGrid,
   Timer,
@@ -27,6 +28,7 @@ const History = lazy(() => import("./History"));
 const Notes = lazy(() => import("./Notes"));
 const Launcher = lazy(() => import("./Launcher"));
 const Focus = lazy(() => import("./Focus"));
+const FileTools = lazy(() => import("./FileTools"));
 const System = lazy(() => import("./System"));
 const entries: [string, string, LucideIcon, string, ComponentType, string[], string[]][] = [
   [
@@ -82,6 +84,15 @@ const entries: [string, string, LucideIcon, string, ComponentType, string[], str
     System,
     ["local counters"],
     ["monitor", "alert"],
+  ],
+  [
+    "tools",
+    "Quick File Tools",
+    Files,
+    "Work with images, archives and PDFs",
+    FileTools,
+    ["selected files"],
+    ["process", "cancel", "export"],
   ],
 ];
 export function buildRegistry(widgets: Widget[]) {

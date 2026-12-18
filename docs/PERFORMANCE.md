@@ -50,3 +50,7 @@ Checking the requested widget at the front of the stack exposed six delayed swit
 Across the last five steady endurance snapshots covering 1,000 cycles, listeners and DOM nodes stayed at 257 and 666, while post-GC JS heap rose 402 kB. No confirmed unbounded leak was isolated. The implementation removes specific retention risks in wake queues, stale image requests and cached inactive launchers. Multi-hour memory stability remains NOT VERIFIED.
 
 Follow up on first-launch scans, remaining rapid-input work, native compositor overhead, clipboard image acquisition before decoding limits and long-session energy use. Treat the performance suite as a release gate for new work. Owner acceptance of outstanding hardware findings is required before advancing.
+
+## Phase 5 measurements
+
+The desktop workflow retains the Phase 4 replay and all existing gates. It adds a hash-checked Phase 4.1 installer pair where still retained. Phase 4.1 shipped no transformation engine. For these new workloads, tools.json and tools-ui.json establish initial observations. phase41-delta.json records pairs of prior and current measurements. Browser and size comparisons use the historical run in benchmarks/phase41.json. Native resource pairs use the same runner. Missing fixtures stay unverified. Hosted timing is observational. Do not infer product readiness from a green CI status alone.
