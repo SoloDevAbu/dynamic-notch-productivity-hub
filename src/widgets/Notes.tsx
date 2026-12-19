@@ -1,3 +1,4 @@
+import { reminder } from "../personal/api";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import {
   Plus,
@@ -316,6 +317,19 @@ export default function Notes() {
               .catch(failure)
           }
         >
+          <button
+            type="button"
+            onClick={() =>
+              void request<Note>({ op: "note", id: menu.id })
+                .then((n) => {
+                  set(undefined);
+                  reminder(n.title || n.body, n.body);
+                })
+                .catch(failure)
+            }
+          >
+            Create reminder
+          </button>
           <button type="button" onClick={() => load(menu.id, true)}>
             <Files />
             Duplicate

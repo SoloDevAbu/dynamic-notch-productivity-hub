@@ -117,6 +117,7 @@ for (const key of ["idleMB", "activeMB", "hiddenMB"]) {
 for (const [key, label] of [
   ["phase41", "Phase 4.1"],
   ["phase5", "Phase 5"],
+  ["phase6", "Phase 6"],
 ]) {
   const referenceRun = optional(key);
   const prior = read("benchmarks/" + key + ".json")[process.platform];

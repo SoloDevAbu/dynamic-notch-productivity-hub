@@ -7,6 +7,7 @@ pub mod live;
 mod monitor;
 #[cfg(windows)]
 mod packaged;
+pub mod personal;
 mod timer;
 pub mod tools;
 pub mod utilities;
@@ -87,6 +88,7 @@ pub fn setup(app: &AppHandle) {
     app.manage(tools::Runtime::default());
     live::setup(app);
     let _ = utilities::setup(app);
+    personal::setup(app);
     let handle = app.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(3600));

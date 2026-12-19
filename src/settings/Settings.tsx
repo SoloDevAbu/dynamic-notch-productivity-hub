@@ -57,6 +57,8 @@ const Notices = lazy(async () => {
 });
 import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
+import { CalendarDays, ListChecks, Zap } from "lucide-react";
+const PersonalSettings = lazy(() => import("../personal/Settings"));
 const pages = {
   General: SlidersHorizontal,
   Appearance: Palette,
@@ -74,6 +76,9 @@ const pages = {
   "Download Monitor": Download,
   "Battery Activities": BatteryCharging,
   "Live Activities": Layers,
+  Calendar: CalendarDays,
+  Reminders: ListChecks,
+  "Quick Actions": Zap,
   Storage: HardDrive,
   About: Info,
 };
@@ -432,6 +437,14 @@ function PageContent({ page }: { page: Page }) {
           <LiveSettings page={page} />
         </Suspense>
       );
+    case "Calendar":
+    case "Reminders":
+    case "Quick Actions":
+      return (
+        <Suspense fallback={null}>
+          <PersonalSettings page={page} />
+        </Suspense>
+      );
     case "Storage":
       return <Storage />;
     case "About":
@@ -708,7 +721,7 @@ function Storage() {
         title="Backup and restore"
         detail={
           native
-            ? "Saved notes and focus history only. Plaintext JSON up to 32 MiB. Restore skips existing IDs."
+            ? "Notes, focus history, local events, tasks and lists. Plaintext JSON up to 32 MiB. Restore skips existing IDs."
             : "Requires the desktop app and a native file picker."
         }
       >

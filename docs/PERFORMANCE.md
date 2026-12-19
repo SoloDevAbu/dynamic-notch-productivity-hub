@@ -58,3 +58,7 @@ The desktop workflow retains the Phase 4 replay and all existing gates. It adds 
 ## Phase 6
 
 The permanent workload includes live-web.json, live.json and phase5-delta.json. See [methodology](BENCHMARKS.md). Default installations start with no media or file watcher worker. The existing monitor blocks until needed. Decoder input is capped at 4 MiB and 4096 pixels per edge with a 48 MiB allocation limit, eight cached 144-pixel thumbnails and lazy image IPC. Active transfers keep a bounded set with a three-second housekeeping wake and 15-minute inactivity timeout. Browser timings represent synthetic state delivery. Use the exact candidate run for measured platform results.
+
+## Phase 7 personal productivity
+
+Calendar and task panels load on demand. The worker remains blocked without deadlines and watches only the nearest deadline with a bounded resume check. A read-only EventKit adapter queries only requested ranges. The permanent workload stores personal.json, personal-web.json and phase6-delta.json. Use paired installer observations from the matching CI run and inspect the full family, including WebView helpers. See BENCHMARKS.md for units and limitations.

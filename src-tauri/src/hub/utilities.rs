@@ -145,7 +145,12 @@ pub fn alert(
     if sound {
         let _ = app.emit_to("main", "chime", ());
     }
-    if notification && !cfg!(feature = "smoke") {
+    if notification {
+        desktop_alert(app, title);
+    }
+}
+pub(super) fn desktop_alert(app: &AppHandle, title: &str) {
+    if !cfg!(feature = "smoke") {
         let _ = app
             .notification()
             .builder()

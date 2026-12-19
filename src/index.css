@@ -132,6 +132,7 @@ input:focus-visible {
 .live-actions {
   padding-right: 10px;
 }
+.personal-mini button,
 .live-actions button,
 .song .toggle-player {
   position: relative;
