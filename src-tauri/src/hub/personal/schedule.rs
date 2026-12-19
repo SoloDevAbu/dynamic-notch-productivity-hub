@@ -32,15 +32,15 @@ pub fn drain(c: &mut Connection, clock: i64, batch: &mut Batch) -> Result<bool> 
         let mut notify = !item.event;
         if item.event {
             if item.end(at)? <= clock {
-                if let Some(next) =
-                    item.next(clock - item.minutes * MIN - if item.all { DAY } else { 0 })?
-                {
-                    at = if next <= at || item.end(next)? <= clock {
-                        item.next(clock + 1)?.unwrap_or(at)
-                    } else {
-                        next
-                    };
+                // Jump to a bounded window after suspend. All-day spans can cross
+                // a DST transition. Skip only instances known to have ended.
+                let lower = clock - item.minutes * MIN - if item.all { DAY } else { 0 };
+                while let Some(next) = item.next(lower.max(at + 1))? {
+                    at = next;
                     stage = 0;
+                    if item.end(at)? > clock {
+                        break;
+                    }
                 }
             }
             let end = item.end(at)?;
@@ -93,6 +93,8 @@ fn cycle(app: &AppHandle) -> Result<Option<i64>> {
     }
     let p = options(app);
     if let Some(i) = batch.first {
+        // Refresh a mounted overdue view even if notifications are muted.
+        let _ = app.emit_to("main", "planner-changed", ());
         let title = if batch.count > 1 {
             format!("{} reminders due", batch.count)
         } else {
@@ -118,8 +120,12 @@ fn cycle(app: &AppHandle) -> Result<Option<i64>> {
         let c = &guard.store()?.sql;
         (snapshot(c)?, earliest(c)?)
     };
+    let _ = app.emit_to("main", "agenda", visible(app, latest));
+    Ok(deadline)
+}
+
+pub fn visible(app: &AppHandle, mut latest: Value) -> Value {
     let settings = crate::snapshot(app).settings;
-    let mut latest = latest;
     if let Some(rows) = latest.as_array_mut() {
         rows.retain(|row| {
             let widget = if row["kind"] == "due" {
@@ -135,8 +141,7 @@ fn cycle(app: &AppHandle) -> Result<Option<i64>> {
                     .any(|k| k == widget)
         });
     }
-    let _ = app.emit_to("main", "agenda", latest);
-    Ok(deadline)
+    latest
 }
 pub fn wait(deadline: i64, clock: i64) -> Duration {
     Duration::from_millis((deadline - clock).clamp(0, 60000) as u64)

@@ -67,6 +67,26 @@ fn reminders_reopen_after_sleep_once_and_snooze() -> Result<()> {
     Ok(())
 }
 #[test]
+fn all_day_recovery_across_dst_keeps_the_current_day() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut db = Db::open(tmp.path().into())?;
+    let mut event = sample(true, "2028-03-08T00:00", "DAILY");
+    event.all = true;
+    event.minutes = 1440;
+    event.validate()?;
+    event.insert(&db.sql, event.start, false)?;
+    let mut batch = Batch::default();
+    for wall in ["2028-03-12T00:00", "2028-03-13T00:00", "2028-11-05T00:00"] {
+        let day = sample(true, wall, "").start;
+        drain(&mut db.sql, day + MIN, &mut batch)?;
+        let view = schedule::snapshot(&db.sql)?;
+        assert_eq!(view[0]["kind"], "now");
+        assert_eq!(view[0]["at"], day);
+        assert_eq!(earliest(&db.sql)?, Some(event.end(day)?));
+    }
+    Ok(())
+}
+#[test]
 fn agenda_stages_and_backup() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let mut db = Db::open(tmp.path().join("source"))?;

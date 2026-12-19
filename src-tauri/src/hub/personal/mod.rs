@@ -200,8 +200,9 @@ fn run(app: &AppHandle, r: Command) -> Result<Value> {
     match r {
         Command::Init => {
             let p = options(app);
+            let agenda = schedule::snapshot(&db(app)?.store()?.sql)?;
             return Ok(
-                json!({"prefs":p,"agenda":schedule::snapshot(&db(app)?.store()?.sql)?,"platform":std::env::consts::OS}),
+                json!({"prefs":p,"agenda":schedule::visible(app, agenda),"platform":std::env::consts::OS}),
             );
         }
         Command::Configure { prefs } => {
