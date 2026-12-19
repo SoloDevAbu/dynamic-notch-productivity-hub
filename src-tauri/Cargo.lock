@@ -1152,6 +1152,7 @@ dependencies = [
  "flate2",
  "image",
  "jiff 1.1.1",
+ "jiff-tzdb 1.0.0",
  "kamadak-exif",
  "libc",
  "lopdf",

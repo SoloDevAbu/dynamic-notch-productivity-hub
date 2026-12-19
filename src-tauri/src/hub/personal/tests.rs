@@ -164,6 +164,13 @@ fn utc_and_all_day_roundtrip_and_task_dst() -> Result<()> {
     Ok(())
 }
 #[test]
+fn bundled_zones_resolve_offline() -> Result<()> {
+    assert!(store::verify_zones()? > 500);
+    assert!(store::zone("../invalid").is_err());
+    assert!(store::zone("Invalid/Example").is_err());
+    Ok(())
+}
+#[test]
 fn global_shortcut_scope_and_preferences() {
     let mut p = defaults();
     assert!(p.valid());

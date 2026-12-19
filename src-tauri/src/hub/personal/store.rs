@@ -1,7 +1,12 @@
 use super::*;
 use jiff::{civil::DateTime, tz::TimeZone, Timestamp, ToSpan};
 use rusqlite::{Connection, OptionalExtension};
-use std::collections::BinaryHeap;
+use std::{
+    collections::{BinaryHeap, VecDeque},
+    io::Read,
+    sync::OnceLock,
+};
+include!(concat!(env!("OUT_DIR"), "/zones.rs"));
 
 pub const DAY: i64 = 86400000;
 pub const MIN: i64 = 60000;
@@ -37,6 +42,13 @@ pub fn meeting(s: &str) -> bool {
         && url::Url::parse(s)
             .is_ok_and(|u| u.has_host() && u.password().is_none() && u.username().is_empty())
 }
+#[cfg(test)]
+pub(super) fn verify_zones() -> Result<usize> {
+    for &(name, _) in INDEX {
+        zone(name)?;
+    }
+    Ok(INDEX.len())
+}
 pub fn valid_list(s: &str) -> bool {
     !s.trim().is_empty() && s.len() <= 100 && !s.contains(char::is_control)
 }
@@ -67,7 +79,9 @@ pub(super) fn civil(wall: &str) -> Result<DateTime> {
     )?)
 }
 pub fn local(ms: i64, z: &str) -> Result<DateTime> {
-    Ok(Timestamp::from_millisecond(ms)?.in_tz(z)?.datetime())
+    Ok(Timestamp::from_millisecond(ms)?
+        .to_zoned_datetime(zone(z)?)
+        .datetime())
 }
 pub(super) fn zone(z: &str) -> Result<TimeZone> {
     if z.is_empty()
@@ -80,7 +94,30 @@ pub(super) fn zone(z: &str) -> Result<TimeZone> {
     {
         return Err("Invalid zone".into());
     }
-    Ok(TimeZone::get(z)?)
+    static DATA: OnceLock<Vec<u8>> = OnceLock::new();
+    static CACHE: Mutex<VecDeque<(usize, TimeZone)>> = Mutex::new(VecDeque::new());
+    let key = z.to_ascii_lowercase();
+    let i = INDEX
+        .binary_search_by_key(&key.as_str(), |entry| entry.0)
+        .map_err(|_| "Unknown zone")?;
+    let mut cache = CACHE.lock().map_err(|_| "Zone cache unavailable")?;
+    if let Some((_, tz)) = cache.iter().find(|(id, _)| *id == i) {
+        return Ok(tz.clone());
+    }
+    let data = DATA.get_or_init(|| {
+        let mut raw = Vec::new();
+        flate2::read::ZlibDecoder::new(&include_bytes!(concat!(env!("OUT_DIR"), "/tzif.z"))[..])
+            .read_to_end(&mut raw)
+            .expect("bundled TZif data");
+        raw
+    });
+    let (_, (start, end)) = INDEX[i];
+    let zone = TimeZone::tzif(z, &data[start..end])?;
+    if cache.len() >= 16 {
+        cache.pop_front();
+    }
+    cache.push_back((i, zone.clone()));
+    Ok(zone)
 }
 impl Item {
     pub fn validate(&mut self) -> Result<()> {
@@ -144,7 +181,7 @@ impl Item {
         if self.all {
             Ok(local(at, &self.zone)?
                 .checked_add((self.minutes / 1440).days())?
-                .in_tz(&self.zone)?
+                .to_zoned_datetime(zone(&self.zone)?)?
                 .timestamp()
                 .as_millisecond())
         } else {
