@@ -19,8 +19,9 @@ void dn_close(void) {
 
 static BOOL allowed(void) {
     EKAuthorizationStatus state = [EKEventStore authorizationStatusForEntityType:EKEntityTypeEvent];
-    if (@available(macOS 14.0, *)) return state == EKAuthorizationStatusFullAccess;
-    return state == EKAuthorizationStatusAuthorized;
+    // EventKit keeps the old Authorized value as an alias of FullAccess.
+    // Write-only access must never enable reads.
+    return state == EKAuthorizationStatusFullAccess;
 }
 
 static char *encode(NSArray *values) {
@@ -43,8 +44,13 @@ char *dn_calendar(const char *raw, void (*changed)(void)) {
             void (^reply)(BOOL, NSError *) = ^(BOOL granted, NSError *error) {
                 dispatch_semaphore_signal(gate);
             };
-            if (@available(macOS 14.0, *)) [source requestFullAccessToEventsWithCompletion:reply];
-            else [source requestAccessToEntityType:EKEntityTypeEvent completion:reply];
+            // Test the API itself. Rust links with -nodefaultlibs and Clang's
+            // OS version check can otherwise need an unavailable runtime shim.
+            if ([source respondsToSelector:@selector(requestFullAccessToEventsWithCompletion:)]) {
+                [source requestFullAccessToEventsWithCompletion:reply];
+            } else {
+                [source requestAccessToEntityType:EKEntityTypeEvent completion:reply];
+            }
             dispatch_semaphore_wait(gate, dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC));
         }
         if (!allowed()) { dn_close(); return NULL; }

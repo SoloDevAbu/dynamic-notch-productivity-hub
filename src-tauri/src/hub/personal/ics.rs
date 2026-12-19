@@ -23,10 +23,15 @@ fn date(key: &str, value: &str) -> Result<(String, String, bool, i64)> {
     let all = key.ends_with(";VALUE=DATE") || value.len() == 8;
     let z = key.split_once(";TZID=").map(|(_, v)| v).unwrap_or("UTC");
     if !value.is_ascii()
+        || !(key == "DTSTART"
+            || key == "DTEND"
+            || key.ends_with(";VALUE=DATE")
+            || key.ends_with(";VALUE=DATE-TIME")
+            || key.contains(";TZID="))
         || !(if all {
             value.len() == 8
         } else {
-            value.trim_end_matches('Z').len() == 15
+            value.strip_suffix('Z').unwrap_or(value).len() == 15
                 && value.as_bytes()[8] == b'T'
                 && &value[13..15] == "00"
         })
@@ -42,8 +47,7 @@ fn date(key: &str, value: &str) -> Result<(String, String, bool, i64)> {
         if all { "00" } else { &value[9..11] },
         if all { "00" } else { &value[11..13] }
     );
-    let ms = wall
-        .parse::<jiff::civil::DateTime>()?
+    let ms = civil(&wall)?
         .to_zoned_datetime(store::zone(z)?)?
         .timestamp()
         .as_millisecond();
@@ -68,6 +72,14 @@ fn event(fields: &HashMap<String, (String, String)>) -> Result<Item> {
     } else {
         60
     };
+    if fields.contains_key("RRULE")
+        && !matches!(
+            val("RRULE"),
+            "FREQ=DAILY" | "FREQ=WEEKLY" | "FREQ=MONTHLY" | "FREQ=YEARLY"
+        )
+    {
+        return Err("Unsupported recurrence".into());
+    }
     let uid = val("UID");
     if uid.is_empty() || uid.len() > 512 {
         return Err("Missing UID".into());
@@ -179,13 +191,25 @@ fn push(out: &mut String, line: &str) {
     }
     out.push_str("\r\n");
 }
+// RFC 5545 uses the basic format with a fixed field order and no fractions.
+fn basic(dt: jiff::civil::DateTime, all_day: bool) -> String {
+    let date = format!("{:04}{:02}{:02}", dt.year(), dt.month(), dt.day());
+    if all_day {
+        date
+    } else {
+        format!(
+            "{date}T{:02}{:02}{:02}",
+            dt.hour(),
+            dt.minute(),
+            dt.second()
+        )
+    }
+}
 pub fn encode(c: &rusqlite::Connection) -> Result<String> {
     let mut out =
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Dynamic Notch//Local//EN\r\n".to_string();
     let mut stmt = c.prepare("SELECT data FROM planner WHERE event=1 ORDER BY id LIMIT 5001")?;
-    let stamp = jiff::Timestamp::now()
-        .strftime("%Y%m%dT%H%M%SZ")
-        .to_string();
+    let stamp = basic(local(now(), "UTC")?, false);
     for (n, raw) in stmt.query_map([], |r| r.get::<_, String>(0))?.enumerate() {
         if n >= 5000 {
             return Err("Too many events".into());
@@ -193,7 +217,7 @@ pub fn encode(c: &rusqlite::Connection) -> Result<String> {
         let i: Item = serde_json::from_str(&raw?)?;
         push(&mut out, "BEGIN:VEVENT");
         push(&mut out, &format!("UID:{}@dynamic-notch", i.id));
-        push(&mut out, &format!("DTSTAMP:{stamp}"));
+        push(&mut out, &format!("DTSTAMP:{stamp}Z"));
         for (k, v) in [
             ("SUMMARY", &i.title),
             ("DESCRIPTION", &i.body),
@@ -221,9 +245,13 @@ pub fn encode(c: &rusqlite::Connection) -> Result<String> {
         for (k, ms) in [("DTSTART", i.start), ("DTEND", i.end(i.start)?)] {
             let dt = local(ms, &i.zone)?;
             let v = if i.all {
-                format!(";VALUE=DATE:{}", dt.strftime("%Y%m%d"))
+                format!(";VALUE=DATE:{}", basic(dt, true))
             } else {
-                format!(";TZID={}:{}", i.zone, dt.strftime("%Y%m%dT%H%M%S"))
+                if i.zone == "UTC" {
+                    format!(":{}Z", basic(dt, false))
+                } else {
+                    format!(";TZID={}:{}", i.zone, basic(dt, false))
+                }
             };
             push(&mut out, &format!("{k}{v}"));
         }

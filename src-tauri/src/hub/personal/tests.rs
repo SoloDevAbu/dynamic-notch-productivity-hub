@@ -133,6 +133,37 @@ fn calendar_boundary_roundtrip_and_untrusted_imports() -> Result<()> {
     Ok(())
 }
 #[test]
+fn utc_and_all_day_roundtrip_and_task_dst() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut db = Db::open(tmp.path().into())?;
+    let c = &mut db.sql;
+    let mut i = sample(true, "2032-02-29T00:00", "");
+    i.zone = "UTC".into();
+    i.all = true;
+    i.minutes = 1440;
+    i.validate()?;
+    i.insert(c, now(), false)?;
+    let mut j = i.clone();
+    j.id = id();
+    j.all = false;
+    j.minutes = 45;
+    j.insert(c, now(), false)?;
+    let raw = ics::encode(c)?;
+    assert!(raw.contains("DTSTART:20320229T000000Z"));
+    assert!(raw.contains("DTEND;VALUE=DATE:20320301"));
+    assert_eq!(ics::parse(&raw)?.len(), 2);
+    assert!(civil("2032-+2-29T00:00").is_err());
+    let task = sample(false, "2028-03-11T02:30", "DAILY");
+    task.insert(c, task.start, false)?;
+    change(c, &task.id, "complete", task.start, 10)?;
+    let next = get(c, &task.id)?;
+    assert_eq!(next.wall, "2028-03-12T02:30");
+    assert_eq!(local(next.start, &task.zone)?.hour(), 3);
+    change(c, &task.id, "complete", next.start, 10)?;
+    assert_eq!(get(c, &task.id)?.wall, "2028-03-13T02:30");
+    Ok(())
+}
+#[test]
 fn global_shortcut_scope_and_preferences() {
     let mut p = defaults();
     assert!(p.valid());

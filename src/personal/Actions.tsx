@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect, useMemo } from "react";
 import {
   NotebookPen,
   ListChecks,
@@ -75,8 +75,83 @@ export const visibleActions = (p: Prefs) =>
   p.order
     .filter((k) => !p.hidden.includes(k))
     .sort((a, b) => Number(p.pins.includes(b)) - Number(p.pins.includes(a)));
+const Tile = memo(function Tile({
+  k,
+  p,
+  keys,
+  platform,
+  pressed,
+  blocked,
+}: {
+  k: string;
+  p: Prefs;
+  keys: string[];
+  platform: string;
+  pressed?: boolean;
+  blocked: boolean;
+}) {
+  const Icon = actions[k]?.[1] ?? Zap;
+  const name = k === "pause" && pressed ? "Resume copies" : label(k, p, platform);
+  const unavailable =
+    blocked ||
+    (!["windows", "macos"].includes(platform) &&
+      !k.startsWith("app:") &&
+      ![
+        "note",
+        "reminder",
+        "focus",
+        "countdown",
+        "shelf",
+        "clipboard",
+        "pause",
+        "launcher",
+        "tools",
+        "downloads",
+        "calendar",
+        "dnd",
+        "preferences",
+        "hide",
+      ].includes(k));
+  return (
+    <button
+      type="button"
+      data-pin={p.pins.includes(k)}
+      title={name + (unavailable ? " · Unavailable" : p.keys[k] ? ` · Alt+Shift+${p.keys[k]}` : "")}
+      disabled={unavailable}
+      aria-pressed={pressed}
+      onClick={() => run(k)}
+      onKeyDown={(e) => {
+        const root = e.currentTarget.parentElement;
+        if (!root) return;
+        const cols = getComputedStyle(root).gridTemplateColumns.split(" ").length;
+        const delta: Record<string, number> = {
+          ArrowLeft: -1,
+          ArrowRight: 1,
+          ArrowDown: cols,
+          ArrowUp: -cols,
+        };
+        const step = delta[e.key];
+        if (!step) return;
+        e.preventDefault();
+        for (let i = keys.indexOf(k) + step; i >= 0 && i < keys.length; i += step) {
+          const b = root.children[i] as HTMLButtonElement;
+          if (!b.disabled) {
+            b.focus();
+            break;
+          }
+        }
+      }}
+    >
+      <Icon />
+      <span>{name}</span>
+      {p.pins.includes(k) && <Pin />}
+    </button>
+  );
+});
 export default function Actions() {
-  const { prefs: p, platform, confirm } = usePersonal(),
+  const p = usePersonal((s) => s.prefs),
+    platform = usePersonal((s) => s.platform),
+    confirm = usePersonal((s) => s.confirm),
     dnd = useLive((s) => s.prefs.dnd),
     clip = useData((s) => s.prefs.clipboard);
   const close = () => usePersonal.setState({ confirm: "" });
@@ -89,7 +164,7 @@ export default function Actions() {
     },
     [],
   );
-  const keys = visibleActions(p);
+  const keys = useMemo(() => visibleActions(p), [p]);
   return (
     <div className="hub planner">
       {confirm ? (
@@ -114,69 +189,17 @@ export default function Actions() {
         </div>
       ) : (
         <div className="results action-grid">
-          {keys.map((k) => {
-            const Icon = actions[k]?.[1] ?? Zap;
-            const name = k === "pause" && clip.paused ? "Resume copies" : label(k, p, platform);
-            const unavailable =
-              (k === "pause" && !clip.enabled) ||
-              (!["windows", "macos"].includes(platform) &&
-                !k.startsWith("app:") &&
-                ![
-                  "note",
-                  "reminder",
-                  "focus",
-                  "countdown",
-                  "shelf",
-                  "clipboard",
-                  "pause",
-                  "launcher",
-                  "tools",
-                  "downloads",
-                  "calendar",
-                  "dnd",
-                  "preferences",
-                  "hide",
-                ].includes(k));
-            return (
-              <button
-                type="button"
-                data-pin={p.pins.includes(k)}
-                key={k}
-                title={
-                  name +
-                  (unavailable ? " · Unavailable" : p.keys[k] ? ` · Alt+Shift+${p.keys[k]}` : "")
-                }
-                disabled={unavailable}
-                aria-pressed={k === "pause" ? clip.paused : k === "dnd" ? dnd : undefined}
-                onClick={() => run(k)}
-                onKeyDown={(e) => {
-                  const root = e.currentTarget.parentElement;
-                  if (!root) return;
-                  const cols = getComputedStyle(root).gridTemplateColumns.split(" ").length;
-                  const delta: Record<string, number> = {
-                    ArrowLeft: -1,
-                    ArrowRight: 1,
-                    ArrowDown: cols,
-                    ArrowUp: -cols,
-                  };
-                  const step = delta[e.key];
-                  if (!step) return;
-                  e.preventDefault();
-                  for (let i = keys.indexOf(k) + step; i >= 0 && i < keys.length; i += step) {
-                    const b = root.children[i] as HTMLButtonElement;
-                    if (!b.disabled) {
-                      b.focus();
-                      break;
-                    }
-                  }
-                }}
-              >
-                <Icon />
-                <span>{name}</span>
-                {p.pins.includes(k) && <Pin />}
-              </button>
-            );
-          })}
+          {keys.map((k) => (
+            <Tile
+              key={k}
+              k={k}
+              p={p}
+              keys={keys}
+              platform={platform}
+              pressed={k === "dnd" ? dnd : k === "pause" ? clip.paused : undefined}
+              blocked={k === "pause" && !clip.enabled}
+            />
+          ))}
         </div>
       )}
       <div className="foot">

@@ -4,6 +4,7 @@ import { SearchBox, Tool } from "../hub/ui";
 import { native } from "../engine/bridge";
 import { blank, call, day, edit, join, usePage, usePersonal } from "./api";
 import Editor, { colors, date, time } from "./Editor";
+const weekday = new Intl.DateTimeFormat("en", { weekday: "short" });
 export function shift(d: Date, n: number) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 }
@@ -88,7 +89,7 @@ export default function Calendar() {
         {(month || week) && (
           <div className="month-grid">
             {days.slice(0, 7).map((v) => (
-              <small key={+v}>{v.toLocaleDateString("en", { weekday: "short" })}</small>
+              <small key={+v}>{weekday.format(v)}</small>
             ))}
             {days.map((v) => (
               <button

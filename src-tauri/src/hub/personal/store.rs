@@ -40,6 +40,32 @@ pub fn meeting(s: &str) -> bool {
 pub fn valid_list(s: &str) -> bool {
     !s.trim().is_empty() && s.len() <= 100 && !s.contains(char::is_control)
 }
+// Accept only the minute-precision civil shape used by datetime-local.
+// Jiff validates the Gregorian date and the separate named zone.
+pub(super) fn civil(wall: &str) -> Result<DateTime> {
+    if wall.len() != 16
+        || !wall.is_ascii()
+        || !wall
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| matches!(i, 4 | 7 | 10 | 13) || b.is_ascii_digit())
+        || wall.as_bytes()[4] != b'-'
+        || wall.as_bytes()[7] != b'-'
+        || wall.as_bytes()[10] != b'T'
+        || wall.as_bytes()[13] != b':'
+    {
+        return Err("Invalid wall time".into());
+    }
+    Ok(DateTime::new(
+        wall[..4].parse()?,
+        wall[5..7].parse()?,
+        wall[8..10].parse()?,
+        wall[11..13].parse()?,
+        wall[14..].parse()?,
+        0,
+        0,
+    )?)
+}
 pub fn local(ms: i64, z: &str) -> Result<DateTime> {
     Ok(Timestamp::from_millisecond(ms)?.in_tz(z)?.datetime())
 }
@@ -104,7 +130,7 @@ impl Item {
         if self.wall.len() != 16 || self.all && !self.wall.ends_with("T00:00") {
             return Err("Invalid time".into());
         }
-        let dt: DateTime = self.wall.parse()?;
+        let dt: DateTime = civil(&self.wall)?;
         self.start = dt
             .to_zoned_datetime(zone(&self.zone)?)?
             .timestamp()
@@ -134,7 +160,7 @@ impl Item {
         if self.repeat.is_empty() || from >= LIMIT {
             return Ok(None);
         }
-        let base: DateTime = self.wall.parse()?;
+        let base: DateTime = civil(&self.wall)?;
         let tz = zone(&self.zone)?;
         let target = Timestamp::from_millisecond(from)?
             .to_zoned_datetime(tz.clone())
@@ -266,7 +292,15 @@ pub fn change(c: &mut Connection, key: &str, op: &str, clock: i64, snooze: i64) 
                 if !item.repeat.is_empty() {
                     if let Some(at) = item.next(clock.max(item.start) + 1)? {
                         let mut future = item.clone();
-                        future.wall = format!("{:.16}", local(at, &item.zone)?.to_string());
+                        let dt = local(at, &item.zone)?;
+                        // Retain the nominal wall clock even when a DST gap moved one occurrence.
+                        future.wall = format!(
+                            "{:04}-{:02}-{:02}{}",
+                            dt.year(),
+                            dt.month(),
+                            dt.day(),
+                            &item.wall[10..]
+                        );
                         future.validate()?;
                         future.insert(&tx, clock, false)?;
                         item.id = id();
