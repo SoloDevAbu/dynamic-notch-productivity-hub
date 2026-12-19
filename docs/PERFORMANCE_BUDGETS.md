@@ -22,3 +22,7 @@
 ## Phase 6 additions
 
 Keep all existing thresholds. Synthetic live checks cap p95 synchronous event and queue cost at 50 ms each, post-disconnect retained heap growth below 8 MiB, 10,000-event filesystem and power batches below 500 ms each and a 1600² decode below two seconds. These are gross regression guards. Record frame delivery and UI latency separately. Real player command latency is not inferred from fixture timing.
+
+## Phase 7 personal productivity
+
+Keep prior gates. Additional hard checks require 1,000 action responses, 80 month changes, less than 8 MiB retained Chromium heap growth, search medians below 500 ms, the large range below two seconds and each grouped recovery and import batch below ten seconds. These gross bounds complement the original release latency targets. Hosted timing remains observational.

@@ -20,3 +20,7 @@ Review future changes with pnpm audit, cargo audit, Clippy, the license inventor
 ## File transformations
 
 Do not grant generic filesystem or command execution access. New files use exclusive publication and numbered conflicts. Extraction stages a fresh sibling directory, rejects suspicious names, links, duplicates, unsupported methods, encryption and inconsistent archive records, and checks actual streamed bytes against declared limits. ZIP and GZIP enforce a 250× expansion guard with a 1 MiB allowance. Very compressible valid archives can hit this guard. Keep output folders private and stable during processing. Filesystem race protection is incomplete if other writers replace path components. The native parsers run in the app process. This is not a malware scanner or a sandbox for hostile documents. Treat extracted files and embedded data as untrusted.
+
+## Phase 7 personal productivity
+
+Only native picker selections grant ICS file access. Exports use no-clobber publication. Unsupported active calendar components fail closed. No external event writes or general command capability. Apple Shortcut names must match the current system list and a saved action. They are passed as one argument. Validate that the selected workflow is trusted before running it. Treat calendar files, backup contents and meeting destinations as untrusted.

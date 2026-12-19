@@ -1,3 +1,4 @@
+import { reminder } from "../personal/api";
 import { useState, Fragment, useEffect } from "react";
 import {
   Link,
@@ -184,6 +185,26 @@ export default function History() {
             <Eye />
             Preview
           </button>
+          {!["image", "files"].includes(menu.kind) && (
+            <button
+              type="button"
+              onClick={() =>
+                void request<string>({
+                  op: "preview",
+                  module: "clipboard",
+                  id: menu.id,
+                  large: true,
+                })
+                  .then((body) => {
+                    set(undefined);
+                    reminder(body, body);
+                  })
+                  .catch(failure)
+              }
+            >
+              Create reminder
+            </button>
+          )}
         </Menu>
       )}
       {preview && <Preview item={preview} close={() => view(undefined)} />}

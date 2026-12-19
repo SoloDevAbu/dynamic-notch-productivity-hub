@@ -7,6 +7,8 @@ const LIMIT: u64 = 32 * 1024 * 1024;
 #[serde(deny_unknown_fields)]
 struct Backup {
     version: u8,
+    #[serde(default)]
+    personal: personal::Archive,
     notes: Vec<SavedNote>,
     sessions: Vec<(i64, i64)>,
 }
@@ -23,7 +25,7 @@ struct SavedNote {
 }
 impl Db {
     pub(super) fn backup_bytes(&self) -> Result<Vec<u8>> {
-        let estimate:i64=self.sql.query_row("SELECT coalesce(sum(length(cast(body AS blob))+length(cast(title AS blob))+160),0)+(SELECT count(*)*32 FROM focus_history) FROM notes",[],|r|r.get(0))?;
+        let estimate:i64=self.sql.query_row("SELECT coalesce(sum(length(cast(body AS blob))+length(cast(title AS blob))+160),0)+(SELECT count(*)*32 FROM focus_history)+(SELECT coalesce(sum(length(cast(data AS blob))),0) FROM planner) FROM notes",[],|r|r.get(0))?;
         if estimate > LIMIT as i64 {
             return Err("Backup too large".into());
         }
@@ -50,7 +52,8 @@ impl Db {
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
         let raw = serde_json::to_vec(&Backup {
-            version: 1,
+            version: 2,
+            personal: personal::archive(&self.sql)?,
             notes,
             sessions,
         })?;
@@ -64,11 +67,11 @@ impl Db {
             return Err("Backup too large".into());
         }
         let data: Backup = serde_json::from_slice(raw)?;
-        if data.version != 1 {
+        if !matches!(data.version, 1 | 2) {
             return Err("Unsupported backup".into());
         }
         let tx = self.sql.transaction()?;
-        let mut added = 0;
+        let mut added = personal::restore(&tx, data.personal)?;
         for n in data.notes {
             if uuid::Uuid::parse_str(&n.id)?.to_string() != n.id
                 || n.title.len() > 500
@@ -115,6 +118,7 @@ pub fn run(app: &AppHandle, restore: bool) -> Result<Value> {
         let added = db(app)?.store()?.restore_bytes(&raw)?;
         app.emit("hub-changed", "all")?;
         app.emit("history-changed", ())?;
+        personal::changed(app);
         Ok(json!(added))
     } else {
         let Some(file) = picker

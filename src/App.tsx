@@ -1,3 +1,4 @@
+import { connectPersonal } from "./personal/api";
 import { connectLive } from "./live/api";
 import { connectUtilities } from "./utilities/api";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
@@ -14,10 +15,12 @@ export function App() {
   const accent = useHub((s) => s.settings.accent),
     error = useHub((s) => s.error);
   useEffect(() => {
+    const personal = connectPersonal().catch(problem);
     const live = connectLive().catch(problem);
     const data = init().catch(problem);
     const services = connectUtilities().catch(problem);
     const stop = () => {
+      void personal.then((off) => off?.());
       void live.then((off) => off?.());
       void data.then((off) => off?.());
       void services.then((off) => off?.());

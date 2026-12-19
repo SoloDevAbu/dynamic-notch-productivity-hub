@@ -2,4 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>NSAppleEventsUsageDescription</key><string>Show Now Playing and control supported running players when you enable media integration.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Show events from calendars you choose in the Calendar widget. Dynamic Notch only reads events.</string>
+<key>NSCalendarsUsageDescription</key><string>Show your selected calendars in the Calendar widget.</string>
 </dict></plist>

@@ -213,6 +213,14 @@ pub fn setup(app: &AppHandle) {
                 .ok()
         })
         .and_then(|s| serde_json::from_str::<Config>(&s).ok())
+        .map(|mut c| {
+            if let Some(p) = c.prefs["priority"].as_object_mut() {
+                for (key, n) in [("calendar", 3), ("tasks", 4), ("actions", 2)] {
+                    p.entry(key).or_insert(json!(n));
+                }
+            }
+            c
+        })
         .filter(|c| valid(&c.prefs) && c.folders.len() <= 8 && c.history.len() <= 100)
         .unwrap_or_default();
     app.manage(Mutex::new(Runtime {
@@ -220,6 +228,11 @@ pub fn setup(app: &AppHandle) {
         ..Runtime::default()
     }));
     refresh(app);
+}
+pub(super) fn quiet(app: &AppHandle) -> bool {
+    let p = &service(app).config.prefs;
+    p["dnd"] == true
+        || (p["quietFullscreen"] == true && crate::snapshot(app).environment.fullscreen)
 }
 pub fn refresh(app: &AppHandle) {
     if app.try_state::<Service>().is_some() {

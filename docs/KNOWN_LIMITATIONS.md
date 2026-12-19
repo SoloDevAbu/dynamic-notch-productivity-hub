@@ -14,3 +14,7 @@ Do not publish, merge, tag, ship or begin subsequent features on the strength of
 - Classic stored or DEFLATE ZIP and GZIP. No ZIP64, multipart, password-protected archives or TAR. Default unpacked limit 1,024 MiB and 5,000 entries. Creation also respects safety limits.
 - Static PDFs up to 64 MiB of input and 1,000 pages. No rendering engine, encrypted documents, interactive forms, tagged pages or annotations. Image pages use JPEG. Page operations preserve page content within the supported subset and can lose document-level features.
 - Cancellation is cooperative. An in-flight codec call must return first. A forced process exit may leave hidden .notch- staging files. Remove only verified leftovers after quitting. Output folders and job inputs must remain available. The optional cleanup preference releases selection handles. Partial output cleanup cannot be disabled.
+
+## Phase 7 personal productivity
+
+Calendar supports bounded single-frequency series and limited ICS exchange. Month and agenda results are capped. Narrow large searches. EventKit rows are read-only and do not schedule local alerts. Tasks and reminder delivery are local to the running application. Native task sync, privileged system switches and universal hardware brightness control are unavailable. OS links, calendar access, background delivery and power controls require hardware checks. Never test disruptive actions as part of unattended verification.

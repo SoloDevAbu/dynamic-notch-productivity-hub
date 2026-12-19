@@ -10,7 +10,9 @@ import { active, clock, display, duration, stats, timerAction, useUtils } from "
 function lap(ms: number) {
   return `${clock(ms)}.${String(ms % 1000).padStart(3, "0")}`;
 }
+import { usePersonal } from "../personal/api";
 export default function Focus() {
+  const task = usePersonal((s) => s.task);
   const t = useUtils((s) => s.timer),
     p = useUtils((s) => s.prefs.focus),
     history = useUtils((s) => s.stats);
@@ -27,6 +29,7 @@ export default function Focus() {
   const title = running ? "Pause" : t.status === "paused" ? "Resume" : "Start";
   return (
     <div className="hub timer-ui">
+      {task && locked && <span className="notice">{task}</span>}
       <div className="mode-tabs">
         {(["pomodoro", "countdown", "stopwatch"] as const).map((mode) => (
           <button
