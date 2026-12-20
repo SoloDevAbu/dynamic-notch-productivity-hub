@@ -104,7 +104,7 @@ test("large catalogue filtering preserves Fuse ordering, duplicate names and typ
       ({
         id: String(i),
         label:
-          ["Calendar", "CAFÉ", "Notes", "a😀b", "Studio", "こんにちは"][i % 6] + " " + (i % 350),
+          `${["Calendar", "CAFÉ", "Notes", "a😀b", "Studio", "こんにちは"][i % 6]} ${i % 350}`,
         kind: "app",
         position: null,
         recent: null,

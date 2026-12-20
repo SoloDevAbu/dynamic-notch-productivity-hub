@@ -1,3 +1,7 @@
+# Dynamic Notch 2.0.0-rc.2
+
+Unsigned internal review. Expire idle image caches, reduce backup copies and avoid unrelated widget renders. Preserve fuzzy ranking while narrowing large searches. Harden portable imports and check interrupted saves. Supplement license texts and native performance diagnostics. No schema or application identity change. See [readiness](docs/READINESS.md).
+
 # Dynamic Notch 2.0.0-rc.1
 
 Unsigned internal validation candidate.

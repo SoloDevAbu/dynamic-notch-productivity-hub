@@ -139,3 +139,19 @@ test("focus and DND changes require approval and recover after cancellation", as
   await button(p, "Focus Timer").click();
   await expect(button(p, "Pause")).toBeVisible();
 });
+
+test("a running timer survives a profile change and restart", async ({ page: p }) => {
+  await button(p, "Focus Timer").click();
+  await button(p, "Start").click();
+  await expect(button(p, "Pause")).toBeVisible();
+  await button(p, "Open settings").click();
+  await button(p, "Profiles").click();
+  await p.getByLabel("Switch profile").selectOption("Work");
+  await expect(p.getByLabel("Switch profile")).toHaveValue("Work");
+  await p.reload();
+  await expect(p.locator(".panel h1")).toHaveText("Calendar");
+  await button(p, "Focus Timer").click();
+  await expect(button(p, "Pause")).toBeVisible();
+  await button(p, "Pause").click();
+  await expect(button(p, "Resume")).toBeVisible();
+});

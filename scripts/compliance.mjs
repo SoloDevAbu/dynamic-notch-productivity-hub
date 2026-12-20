@@ -173,7 +173,11 @@ writeFileSync(
 );
 const sections = [
   inventory.join("\n"),
-  "Supplemental sources by package\n"+Object.entries(supplemental).map(([ref,src])=>ref+" — "+src).sort().join("\n"),
+  "Supplemental sources by package\n" +
+    Object.entries(supplemental)
+      .map(([ref, src]) => ref + " — " + src)
+      .sort()
+      .join("\n"),
   "Additional attributions and licenses\n" + readFileSync("docs/THIRD_PARTY_LICENSES.md", "utf8"),
   ...Array.from(notices, ([body, refs]) => [...refs].sort().join(", ") + "\n\n" + body),
 ];

@@ -40,7 +40,7 @@ node scripts/native-smoke.mjs
 
 On the Debian Cloud image, use `bash scripts/cloud-smoke.sh` in place of the Node command after building. The wrapper uses Bubblewrap with read-only library mounts so WebKit can find its helper executables, a private temporary home, Xvfb, a D-Bus session and no network. This requires user namespaces, read-only overlay support, xauth and a recent Bubblewrap. The script leaves the host filesystem unchanged apart from the native test log.
 
-Close any running instance first. The smoke-only script clicks a collapsed overlay, waits for expanded widget content, then verifies native dimensions, decoration status, visibility, topmost level, tray registration and settings window visibility. The runner requires a success message and zero exit. Smoke mode uses defaults and bypasses foreground full-screen suppression to isolate the test from runner state.
+Close any running instance first. The smoke-only script clicks a collapsed overlay, waits for expanded widget content, then verifies native dimensions, decoration status, visibility, topmost level, tray registration and three Settings openings with intervening window teardown. The runner requires a success message and zero exit. Smoke mode uses defaults and bypasses foreground full-screen suppression to isolate the test from runner state.
 
 Build the matching installer on its target OS.
 

@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 2.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 2.0.0-rc.2. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
 ## Supplemental notices
 

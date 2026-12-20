@@ -187,7 +187,7 @@ export function merge(p: Portable, studio: Studio, settings: Settings, replace: 
     );
     next.profiles = mix(profiles(studio), incoming, (v) => v.id, 25);
     for (const profile of next.profiles)
-      if (incoming.includes(profile)) imported.add("profile:" + profile.id);
+      if (incoming.includes(profile)) imported.add(`profile:${profile.id}`);
   }
   if (p.quickActions) next.layout = p.quickActions;
   if (p.extensions)

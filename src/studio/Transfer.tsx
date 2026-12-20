@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { native } from "../engine/bridge";
 import { engine, useHub } from "../engine/state";
@@ -29,6 +29,8 @@ export default function Transfer() {
     [preview, show] = useState<Portable>(),
     [replace, prefer] = useState(false),
     [message, tell] = useState("");
+  const selection = useRef(0);
+  const [saving, setSaving] = useState(false);
   async function write() {
     try {
       const s = current(),
@@ -51,12 +53,17 @@ export default function Transfer() {
     }
   }
   async function install(data?: Portable) {
+    if (saving) return;
+    setSaving(true);
+    selection.current++;
     try {
       await apply(data ? merge(data, current(), useHub.getState().settings, replace) : undefined);
       show(undefined);
       tell(data ? "Imported · previous settings backed up" : "Backup restored");
     } catch {
       tell("Could not apply. Check hidden integrations, compatibility, capacity or backup.");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -86,10 +93,12 @@ export default function Transfer() {
       </button>
       <strong>Preview a file</strong>
       <input
+        disabled={saving}
         aria-label="Import settings"
         type="file"
         accept=".json"
         onChange={async (e) => {
+          const ticket = ++selection.current;
           const f = e.target.files?.[0];
           e.target.value = "";
           show(undefined);
@@ -98,9 +107,10 @@ export default function Transfer() {
           if (f)
             try {
               if (f.size > 200000) throw Error();
-              show(parse(await f.text()));
+              const text = await f.text();
+              if (ticket === selection.current) show(parse(text));
             } catch {
-              tell("Invalid configuration · no changes");
+              if (ticket === selection.current) tell("Invalid configuration · no changes");
             }
         }}
       />
@@ -133,15 +143,20 @@ export default function Transfer() {
             <summary>Review values</summary>
             <pre>{JSON.stringify(preview, null, 2)}</pre>
           </details>
-          <button type="button" className="primary" onClick={() => install(preview)}>
+          <button
+            type="button"
+            disabled={saving}
+            className="primary"
+            onClick={() => install(preview)}
+          >
             Back up & apply
           </button>
         </>
       )}
-      <button type="button" onClick={() => install()}>
+      <button type="button" disabled={saving} onClick={() => install()}>
         Restore pre-import settings
       </button>
-      <span role="status">{message}</span>
+      <span role="status">{saving ? "Saving settings…" : message}</span>
     </div>
   );
 }

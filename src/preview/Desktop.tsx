@@ -62,7 +62,7 @@ export default function Desktop() {
         platform,
         fullscreen: false,
         diagnostic: "Browser simulation · local preferences",
-        version: "2.0.0-rc.1",
+        version: "2.0.0-rc.2",
       });
     }
     simulate();
