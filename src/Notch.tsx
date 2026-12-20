@@ -134,6 +134,10 @@ export function Notch() {
       ),
     );
   }
+  if (mode === "activity" || mode === "compact") {
+    if (s.compactStyle === "wide") target.width = Math.min(target.width + 72, d?.width ?? width);
+    if (s.compactStyle === "dense") target.height = Math.min(target.height, 42 + (d?.inset ?? 0));
+  }
   const { height, width: w, borderBottomLeftRadius: radius } = target;
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
@@ -194,8 +198,10 @@ export function Notch() {
     <motion.div
       className="notch"
       data-mode={mode}
+      data-compact={s.compactStyle}
       data-phase={phase}
       style={{
+        backgroundColor: s.paint,
         left: "50%",
         x: "-50%",
         marginLeft: x,
@@ -226,7 +232,14 @@ export function Notch() {
         engine.send("lock");
         if (expanded) focus(true);
       }}
-      onClick={activate}
+      onClick={
+        s.gesture === "single"
+          ? activate
+          : (e) => {
+              if (e.detail === 0) activate();
+            }
+      }
+      onDoubleClick={s.gesture === "double" ? activate : undefined}
       onDragEnter={(e) => {
         e.preventDefault();
         engine.send("drop");
@@ -251,7 +264,8 @@ export function Notch() {
       {!(expanded || mode === "drop") && (
         <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
       )}
-      <AnimatePresence initial={false}>
+      {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
+      <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
         <motion.div
           className="face"
           key={mode === "activity" ? "compact" : mode}

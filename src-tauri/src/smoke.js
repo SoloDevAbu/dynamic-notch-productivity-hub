@@ -1,4 +1,7 @@
 (() => {
+  const fail = (reason) => window.__TAURI_INTERNALS__.invoke("smoke_passed",{failure:String(reason).slice(0,250)});
+  window.addEventListener("unhandledrejection", event=>fail(event.reason));
+  window.addEventListener("error", event=>fail(event.message));
   let clicked = false;
   const interval = setInterval(async () => {
     const notch = document.querySelector("[data-mode]");
@@ -17,6 +20,16 @@
       clearInterval(interval);
       const call = (request) => window.__TAURI_INTERNALS__.invoke("productivity", { request });
       const live = (request) => window.__TAURI_INTERNALS__.invoke("live_action", { request });
+      // The smoke build redirects both preference files to a disposable directory.
+      const transfer = changes => window.__TAURI_INTERNALS__.invoke("transfer_settings",{changes});
+      const studio = JSON.stringify({version:1,flows:[],active:"Personal"});
+      const imported = await transfer({studio,paint:"#123333",navigation:"labels"});
+      if (imported.studio !== studio || imported.paint !== "#123333") throw Error("Studio import");
+      for(const invalid of [{paint:"#fffffe"},{startup:true},{studio:"{"}]){
+        if(await transfer(invalid).then(()=>true,()=>false))throw Error("Invalid import accepted");
+      }
+      const restored = await transfer(null);
+      if(restored.studio!=="" || restored.paint!=="#000000") throw Error("Studio restore");
       const initial = await live({ op: "init" });
       if (initial.prefs.media || initial.prefs.downloads || initial.prefs.battery)
         throw Error("Live consent");
@@ -80,6 +93,14 @@
       const [result] = (await tools({ op: "results", job: job.id, offset: 0 })).items;
       if (!result?.added || !result.name.endsWith(".webp") || !result.after)
         throw Error("Image conversion");
+      const chained = await tools({op:"chain",job:job.id,plan:{op:"zip",options}});
+      for(let i=0;i<100;i++){
+        if((await tools({op:"jobs"})).find(j=>j.id===chained.id)?.state==="complete")break;
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      const archive=(await tools({op:"results",job:chained.id,offset:0})).items[0];
+      if (!archive?.name.endsWith(".zip")||!archive.after)throw Error("Workflow handoff");
+      await tools({op:"dismiss",job:chained.id});
       await tools({ op: "dismiss", job: job.id });
       const utility = (request) => window.__TAURI_INTERNALS__.invoke("utility", { request });
       const { prefs: settings } = await utility({ op: "init" });
@@ -112,7 +133,7 @@
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (!memory()?.includes("%")) throw Error("Missing native memory sample");
-      await window.__TAURI_INTERNALS__.invoke("smoke_passed");
+      await window.__TAURI_INTERNALS__.invoke("smoke_passed",{failure:null});
     }
   }, 100);
 })();

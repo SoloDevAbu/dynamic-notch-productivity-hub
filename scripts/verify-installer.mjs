@@ -204,6 +204,15 @@ if (process.argv.includes("--measure")) {
     assert.equal(sha(file), ref.sha256, "Unexpected Phase 6 installer");
     candidates.push(["phase6", file]);
   } else console.log("::warning::Phase 6 pair NOT VERIFIED");
+  const name7 =
+    existsSync("reference7") &&
+    readdirSync("reference7").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
+  if (name7) {
+    const file = resolve("reference7", name7);
+    const ref = JSON.parse(readFileSync("benchmarks/phase7.json", "utf8"))[process.platform];
+    assert.equal(sha(file), ref.sha256, "Unexpected Phase 7 installer");
+    candidates.push(["phase7", file]);
+  } else console.log("::warning::Phase 7 pair NOT VERIFIED");
   candidates.push(["after", artifact]);
   for (const [label, file] of candidates) {
     if (existsSync(data)) renameSync(data, data + "-fixture-" + randomUUID());

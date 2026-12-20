@@ -35,6 +35,13 @@ fn publish(app: &AppHandle, next: Snapshot) {
 
 #[tauri::command]
 fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String> {
+    apply_changes(app, changes, false)
+}
+fn apply_changes(
+    app: AppHandle,
+    changes: serde_json::Value,
+    backup: bool,
+) -> Result<Settings, String> {
     let old = snapshot(&app);
     let mut json = serde_json::to_value(&old.settings).map_err(|e| e.to_string())?;
     let fields = changes.as_object().ok_or("Expected preference changes")?;
@@ -42,6 +49,9 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
     let next: Settings = serde_json::from_value(json).map_err(|e| e.to_string())?;
     next.validate()?;
     let environment = geometry::inspect(&app, &next, String::new())?;
+    if backup {
+        config::before_import(&app, Some(&old.settings))?;
+    }
     if let Err(error) =
         shell::apply(&app, &old.settings, &next).and_then(|()| config::save(&app, &next))
     {
@@ -67,6 +77,31 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
     Ok(next)
 }
 
+#[tauri::command]
+fn transfer_settings(
+    app: AppHandle,
+    changes: Option<serde_json::Value>,
+) -> Result<Settings, String> {
+    if let Some(fields) = changes {
+        if !fields.is_object()
+            || [
+                "startup", "enabled", "display", "tray", "shortcut", "keyboard", "drag", "virtual",
+                "version",
+            ]
+            .iter()
+            .any(|k| fields.get(*k).is_some())
+        {
+            return Err("Unsupported configuration".into());
+        }
+        apply_changes(app, fields, true)
+    } else {
+        let saved = config::before_import(&app, None)?;
+        update(
+            app,
+            serde_json::to_value(saved).map_err(|_| "Backup unavailable")?,
+        )
+    }
+}
 #[tauri::command]
 fn resize(
     window: WebviewWindow,
@@ -116,7 +151,12 @@ fn interactive(window: WebviewWindow, active: bool) -> Result<(), String> {
 
 #[cfg(feature = "smoke")]
 #[tauri::command]
-fn smoke_passed(window: WebviewWindow) {
+fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
+    if let Some(failure) = failure {
+        eprintln!("Error: native smoke check failed {failure}");
+        window.app_handle().exit(1);
+        return;
+    }
     println!(
         "Overlay {:?}, top={}, visible={:?}, decorated={:?}, position={:?}, scale={:?}",
         window.inner_size(),
@@ -158,6 +198,9 @@ fn smoke_passed(window: WebviewWindow) {
     });
 }
 
+#[cfg(feature = "smoke")]
+struct SmokePreferences(tempfile::TempDir);
+
 fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -178,6 +221,14 @@ fn main() {
                             .is_ok_and(|k| k == *key)
                         {
                             shell::action(app, "toggle");
+                        } else if let Some((id, _)) = settings.bindings.iter().find(|(_, n)| {
+                            shell::chord(**n)
+                                .parse::<tauri_plugin_global_shortcut::Shortcut>()
+                                .is_ok_and(|k| k == *key)
+                        }) {
+                            if settings.enabled {
+                                let _ = app.emit_to("main", "quick-action", id);
+                            }
                         } else if !hub::personal::shortcut(app, *key) && settings.enabled {
                             hub::utilities::shortcut(app, *key);
                         }
@@ -188,6 +239,8 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            #[cfg(feature = "smoke")]
+            app.manage(SmokePreferences(tempfile::tempdir()?));
             shell::setup(app.handle())?;
             hub::setup(app.handle());
             #[cfg(feature = "smoke")]
@@ -231,6 +284,7 @@ fn main() {
             hub::personal::personal,
             hub::utilities::utility,
             bootstrap,
+            transfer_settings,
             update,
             resize,
             interactive,
@@ -245,6 +299,7 @@ fn main() {
         hub::personal::personal,
         hub::utilities::utility,
         bootstrap,
+        transfer_settings,
         update,
         resize,
         interactive,

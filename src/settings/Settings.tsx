@@ -59,12 +59,20 @@ import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
 import { CalendarDays, ListChecks, Zap } from "lucide-react";
 const PersonalSettings = lazy(() => import("../personal/Settings"));
+const Transfer = lazy(() => import("../studio/Transfer"));
+const Extensions = lazy(() => import("../studio/Extensions"));
+const Look = lazy(() => import("../studio/Look"));
+const Profiles = lazy(() => import("../studio/ProfileSettings"));
+const Flows = lazy(() => import("../studio/Flows"));
 const pages = {
+  Profiles: PanelsTopLeft,
+  Workflows: Layers,
   General: SlidersHorizontal,
   Appearance: Palette,
   Behaviour: MousePointer2,
   Display: Monitor,
   Widgets: PanelsTopLeft,
+  Extensions: LayoutGrid,
   "File Shelf": Folder,
   Clipboard,
   "Quick Notes": NotebookPen,
@@ -79,6 +87,7 @@ const pages = {
   Calendar: CalendarDays,
   Reminders: ListChecks,
   "Quick Actions": Zap,
+  "Import & export": Files,
   Storage: HardDrive,
   About: Info,
 };
@@ -207,6 +216,26 @@ function Widgets() {
             <div>
               <w.icon size={17} />
               <strong>{w.name}</strong>
+              <select
+                aria-label={`Icon for ${w.name}`}
+                value={s.widgetSettings[id]?.glyph ?? ""}
+                onChange={(e) =>
+                  change({
+                    widgetSettings: {
+                      ...s.widgetSettings,
+                      [id]: {
+                        showDescription: s.widgetSettings[id]?.showDescription ?? true,
+                        glyph: e.target.value || undefined,
+                      },
+                    },
+                  })
+                }
+              >
+                <option value="">Auto</option>
+                {Array.from("★◆●✿✓✦♫").map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
               <button
                 type="button"
                 disabled={!i}
@@ -244,7 +273,7 @@ function Widgets() {
                   change({
                     widgetSettings: {
                       ...s.widgetSettings,
-                      [id]: { showDescription: e.target.checked },
+                      [id]: { ...s.widgetSettings[id], showDescription: e.target.checked },
                     },
                   })
                 }
@@ -303,6 +332,9 @@ function PageContent({ page }: { page: Page }) {
     case "Appearance":
       return (
         <>
+          <Suspense fallback={null}>
+            <Look />
+          </Suspense>
           <Choice id="theme" title="Settings theme" options={labels(choices.theme)} />
           <Row title="Accent colour">
             <div className="swatches">
@@ -386,6 +418,9 @@ function PageContent({ page }: { page: Page }) {
               ]),
             ]}
           />
+          <Suspense fallback={null}>
+            <Look display />
+          </Suspense>
           <Row title="Physical notch" detail={display?.name}>
             <span>
               {display?.cutout ? `${display.cutout} × ${display.inset} pt` : "None detected"}
@@ -443,6 +478,30 @@ function PageContent({ page }: { page: Page }) {
       return (
         <Suspense fallback={null}>
           <PersonalSettings page={page} />
+        </Suspense>
+      );
+    case "Extensions":
+      return (
+        <Suspense fallback={null}>
+          <Extensions />
+        </Suspense>
+      );
+    case "Profiles":
+      return (
+        <Suspense fallback={null}>
+          <Profiles />
+        </Suspense>
+      );
+    case "Workflows":
+      return (
+        <Suspense fallback={null}>
+          <Flows />
+        </Suspense>
+      );
+    case "Import & export":
+      return (
+        <Suspense fallback={null}>
+          <Transfer />
         </Suspense>
       );
     case "Storage":

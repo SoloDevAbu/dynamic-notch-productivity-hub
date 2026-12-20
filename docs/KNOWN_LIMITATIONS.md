@@ -18,3 +18,7 @@ Do not publish, merge, tag, ship or begin subsequent features on the strength of
 ## Phase 7 personal productivity
 
 Calendar supports bounded single-frequency series and limited ICS exchange. Month and agenda results are capped. Narrow large searches. EventKit rows are read-only and do not schedule local alerts. Tasks and reminder delivery are local to the running application. Native task sync, privileged system switches and universal hardware brightness control are unavailable. OS links, calendar access, background delivery and power controls require hardware checks. Never test disruptive actions as part of unattended verification.
+
+## Phase 8 studio
+
+The app contains no media executables. A separately installed compatible kit is required. See [codec and distribution constraints](MULTIMEDIA.md). Codec security updates, commercial patent review, licensing attribution, real-device checks and platform signing remain release gates. WebM, MP3, Ogg and Opus encoding are unavailable. Workflows are sequential and leave earlier outputs on failure. Portable settings cover selected preferences only. Device bindings, launcher targets and recording permissions are excluded. Profiles share storage and permissions. Extensions support only the five approved component kinds.

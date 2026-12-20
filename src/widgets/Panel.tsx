@@ -2,7 +2,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
 import * as motion from "motion/react-m";
 import "../hub/hub.css";
-import { registry } from "./registry";
+import { extensions } from "../studio/packages";
+import { resolveWidget } from "./registry";
 import { change, openSettings } from "../engine/bridge";
 import { engine, useHub } from "../engine/state";
 import { visible } from "../settings/model";
@@ -10,6 +11,7 @@ import { visible } from "../settings/model";
 // A burst of switches must never stack every previous panel. Keep the outgoing
 // instance just for its fade. Keying both slots preserves an interrupted return.
 function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
+  const raw = useHub((v) => v.settings.studio);
   const [layers, setLayers] = useState([id]);
   const current = layers[layers.length - 1];
   if (current !== id) {
@@ -17,7 +19,7 @@ function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
     return null;
   }
   return layers.map((key) => {
-    const w = registry.get(key);
+    const w = resolveWidget(key, raw);
     const exiting = key !== id;
     return (
       <motion.div
@@ -59,7 +61,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
   const id = useHub((state) => state.widget);
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => release.current?.(), []);
-  const w = registry.get(id);
+  const w = resolveWidget(id, s.studio);
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
     strip.current
@@ -69,7 +71,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
   }, [w]);
   const Icon = w?.icon ?? Boxes;
   return (
-    <section className="panel" aria-label="Widgets">
+    <section className="panel" data-nav={s.navigation} aria-label="Widgets">
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
@@ -124,8 +126,8 @@ export function Panel({ reduced }: { reduced: boolean }) {
           if (e.deltaY) e.currentTarget.scrollLeft += e.deltaY;
         }}
       >
-        {visible(s).map((key) => {
-          const item = registry.get(key);
+        {[...visible(s), ...extensions(s.studio).keys()].map((key) => {
+          const item = resolveWidget(key, s.studio);
           return (
             item && (
               <button
@@ -138,7 +140,8 @@ export function Panel({ reduced }: { reduced: boolean }) {
                 aria-pressed={key === id}
                 onClick={() => engine.select(key)}
               >
-                <item.icon />
+                {s.widgetSettings[key]?.glyph ?? <item.icon />}
+                {s.navigation === "labels" && <span>{item.name}</span>}
               </button>
             )
           );

@@ -1,3 +1,4 @@
+import { extensions } from "../studio/packages";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
@@ -290,7 +291,8 @@ export async function connectUtilities() {
         const { mode } = useHub.getState();
         const view = settings.disabled.includes("system")
           ? "disabled"
-          : !settings.enabled || widget !== "system"
+          : !settings.enabled ||
+              (widget !== "system" && extensions(settings.studio).get(widget)?.kind !== "system")
             ? "hidden"
             : mode === "expanded"
               ? "expanded"

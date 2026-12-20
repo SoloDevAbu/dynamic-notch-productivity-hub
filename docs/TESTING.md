@@ -78,3 +78,7 @@ Use tests/live.spec.ts with the preview build only. Explicit local fixtures exer
 ## Phase 7 personal productivity
 
 Run the shared suite and inspect personal.spec.ts screenshots. Native smoke exercises disabled calendar permission, preference saving, leap-day offsets, event and task creation, snooze and deletion in temporary storage. Never grant live permissions or run disruptive controls in CI. On disposable accounts verify permission denial and revocation, system sleep, time zone changes, realistic calendar data, hotkey conflicts and notifications. Check original notes and clipboard remain unchanged after conversion.
+
+## Phase 8 studio
+
+Run the standard suites first. For the real media tests, build the [pinned kit](MULTIMEDIA.md), set NOTCH_TEST_MEDIA and run `cargo test --locked --manifest-path src-tauri/Cargo.toml media_ -- --include-ignored`. Preserve the [permanent benchmarks](BENCHMARKS.md). Test time-sensitive workflows on disposable profiles. The browser suites validate interactions and capture images using local adapters. Native kit tests decode generated sources and validate actual outputs. Manually test GPU selection, default applications, shortcut conflicts, display switching and file handoff on physical targets before shipping.

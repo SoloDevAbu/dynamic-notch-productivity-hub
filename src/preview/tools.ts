@@ -65,6 +65,17 @@ export function simulate(r: Request) {
               size: r.folders ? 0 : 5033165,
             },
           ];
+      if (!r.ids && !r.folders && new URLSearchParams(location.search).has("studio")) {
+        const audio = location.search.includes("studio=audio");
+        inputs = [
+          {
+            token: "demo",
+            name: audio ? "Evening.wav" : "Summit.mp4",
+            kind: audio ? "audio" : "video",
+            size: 18310000,
+          },
+        ];
+      }
       return inputs;
     }
     case "thumbnail":
@@ -72,6 +83,14 @@ export function simulate(r: Request) {
       return alpine;
     case "inspect": {
       const kind = inputs.find((i) => i.token === r.token)?.kind;
+      if (kind === "video" || kind === "audio")
+        return {
+          duration: 90,
+          streams:
+            kind === "video"
+              ? [{ codec_name: "h264", width: 1920, height: 1080, avg_frame_rate: "30/1" }]
+              : [{ codec_name: "pcm", sample_rate: "48000", channels: 2 }],
+        };
       if (kind === "pdf") return { pages: 12 };
       if (kind === "zip")
         return {
@@ -88,6 +107,7 @@ export function simulate(r: Request) {
     case "jobs":
       return structuredClone(jobs);
     case "start":
+    case "chain":
     case "retry": {
       const files =
         r.op !== "start"
@@ -95,7 +115,7 @@ export function simulate(r: Request) {
           : r.tokens.flatMap((t) => inputs.filter((i) => i.token === t));
       const j: Status = {
         id: crypto.randomUUID(),
-        op: r.op === "start" ? r.plan.op : "convert",
+        op: "plan" in r ? r.plan.op : "convert",
         total: files.length,
         failed: 0,
         done: 0,
@@ -136,6 +156,7 @@ export function simulate(r: Request) {
           source: f.name,
           name: `Processed ${f.name}`,
           kind: f.kind,
+          added: true,
           before: f.size,
           after: Math.floor(f.size * 0.6),
         })),

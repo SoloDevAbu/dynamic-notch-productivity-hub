@@ -8,6 +8,8 @@ export function run(key: string, confirmed = false, task = "") {
   void perform(key, confirmed, task).catch(failure);
 }
 async function perform(key: string, confirmed: boolean, task: string) {
+  if (key.startsWith("flow:") || key.startsWith("profile:"))
+    return (await import("../studio/runner")).activate(key);
   const { platform } = usePersonal.getState();
   if (!confirmed && (key === "sleep" || key === "lock" || key.startsWith("apple:"))) {
     if (open("actions")) usePersonal.setState({ confirm: key });

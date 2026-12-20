@@ -8,6 +8,7 @@ use tempfile::tempdir;
 fn plan(op: Op) -> Plan {
     Plan {
         op,
+        media: Default::default(),
         options: Options::default(),
         every: 1,
         pages: String::new(),
@@ -291,8 +292,11 @@ fn progress_cancel_cleanup_and_queue_limits() -> Result<()> {
 }
 
 fn sample() -> Result<(u64, u64)> {
+    usage(std::process::id())
+}
+pub(super) fn usage(pid: u32) -> Result<(u64, u64)> {
     use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
-    let pid = Pid::from_u32(std::process::id());
+    let pid = Pid::from_u32(pid);
     let mut system = System::new()?;
     system.refresh_processes_specifics(
         ProcessesToUpdate::Some(&[pid]),
@@ -510,4 +514,244 @@ fn extract_corrupt_payload_and_cancelled_output_are_not_published() -> Result<()
     assert!(work(&[&archive], &plan(Op::Extract)).is_err());
     assert_eq!(fs::read_dir(dir.path())?.count(), 2);
     clean(dir.path())
+}
+
+#[test]
+fn media_parameters_are_bounded() {
+    let mut p = plan(Op::Video);
+    for format in [
+        "mp4;rm",
+        "-filter",
+        "../escape",
+        "http://example.com",
+        "m3u8",
+    ] {
+        p.media.format = format.into();
+        assert!(p.validate().is_err());
+    }
+    p.media.format = "mp4".into();
+    assert!(p.validate().is_ok());
+    p.media.height = 9999;
+    assert!(p.validate().is_err());
+}
+
+fn generate(dir: &Path, size: &str, seconds: u32) -> Result<PathBuf> {
+    let path = dir.join(format!("test clip {size}.mp4"));
+    let s = media::program("ffmpeg")?
+        .args([
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("testsrc2=size={size}:duration={seconds}"),
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("sine=duration={seconds}"),
+            "-threads",
+            "2",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+        ])
+        .arg(&path)
+        .status()?;
+    assert!(s.success());
+    Ok(path)
+}
+
+#[test]
+#[ignore = "requires the separate LGPL test kit"]
+fn media_video() -> Result<()> {
+    let tmp = tempdir()?;
+    let path = generate(tmp.path(), "320x240", 3)?;
+    let source = fs::read(&path)?;
+    let flag = AtomicBool::new(false);
+    for format in ["mp4", "avi", "mkv", "mov", "gif", "bmp", "m4a"] {
+        let mut p = plan(match format {
+            "bmp" => Op::Frame,
+            "m4a" => Op::Soundtrack,
+            _ => Op::Video,
+        });
+        p.media.format = format.into();
+        p.media.muted = format == "mp4";
+        p.media.start = 1;
+        p.media.seconds = 1;
+        p.media.height = 360;
+        p.media.rotate = 90;
+        p.media.fps = 15;
+        let out = work(&[&path], &p)?;
+        assert_eq!(out.path.extension().unwrap(), format);
+        if matches!(format, "bmp" | "gif") {
+            assert_eq!(image::image_dimensions(out.path)?, (270, 360));
+        } else {
+            let info = media::probe(&out.path, &flag)?;
+            if format == "mp4" {
+                assert_eq!(info["streams"].as_array().unwrap().len(), 1);
+                assert_eq!(info["streams"][0]["height"], 360);
+                assert_eq!(info["streams"][0]["avg_frame_rate"], "15/1");
+            }
+            if format == "m4a" {
+                assert_eq!(info["streams"][0]["codec_type"], "audio");
+            }
+            assert!(
+                info["format"]["duration"]
+                    .as_str()
+                    .unwrap()
+                    .parse::<f32>()?
+                    < 1.3
+            );
+        }
+        assert_eq!(fs::read(&path)?, source);
+    }
+    let broken = tmp.path().join("malformed.mp4");
+    fs::write(&broken, b"bad")?;
+    assert!(work(&[&broken], &plan(Op::Frame)).is_err());
+    assert!(!tmp
+        .path()
+        .read_dir()?
+        .any(|e| filename(&e.unwrap().path()).starts_with(".notch-")));
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires the separate LGPL test kit"]
+fn media_audio() -> Result<()> {
+    let tmp = tempdir()?;
+    let path = generate(tmp.path(), "160x120", 4)?;
+    let cancel = AtomicBool::new(false);
+    let mut p = plan(Op::Soundtrack);
+    p.media.format = "wav".into();
+    let wav = work(&[&path], &p)?;
+    p.op = Op::Audio;
+    p.media.start = 1;
+    p.media.seconds = 2;
+    p.media.low_power = true;
+    p.media.channels = 1;
+    p.media.rate = 44100;
+    p.media.fade_in = 1;
+    p.media.fade_out = 1;
+    p.media.normalize = true;
+    p.media.gain = -3;
+    for format in ["flac", "m4a", "aac", "wav"] {
+        p.media.format = format.into();
+        let result = work(&[&wav.path], &p)?;
+        let data = media::probe(&result.path, &cancel)?;
+        assert_eq!(data["streams"][0]["channels"], 1);
+        assert_eq!(data["streams"][0]["sample_rate"], "44100");
+        let seconds = data["format"]["duration"]
+            .as_str()
+            .unwrap()
+            .parse::<f32>()?;
+        assert!((seconds - 2.).abs() < 0.3);
+    }
+    p.op = Op::JoinAudio;
+    p.media.seconds = 0;
+    p.media.channels = 2;
+    let result = work(&[&wav.path, &wav.path], &p)?;
+    let data = media::probe(&result.path, &cancel)?;
+    assert_eq!(data["streams"][0]["channels"], 2);
+    assert!(
+        (data["format"]["duration"]
+            .as_str()
+            .unwrap()
+            .parse::<f32>()?
+            - 6.)
+            .abs()
+            < 0.3
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "generated media workload"]
+fn studio_benchmark() -> Result<()> {
+    println!("BEGIN_STUDIO");
+    let mut report = json!({"hardware":"NOT VERIFIED","initialBytes":sample()?.0});
+    let extended = std::env::var("PERF_EXTENDED").as_deref() == Ok("true");
+    let tmp = tempdir()?;
+    let dir = tmp.path();
+    for size in ["1920x1080", "3840x2160"] {
+        let path = generate(dir, size, 2)?;
+        if extended && size == "3840x2160" {
+            // ISO BMFF free box. Sparse padding tests large-file handling, not 1 GB of decode.
+            let mut f = File::options().append(true).open(&path)?;
+            f.write_all(&((1_000_000_000 - f.metadata()?.len()) as u32).to_be_bytes())?;
+            f.write_all(b"free")?;
+            f.set_len(1_000_000_000)?;
+        }
+        let mut v = plan(Op::Video);
+        v.media.format = "mp4".into();
+        v.media.height = 720;
+        media::PEAK.store(0, Ordering::Relaxed);
+        media::CPU.store(0, Ordering::Relaxed);
+        let t = Instant::now();
+        let out = work(&[&path], &v)?;
+        report[size] = json!({"ms":t.elapsed().as_millis(),"seconds":2,"input":out.before,"output":out.after,"peakBytes":media::PEAK.load(Ordering::Relaxed),"cpuMs":media::CPU.load(Ordering::Relaxed)});
+        if size == "1920x1080" && cfg!(any(windows, target_os = "macos")) {
+            v.media.hardware = true;
+            let start = Instant::now();
+            report["hardware"] = if work(&[&path], &v).is_ok() {
+                json!({"encoderMs":start.elapsed().as_millis()})
+            } else {
+                json!("unavailable")
+            };
+            v.media.hardware = false;
+        }
+        let stop = AtomicBool::new(false);
+        let when = std::cell::Cell::new(None);
+        let p = Progress {
+            cancel: &stop,
+            report: &|_, _| {
+                when.set(Some(Instant::now()));
+                stop.store(true, Ordering::Relaxed);
+            },
+        };
+        assert!(execute(&[Source::new(path)?], None, &v, &p).is_err());
+        report["cancelMs"] = json!(when.get().unwrap().elapsed().as_millis());
+        clean(dir)?;
+    }
+    let wav = dir.join("long.wav");
+    let seconds = if extended { 3600 } else { 120 };
+    assert!(media::program("ffmpeg")?
+        .args([
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("sine=duration={seconds}"),
+            "-c:a",
+            "pcm_s16le"
+        ])
+        .arg(&wav)
+        .status()?
+        .success());
+    let mut audio = plan(Op::Audio);
+    audio.media.format = "flac".into();
+    media::PEAK.store(0, Ordering::Relaxed);
+    media::CPU.store(0, Ordering::Relaxed);
+    let t = Instant::now();
+    work(&[&wav], &audio)?;
+    report["audio"] = json!({"seconds":seconds,"ms":t.elapsed().as_millis(),"peakBytes":media::PEAK.load(Ordering::Relaxed),"cpuMs":media::CPU.load(Ordering::Relaxed)});
+    audio.media.seconds = 1;
+    let t = Instant::now();
+    for n in 0..100 {
+        let s = dir.join(format!("part{n}.wav"));
+        fs::hard_link(&wav, &s)?;
+        work(&[&s], &audio)?;
+    }
+    report["batch100Ms"] = json!(t.elapsed().as_millis());
+    report["recoveredBytes"] = json!(sample()?.0);
+    let kit = PathBuf::from(std::env::var_os("NOTCH_TEST_MEDIA").unwrap());
+    report["kitBytes"] = json!(["ffmpeg", "ffprobe"]
+        .iter()
+        .map(|name| kit
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+            .metadata()
+            .unwrap()
+            .len())
+        .sum::<u64>());
+    fs::create_dir_all("../reports/perf")?;
+    fs::write("../reports/perf/studio.json", report.to_string())?;
+    println!("::notice title=Studio::{report}");
+    clean(dir)
 }

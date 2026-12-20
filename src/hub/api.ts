@@ -41,6 +41,7 @@ export const useData = create(() => ({
   prefs: defaults,
   revision: 0,
   dropped: [] as string[],
+  onDrop: null as null | ((ids: string[]) => void),
   showJobs: false,
   toolRequest: [] as string[],
   clips: 0,
@@ -80,7 +81,14 @@ export function openTools(ids: string[]) {
   engine.select("tools");
   if (useHub.getState().widget === "tools") engine.send("expand");
 }
-export function added(result: Added | null) {
+export function added(result: Added | null, drop = false) {
+  const take = useData.getState().onDrop;
+  if (drop && take && result?.ids?.length) {
+    useData.setState({ onDrop: null });
+    refresh();
+    take(result.ids);
+    return;
+  }
   if (!result) return;
   refresh();
   if (result.ids?.length) {
@@ -147,7 +155,7 @@ export async function init() {
       );
       off.push(await listen<string>("hub-warning", (e) => failure(e.payload)));
       if (!preferencesWindow) {
-        off.push(await listen<Added>("files-added", (e) => added(e.payload)));
+        off.push(await listen<Added>("files-added", (e) => added(e.payload, true)));
         off.push(await listen("new-note", quick));
         off.push(
           await listen<boolean>("drag-finished", (e) => {

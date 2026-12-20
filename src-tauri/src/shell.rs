@@ -61,7 +61,33 @@ pub fn action(app: &AppHandle, id: &str) {
     }
 }
 
+pub fn chord(n: u8) -> String {
+    format!("CommandOrControl+Alt+Shift+{n}")
+}
 pub fn apply(app: &AppHandle, old: &Settings, next: &Settings) -> Result<(), String> {
+    let keys = app.global_shortcut();
+    for n in next
+        .bindings
+        .values()
+        .filter(|n| !old.bindings.values().any(|v| v == *n))
+    {
+        let key = chord(*n);
+        if !keys.is_registered(key.as_str()) {
+            keys.register(key.as_str())
+                .map_err(|_| "Studio shortcut unavailable")?;
+        }
+    }
+    for n in old
+        .bindings
+        .values()
+        .filter(|n| !next.bindings.values().any(|v| v == *n))
+    {
+        let key = chord(*n);
+        if keys.is_registered(key.as_str()) {
+            keys.unregister(key.as_str())
+                .map_err(|_| "Could not release shortcut")?;
+        }
+    }
     if old.keyboard != next.keyboard || old.shortcut != next.shortcut {
         let shortcuts = app.global_shortcut();
         if next.keyboard && !shortcuts.is_registered(next.shortcut.as_str()) {
@@ -103,6 +129,13 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             Settings::default()
         })
     };
+    s.bindings.retain(|_, n| {
+        let ok = app.global_shortcut().register(chord(*n).as_str()).is_ok();
+        if !ok {
+            diagnostic = "Studio shortcut unavailable".into();
+        }
+        ok
+    });
     s.startup = app.autolaunch().is_enabled().unwrap_or(false);
     if s.keyboard {
         if let Err(e) = app.global_shortcut().register(s.shortcut.as_str()) {

@@ -84,17 +84,20 @@ export async function drop(files: File[]) {
   }
   persist();
   if (files.length)
-    added({
-      added: count,
-      failed: 0,
-      ids: [
-        ...new Set(
-          files.flatMap((f) =>
-            data.shelf.filter((i) => i.title === f.name && i.size === f.size).map((i) => i.id),
+    added(
+      {
+        added: count,
+        failed: 0,
+        ids: [
+          ...new Set(
+            files.flatMap((f) =>
+              data.shelf.filter((i) => i.title === f.name && i.size === f.size).map((i) => i.id),
+            ),
           ),
-        ),
-      ],
-    });
+        ],
+      },
+      true,
+    );
 }
 export function connectMock() {
   function keys(e: KeyboardEvent) {

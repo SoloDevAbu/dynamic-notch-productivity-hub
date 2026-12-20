@@ -1,3 +1,12 @@
+# Dynamic Notch 2.0.0-rc.1
+
+Unsigned internal validation candidate.
+
+- Add video and audio operations through a separately installed offline media kit.
+- Add typed workflows, workspace profiles, appearance presets, local declarative widgets and portable settings with rollback.
+- Retain the existing settings and database versions with additive defaults. Use the MIT Marked lexer and a React renderer for inert Markdown previews.
+- Extend regression testing with the Phase 7 pair, generated media and 1,000-cycle studio workloads.
+
 # Dynamic Notch 1.3.0-rc.1
 
 Unsigned internal validation candidate.

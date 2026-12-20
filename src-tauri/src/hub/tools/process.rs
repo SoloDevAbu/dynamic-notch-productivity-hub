@@ -57,6 +57,11 @@ impl Options {
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
 #[serde(rename_all = "camelCase")]
 pub enum Op {
+    Video,
+    Frame,
+    Soundtrack,
+    Audio,
+    JoinAudio,
     Convert,
     Resize,
     Compress,
@@ -78,6 +83,8 @@ pub enum Op {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Plan {
     pub op: Op,
+    #[serde(default)]
+    pub media: media::Media,
     pub options: Options,
     #[serde(default)]
     pub pages: String,
@@ -92,10 +99,12 @@ pub struct Plan {
 }
 impl Plan {
     pub fn grouped(&self) -> bool {
-        matches!(self.op, Op::Merge | Op::ImagePdf) || self.op == Op::Zip && !self.separate
+        matches!(self.op, Op::Merge | Op::ImagePdf | Op::JoinAudio)
+            || self.op == Op::Zip && !self.separate
     }
     pub fn validate(&self) -> Result<()> {
         self.options.validate()?;
+        self.media.validate(self.op)?;
         if self.pages.len() > 8192
             || self.selected.len() > self.options.entries
             || self.every > 1000
@@ -228,11 +237,6 @@ fn commit(mut tmp: NamedTempFile, make: impl Fn(usize) -> PathBuf) -> Result<Pat
 }
 // Heavy decoders share one permit, even with two queue workers.
 static DECODER: Mutex<()> = Mutex::new(());
-fn decode_guard() -> MutexGuard<'static, ()> {
-    DECODER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
 pub fn execute(
     inputs: &[Source],
     folder: Option<&Path>,
@@ -242,7 +246,20 @@ pub fn execute(
     use Op::*;
     plan.validate()?;
     progress.check()?;
-    let _permit = (!matches!(plan.op, Zip | Extract | Gzip | Gunzip)).then(decode_guard);
+    let _permit = if matches!(plan.op, Zip | Extract | Gzip | Gunzip) {
+        None
+    } else {
+        loop {
+            progress.check()?;
+            match DECODER.try_lock() {
+                Ok(lock) => break Some(lock),
+                Err(std::sync::TryLockError::Poisoned(e)) => break Some(e.into_inner()),
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    std::thread::sleep(Duration::from_millis(40))
+                }
+            }
+        }
+    };
     progress.check()?;
     let first = inputs.first().ok_or("No inputs")?;
     let dir = folder.unwrap_or(&first.beside);
@@ -297,6 +314,9 @@ pub fn execute(
     let mut tmp = Builder::new().prefix(".notch-").tempfile_in(dir)?;
     let f = tmp.as_file_mut();
     let ext = match plan.op {
+        Video | Frame | Soundtrack | Audio | JoinAudio => {
+            media::render(inputs, plan, tmp.path(), progress)?
+        }
         Zip => {
             before = archive::create(inputs, f, opts, progress)?;
             "zip"
@@ -322,8 +342,21 @@ pub fn execute(
 }
 pub fn inspect(path: &Path, opts: &Options, offset: usize) -> Result<Value> {
     local(path)?;
-    let _permit = decode_guard();
-    match kind(path).as_str() {
+    let format = kind(path);
+    let _permit = if matches!(format.as_str(), "audio" | "video") {
+        DECODER
+            .try_lock()
+            .map_err(|_| "Inspector busy · retry when processing finishes")?
+    } else {
+        DECODER
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    match format.as_str() {
+        "audio" | "video" => {
+            let data = media::probe(path, &AtomicBool::new(false))?;
+            Ok(json!({"streams":data["streams"],"duration":data["format"]["duration"]}))
+        }
         "pdf" => pdf::inspect(path),
         "zip" => archive::inspect(path, opts, offset),
         "image" => pictures::inspect(path),
@@ -341,6 +374,8 @@ pub fn kind(path: &Path) -> String {
         .to_ascii_lowercase();
     match ext.as_str() {
         "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "tif" | "tiff" => "image".into(),
+        "wav" | "flac" | "m4a" | "aac" | "opus" | "ogg" | "mp3" => "audio".into(),
+        "mp4" | "mov" | "mkv" | "avi" | "webm" => "video".into(),
         "pdf" | "zip" | "gz" => ext,
         _ => "file".into(),
     }

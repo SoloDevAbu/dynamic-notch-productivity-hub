@@ -8,6 +8,8 @@ use tauri::Manager;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetOptions {
     show_description: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    glyph: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -23,6 +25,10 @@ pub struct Settings {
     panel_width: u32,
     panel_height: u32,
     radius: u32,
+    paint: String,
+    navigation: String,
+    compact_style: String,
+    gesture: String,
     accent: String,
     speed: u32,
     intensity: u32,
@@ -47,6 +53,10 @@ pub struct Settings {
     pub disabled: Vec<String>,
     pub hidden: Vec<String>,
     default_widget: String,
+    #[serde(default)]
+    pub studio: String,
+    #[serde(default)]
+    pub bindings: HashMap<String, u8>,
     widget_settings: HashMap<String, WidgetOptions>,
 }
 impl Default for Settings {
@@ -68,6 +78,41 @@ impl Settings {
             {
                 return Err(format!("Invalid {key}"));
             }
+        }
+        if self.studio.len() > 240000
+            || (!self.studio.is_empty()
+                && !serde_json::from_str::<Value>(&self.studio).is_ok_and(|v| {
+                    v["version"] == 1 && v["flows"].as_array().is_some_and(|a| a.len() <= 40)
+                }))
+            || self.bindings.len() != self.bindings.values().collect::<HashSet<_>>().len()
+            || self.bindings.iter().any(|(key, n)| {
+                !(1..=9).contains(n)
+                    || !key.split_once(':').is_some_and(|(kind, id)| {
+                        matches!(kind, "flow" | "profile")
+                            && !id.is_empty()
+                            && id.len() <= 50
+                            && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                    })
+            })
+        {
+            return Err("Invalid studio settings".into());
+        }
+        if self.paint.len() != 7
+            || !self.paint.starts_with('#')
+            || !self.paint[1..]
+                .bytes()
+                .enumerate()
+                .all(|(i, b)| b.is_ascii_hexdigit() && (i % 2 == 1 || b <= b'3'))
+            || !matches!(self.navigation.as_str(), "icons" | "labels" | "top")
+            || !matches!(self.gesture.as_str(), "single" | "double")
+            || !matches!(self.compact_style.as_str(), "standard" | "wide" | "dense")
+            || self.widget_settings.values().any(|v| {
+                v.glyph
+                    .as_ref()
+                    .is_some_and(|g| g.chars().count() != 1 || !"★◆●✿✓✦♫".contains(g.as_str()))
+            })
+        {
+            return Err("Invalid appearance".into());
         }
         if self.version != 5
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())
@@ -223,22 +268,35 @@ fn persist(path: &Path, s: &Settings) -> Result<(), String> {
     };
     save().map_err(|_| "Could not save settings. Check disk space and permissions.".to_owned())
 }
-pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
-    recover(
-        &app.path()
+fn directory(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    #[cfg(feature = "smoke")]
+    {
+        Ok(app.state::<crate::SmokePreferences>().0.path().to_owned())
+    }
+    #[cfg(not(feature = "smoke"))]
+    {
+        app.path()
             .app_data_dir()
-            .map_err(|_| "No settings folder")?
-            .join(FILE),
-    )
+            .map_err(|_| "Missing settings folder".into())
+    }
+}
+pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
+    recover(&directory(app)?.join(FILE))
+}
+pub fn before_import(
+    app: &tauri::AppHandle,
+    current: Option<&Settings>,
+) -> Result<Settings, String> {
+    let path = directory(app)?.join("before-import.json");
+    if let Some(s) = current {
+        persist(&path, s)?;
+        Ok(s.clone())
+    } else {
+        read(&path)
+    }
 }
 pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
-    persist(
-        &app.path()
-            .app_data_dir()
-            .map_err(|_| "No settings folder")?
-            .join(FILE),
-        s,
-    )
+    persist(&directory(app)?.join(FILE), s)
 }
 
 #[cfg(test)]
@@ -302,6 +360,10 @@ mod tests {
         for v in [
             json!(null),
             json!({"version":8}),
+            json!({"studio":"{"}),
+            json!({"studio":"{\"version\":2,\"flows\":[]}"}),
+            json!({"bindings":{"profile:a":1,"flow:x":1}}),
+            json!({"bindings":{"profile:../":2}}),
             json!({"panelHeight":10000}),
             json!({"shortcut":"X"}),
             json!({"hidden":["shelf"]}),

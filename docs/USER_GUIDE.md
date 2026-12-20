@@ -49,3 +49,11 @@ Settings → Calendar controls week start, time display and default event alerts
 In Reminders, add a list, select it, then choose New. Dates are optional for one-off tasks. Pin, snooze or start focus on a row. Check to complete, then reopen from Completed. Completing a repeating task advances to its next future occurrence. Missed repeats do not create a backlog. Click a compact reminder to edit it. Use Create reminder in a saved note or text clipboard menu to copy an excerpt into a draft. The original stays untouched. Keep the app running for alerts. It cannot wake the machine or fire while fully quit. On resume, allow up to one minute for catch-up. Restart groups overdue reminders. Do Not Disturb suppresses new alerts.
 
 Use arrow keys and Enter in Quick Actions. Add apps, folders or websites in Quick Launcher first, then choose them in Quick Actions settings. Use the pin, eye and arrow controls to customize the grid. Hiding a tile keeps any separately assigned hotkey. Pick an unused Alt+Shift+digit for a global action, including New reminder. On Mac, select an existing Apple Shortcut by name. Review its behavior before confirming. Sleep, lock and running a Shortcut require confirmation. Use the tray or global toggle to recover a hidden notch.
+
+## Phase 8 studio
+
+Use Quick File Tools for [local video and audio](MULTIMEDIA.md). Choose a file to see stream details and valid actions. Start with a short trim and choose a low thread count when working in other apps.
+
+Build [workflows](WORKFLOWS.md) in Settings and use the Workflows button in Quick Actions. Switch [profiles](PROFILES.md) from the same footer. In Settings → Appearance, try the five presets, adjust the dark surface and accent, change navigation, compact density and motion or select double-click. Dark surfaces and accent adaptation protect contrast. Frosted is a flat tint. In Display choose Remember layout to reuse dimensions and offsets on that screen. In Widgets choose a built-in glyph. Reset controls are scoped to style, motion and display layout.
+
+Install [local widgets](EXTENSIONS.md) in Settings → Extensions. Transfer [selected preferences](PROFILES.md) under Import & export. Review before accepting and enable imported widgets individually.

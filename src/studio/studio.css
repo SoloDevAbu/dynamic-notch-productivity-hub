@@ -1,0 +1,118 @@
+.studio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+.studio .studio-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  flex-wrap: wrap;
+}
+.studio-line > span {
+  min-width: 85px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.studio small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.78;
+  line-height: 1.5;
+}
+.studio .studio-line > b {
+  color: var(--accent);
+  padding: 0 5px;
+}
+.studio input,
+.studio select,
+.studio button {
+  font: inherit;
+  border-radius: 8px;
+  max-width: 100%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  padding: 6px 9px;
+  color: inherit;
+}
+.studio select,
+.studio input {
+  min-width: 80px;
+  flex: 1;
+  max-width: 230px;
+}
+.studio option {
+  background: Canvas;
+  color: CanvasText;
+}
+.studio button.primary {
+  background: #7553cf;
+  color: white;
+}
+.studio button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.studio button:disabled {
+  opacity: 0.4;
+}
+.panel .studio.results {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  gap: 5px;
+  font-size: 12px;
+}
+.panel .studio-line {
+  flex: none;
+}
+.panel .studio-line button {
+  width: auto;
+  padding: 4px 8px;
+  color: var(--accent);
+  font-size: 11px;
+}
+.panel .planner .foot button {
+  white-space: nowrap;
+}
+.panel select.profile-menu {
+  max-width: 95px;
+  color: var(--accent);
+  font-size: 11px;
+  background: #17171b;
+  border-radius: 7px;
+  padding: 3px;
+}
+.theme-sample {
+  height: 86px;
+  border-radius: 15px;
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(120deg, #a393d9, #6394b6 55%, #edb489);
+}
+.theme-sample div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+  padding: 12px 22px;
+  box-shadow: 0 6px 12px #14102626;
+}
+.theme-sample span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.studio label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio input[type="color"] {
+  width: 32px;
+  min-width: 32px;
+  padding: 1px;
+}

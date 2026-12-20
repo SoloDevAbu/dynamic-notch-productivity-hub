@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo } from "react";
+import { effective, useStudio } from "../studio/model";
+import { lazy, Suspense, memo, useEffect, useMemo } from "react";
 import {
   NotebookPen,
   ListChecks,
@@ -148,8 +149,16 @@ const Tile = memo(function Tile({
     </button>
   );
 });
+const ProfileMenu = lazy(() =>
+  import("../studio/ProfileSettings").then((m) => ({ default: m.ProfileMenu })),
+);
+const FlowPanel = lazy(() => import("../studio/Flows").then((m) => ({ default: m.FlowPanel })));
 export default function Actions() {
-  const p = usePersonal((s) => s.prefs),
+  const tab = usePersonal((s) => s.actionTab),
+    setTab = (actionTab: string) => usePersonal.setState({ actionTab });
+  const prefs = usePersonal((s) => s.prefs),
+    layout = useStudio().layout;
+  const p = useMemo(() => effective(prefs, layout), [prefs, layout]),
     platform = usePersonal((s) => s.platform),
     confirm = usePersonal((s) => s.confirm),
     dnd = useLive((s) => s.prefs.dnd),
@@ -187,6 +196,10 @@ export default function Actions() {
             </button>
           </div>
         </div>
+      ) : tab === "flows" ? (
+        <Suspense fallback={null}>
+          <FlowPanel />
+        </Suspense>
       ) : (
         <div className="results action-grid">
           {keys.map((k) => (
@@ -203,9 +216,16 @@ export default function Actions() {
         </div>
       )}
       <div className="foot">
-        <span>
-          {keys.length} visible · {p.pins.length} pinned
-        </span>
+        <Suspense fallback={null}>
+          <ProfileMenu />
+        </Suspense>
+        <button
+          type="button"
+          aria-pressed={tab === "flows"}
+          onClick={() => setTab(tab === "flows" ? "" : "flows")}
+        >
+          {tab === "flows" ? "Actions" : "Workflows"}
+        </button>
         <button type="button" onClick={openSettings}>
           Customize
         </button>

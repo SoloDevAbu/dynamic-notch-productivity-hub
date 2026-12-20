@@ -120,7 +120,7 @@ function update(data: Snapshot, id = useLive.getState().selected) {
   if (!p.downloads || !p.completed) engine.remove("downloaded");
 }
 export const select = (id: string) => update(useLive.getState(), id);
-async function call<T>(request: Request): Promise<T> {
+export async function call<T>(request: Request): Promise<T> {
   if (import.meta.env.MODE !== "desktop")
     return (await import("../preview/live")).simulate(request) as Promise<T>;
   return invoke<T>("live_action", { request });

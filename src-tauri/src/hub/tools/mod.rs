@@ -12,6 +12,7 @@ use std::{
 };
 use tauri_plugin_notification::NotificationExt;
 mod archive;
+mod media;
 mod pdf;
 mod pictures;
 mod process;
@@ -333,6 +334,9 @@ fn pump(app: &AppHandle, max: usize) {
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Command {
     Preferences,
+    ExportSettings {
+        body: String,
+    },
     Configure {
         options: Options,
     },
@@ -352,6 +356,10 @@ pub enum Command {
         tokens: Vec<String>,
         plan: Plan,
         choose: bool,
+    },
+    Chain {
+        job: String,
+        plan: Plan,
     },
     Retry {
         job: String,
@@ -458,6 +466,30 @@ fn launch(app: &AppHandle, work: Work) -> Result<Value> {
 fn run(app: &AppHandle, request: Command) -> Result<Value> {
     use Command::*;
     match request {
+        ExportSettings { body } => {
+            if body.len() > 240000 || serde_json::from_str::<Value>(&body)?["version"] != 2 {
+                return Err("Invalid export".into());
+            }
+            let Some(p) = app
+                .dialog()
+                .file()
+                .add_filter("JSON", &["json"])
+                .set_file_name("Dynamic Notch.json")
+                .blocking_save_file()
+            else {
+                return Ok(json!(false));
+            };
+            let path = p.into_path()?;
+            if path
+                .extension()
+                .is_none_or(|e| !e.eq_ignore_ascii_case("json"))
+            {
+                return Err("Choose a new JSON file".into());
+            }
+            local(path.parent().ok_or("Missing folder")?)?;
+            files::export(&path, &body)?;
+            Ok(json!(true))
+        }
         Preferences => Ok(json!(config(app)?)),
         Configure { options } => {
             let workers = options.workers;
@@ -521,6 +553,30 @@ fn run(app: &AppHandle, request: Command) -> Result<Value> {
                     id: id(),
                     inputs,
                     folder,
+                    plan,
+                    cancel: Arc::default(),
+                },
+            )
+        }
+        Chain { job, plan } => {
+            plan.validate()?;
+            let inputs = {
+                let b = book(app);
+                let j = b.find(&job)?;
+                if j.status.state != "complete" || j.results.is_empty() {
+                    return Err("Job did not complete".into());
+                }
+                j.results
+                    .iter()
+                    .map(|o| Source::new(o.path.clone().ok_or("Missing output")?))
+                    .collect::<Result<Vec<_>>>()?
+            };
+            launch(
+                app,
+                Work {
+                    id: id(),
+                    inputs,
+                    folder: None,
                     plan,
                     cancel: Arc::default(),
                 },
