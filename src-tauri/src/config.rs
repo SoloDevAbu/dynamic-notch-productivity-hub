@@ -271,7 +271,7 @@ fn persist(path: &Path, s: &Settings) -> Result<(), String> {
 fn directory(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     #[cfg(feature = "smoke")]
     {
-        Ok(app.state::<tempfile::TempDir>().path().to_owned())
+        Ok(app.state::<crate::SmokePreferences>().0.path().to_owned())
     }
     #[cfg(not(feature = "smoke"))]
     {

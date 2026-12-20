@@ -151,7 +151,12 @@ fn interactive(window: WebviewWindow, active: bool) -> Result<(), String> {
 
 #[cfg(feature = "smoke")]
 #[tauri::command]
-fn smoke_passed(window: WebviewWindow) {
+fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
+    if let Some(failure) = failure {
+        eprintln!("Error: native smoke check failed {failure}");
+        window.app_handle().exit(1);
+        return;
+    }
     println!(
         "Overlay {:?}, top={}, visible={:?}, decorated={:?}, position={:?}, scale={:?}",
         window.inner_size(),
@@ -193,6 +198,9 @@ fn smoke_passed(window: WebviewWindow) {
     });
 }
 
+#[cfg(feature = "smoke")]
+struct SmokePreferences(tempfile::TempDir);
+
 fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -232,7 +240,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             #[cfg(feature = "smoke")]
-            app.manage(tempfile::tempdir()?);
+            app.manage(SmokePreferences(tempfile::tempdir()?));
             shell::setup(app.handle())?;
             hub::setup(app.handle());
             #[cfg(feature = "smoke")]

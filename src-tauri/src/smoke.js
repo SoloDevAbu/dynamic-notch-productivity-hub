@@ -1,4 +1,7 @@
 (() => {
+  const fail = (reason) => window.__TAURI_INTERNALS__.invoke("smoke_passed",{failure:String(reason).slice(0,250)});
+  window.addEventListener("unhandledrejection", event=>fail(event.reason));
+  window.addEventListener("error", event=>fail(event.message));
   let clicked = false;
   const interval = setInterval(async () => {
     const notch = document.querySelector("[data-mode]");
@@ -130,7 +133,7 @@
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (!memory()?.includes("%")) throw Error("Missing native memory sample");
-      await window.__TAURI_INTERNALS__.invoke("smoke_passed");
+      await window.__TAURI_INTERNALS__.invoke("smoke_passed",{failure:null});
     }
   }, 100);
 })();
