@@ -1,7 +1,7 @@
 // Build-time only. Include all resolved crates and installed JS dependencies, even build tools.
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 function json(file, ...args) {
   return JSON.parse(
     execFileSync(file, args, {
@@ -99,7 +99,12 @@ const sections = [
   "Additional attributions and licenses\n" + readFileSync("docs/THIRD_PARTY_LICENSES.md", "utf8"),
   ...Array.from(notices, ([body, refs]) => [...refs].sort().join(", ") + "\n\n" + body),
 ];
-writeFileSync("src-tauri/notices/THIRD-PARTY.txt", sections.join("\n\n----------------\n"));
+// Tauri watches notices/. Always run the audit, but preserve the mtime for identical bytes.
+const noticeFile = "src-tauri/notices/THIRD-PARTY.txt";
+const notice = Buffer.from(sections.join("\n\n----------------\n"));
+const previous = lstatSync(noticeFile, { throwIfNoEntry: false });
+if (previous && !previous.isFile()) throw Error("Unexpected notice file type");
+if (!previous || !readFileSync(noticeFile).equals(notice)) writeFileSync(noticeFile, notice);
 console.log(
   components.length,
   "packages,",

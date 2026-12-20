@@ -1,5 +1,22 @@
 # Architecture
 
+## Start here
+
+Trace a change left to right. Frontend paths are under src, native paths under src-tauri/src. Browser specs live in tests and unit cases sit beside implementations.
+
+| Surface | React and defaults | IPC and native owner | First tests |
+| --- | --- | --- | --- |
+| Window and activity lifecycle | main.tsx → App.tsx → Notch.tsx, engine/state, bridge, animation, activities | main.rs commands, geometry.rs, shell.rs and platform.rs | App.test, setup and release |
+| Navigation and preferences | widgets/Panel and registry, settings/Settings, model, defaults.json and ranges.json | bootstrap, update and transfer_settings → config.rs, shell shortcuts | setup, advanced |
+| Shelf, clipboard, notes | widgets, hub/api, hub/defaults.json | productivity → hub/mod.rs, files, clipboard, db and backup | hub.test, productivity |
+| Launcher, timer, monitor | utilities/api and utilities/defaults.json | utility → hub/utilities, launcher, timer, monitor | utilities |
+| Files and multimedia | widgets/FileTools, hub/fileTools, hub/tools.json | file_tools → hub/tools queue, process and media | fileTools.test, tools and studio |
+| Playback, downloads and alerts | live/api and live/defaults.json | live_action → hub/live adapters and workers | live |
+| Planner and actions | personal/api, run and personal/defaults.json | personal → hub/personal and platform adapters | personal |
+| Workflows, profiles, appearance, extensions and transfer | studio/model, runner, profiles, Look, packages, portable | existing action and file IPC, config.rs and shell.rs | studio.test, bench.test and advanced |
+
+Review hub/db.rs and module migrations for SQLite changes. Check permission boundaries in src-tauri/capabilities, config, managed paths and launcher targets. Trace background subscriptions through App and the relevant API cleanup. Vite desktop mode excludes src/preview. Follow package.json through scripts, .github/workflows/desktop.yml and src-tauri/tauri.conf.json for packaging. See [testing](TESTING.md), [measurement entry points](BENCHMARKS.md) and [protected signing](RELEASE_PROCESS.md).
+
 ## Windows and state
 
 Tauri creates a hidden transparent main window. Settings is created on demand on a blocking worker with serialized creation to avoid duplicate WebViews and synchronous WebView2 callbacks. The main view becomes visible after the first measured frame. Closing preferences releases its WebView. A second launch opens or raises Settings. The AppKit adapter uses the regular Tauri NSWindow so the WebView, IPC and lifetime remain managed by Tauri.
@@ -12,7 +29,7 @@ Only event listening and unlistening are granted to the two local windows. Nativ
 
 The Zustand store separates destination mode from animation phase. The base is idle or compact. Hover starts a cancellable timer. Click, shortcut and tray can request immediate expansion. Leaving schedules a delayed return unless pinned or locked. Explicit dismissal takes precedence over pinning. A drag temporarily replaces the visible mode and restores the expanded or resting presentation. Visibility and full-screen policies gate presentation. Each move increments a generation so old completion callbacks cannot settle a newer transition.
 
-An activity has a stable ID, title, priority, percentage and absolute expiration. Registration replaces earlier entries with the same ID. Highest priority wins with newest first on ties. One timer wakes at the visible item's deadline. Expanded and drop modes retain precedence. Simulated transfers exist only in browser preview. All six expanded views are lazy. Launcher keyboard traversal renders at most 24 entries per page.
+An activity has a stable ID, title, priority, percentage and absolute expiration. Registration replaces earlier entries with the same ID. Highest priority wins with newest first on ties. One timer wakes at the visible item's deadline. Expanded and drop modes retain precedence. Simulated transfers exist only in browser preview. Expanded views use lazy loading. Launcher keyboard traversal renders at most 24 entries per page.
 
 Motion springs animate width, height and bottom radii. The native bridge keeps at most one in-flight bounds request and one latest frame. Rust maps logical units to physical coordinates and clamps to the chosen monitor. Reduced motion bypasses the springs. The shell samples display topology and full-screen state every three seconds because Tauri lacks a unified portable event. It skips disabled background work and only publishes changed snapshots.
 

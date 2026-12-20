@@ -46,11 +46,11 @@ Reopening the app brings up settings even when the tray is hidden. Use Display â
 
 ## Codex Cloud
 
-From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `pnpm dev --host 0.0.0.0` for the browser preview. For a network-isolated Linux WebView test, build the debug smoke binary as described in [Testing](docs/TESTING.md) and run `bash scripts/cloud-smoke.sh`. The Windows and macOS jobs cover the release platforms.
+From /workspace/dynamic-notch-productivity-hub on the Debian x64 image, run `bash scripts/cloud-install.sh` on first use and when lockfiles change. Run `source scripts/cloud-env.sh` in each Bash shell. Use `bash scripts/cloud-health.sh` to check a resumed environment. Keep the existing stores and targets within a trusted checkout. Reuse a running project preview or start `pnpm dev --host 0.0.0.0` when needed. For a network-isolated Linux WebView test, build the debug smoke binary as described in [Testing](docs/TESTING.md) and run `bash scripts/cloud-smoke.sh`. The Windows and macOS jobs cover the release platforms.
 
 ## Verification and builds
 
-Run `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e`. Desktop packaging uses `pnpm build:desktop` automatically. Install dependencies and packaging tools online. Runtime data, UI and preferences stay local. Windows bundles the offline WebView2 installer. macOS uses system WebKit.
+Use [focused checks or the combined verification command](docs/TESTING.md). See the [CI audit and usage model](docs/CI.md). Standalone desktop packaging runs `pnpm build:desktop` automatically. Install dependencies and packaging tools online. Runtime data, UI and preferences stay local. Windows bundles the offline WebView2 installer. macOS uses system WebKit.
 
 - [Testing, CI and artifact downloads](docs/TESTING.md)
 - [Architecture and adding widgets](docs/ARCHITECTURE.md)
@@ -63,7 +63,7 @@ Run `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm test:rust` and `pnpm test:e2e`
 
 ## Permanent performance requirements
 
-These apply to every release, including Phases 5â€“8 and beyond. See [benchmarks](docs/BENCHMARKS.md) and [budgets](docs/PERFORMANCE_BUDGETS.md).
+These apply to every change and future phase. See [benchmarks](docs/BENCHMARKS.md) and [budgets](docs/PERFORMANCE_BUDGETS.md).
 
 1. Preserve versioned performance budgets.
 2. Run the permanent regression suite on each change.
