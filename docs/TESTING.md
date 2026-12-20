@@ -1,6 +1,23 @@
 # Verification
 
-Use the setup in README.md. Run from the repository root.
+## Fast feedback and completion
+
+Start at the [project map](ARCHITECTURE.md#start-here). Check status and the relevant diff. Search tracked sources with targeted paths. Use a direct test during development. Examples below assume Node 24, the pinned pnpm version and stable Rust.
+
+| Change | First checks |
+| --- | --- |
+| Notch and lifecycle | `pnpm test src/App.test.tsx` and Playwright setup and release |
+| Widget, workflow, extension | `pnpm test src/studio` or the mapped folder, then matching specs |
+| Rust service | `pnpm test:rust FILTER` and corresponding IPC tests |
+| Storage | Rust migration and recovery tests, then `pnpm perf:db` |
+| Media | Generated real-codec tests below, studio and tools specs, then workloads |
+| CI, build or global settings | `pnpm test:ci`, actionlint, full verification and both native jobs |
+
+For focused UI checks build once with `pnpm build`, then use `pnpm test:e2e advanced.spec.ts` or a focused Playwright filter. Rebuild after input changes. Tests serve dist. Never reuse a desktop build for browser checks. Expand on shared, security, native or uncertain impact.
+
+Start with an empty reports/perf directory as described in [benchmarks](BENCHMARKS.md). Archive previous measurements outside that folder before collecting new evidence. Run **`pnpm verify`** on the final tree with NOTCH_TEST_MEDIA pointing to the [reviewed test kit](MULTIMEDIA.md). This runs the suite below plus automation fixtures, the permanent performance suite, compliance inventory and desktop frontend build. The studio benchmark explicitly warns when the kit is absent. Such a run alone is incomplete. Also run the dedicated media correctness tests, `python3 scripts/verify-tools.py`, the security audits, native smoke and release checks below. CI independently covers both native targets. Use PERF_EXTENDED=true when specified below. Avoid repeating `pnpm perf` or the individual checks on identical inputs after a successful combined run. Its internal interaction and worker stages require the fresh browser dist produced by the parent command.
+
+For diagnosis, the individual commands are
 
 ```sh
 pnpm lint
@@ -32,7 +49,7 @@ pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 pnpm tauri build --target aarch64-apple-darwin --bundles dmg -- --locked
 ```
 
-Desktop checks use windows-2022 x64 and macos-26 Apple Silicon. They run on pushes to main, pull requests and manual dispatch. Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
+Desktop checks use windows-2022 x64 and macos-26 Apple Silicon. They run on pushes to main, pull requests, Sunday endurance and manual dispatch. Use `node scripts/ci-summary.mjs RUN_ID` for a single snapshot with the SHA, job times, slow steps and live artifact bytes. Exit 2 means pending, 1 means failed or incomplete. See [CI policy](CI.md). Match the commit with gh run list, inspect gh run view RUN_ID --log-failed and retrieve artifacts with gh run download RUN_ID --dir reports/ci. The checks archives include XML, build and native logs, browser screenshots and any failure traces. Installer archives contain the EXE or DMG.
 
 ## Manual verification
 
@@ -65,7 +82,7 @@ On disposable hosted runners scripts/verify-installer.mjs silently installs NSIS
 
 ## Required performance checks
 
-Run `pnpm perf` after the interaction tests. Review `reports/perf/comparison.md`, raw samples and the per-platform Actions summaries. Run `PERF_EXTENDED=true pnpm perf` for lifecycle and retention changes. Use the extended Desktop checks dispatch for native populated-profile endurance. See [reproduction](BENCHMARKS.md) and [failure policy](PERFORMANCE_BUDGETS.md). Installer verification and synthetic clipboard writes require disposable machines. Keep personal profiles untouched. The release benchmark is ignored in ordinary Cargo tests and explicitly run in CI.
+Use `pnpm perf` for a standalone performance run or `pnpm verify` for the combined suite. Review `reports/perf/comparison.md`, raw samples and the per-platform Actions summaries. Run `PERF_EXTENDED=true pnpm perf` for lifecycle and retention changes. Use the extended Desktop checks dispatch for native populated-profile endurance. See [reproduction](BENCHMARKS.md) and [failure policy](PERFORMANCE_BUDGETS.md). Installer verification and synthetic clipboard writes require disposable machines. Keep personal profiles untouched. The release benchmark is ignored in ordinary Cargo tests and explicitly run in CI.
 
 ## File tools
 
@@ -82,3 +99,18 @@ Run the shared suite and inspect personal.spec.ts screenshots. Native smoke exer
 ## Phase 8 studio
 
 Run the standard suites first. For the real media tests, build the [pinned kit](MULTIMEDIA.md), set NOTCH_TEST_MEDIA and run `cargo test --locked --manifest-path src-tauri/Cargo.toml media_ -- --include-ignored`. Preserve the [permanent benchmarks](BENCHMARKS.md). Test time-sensitive workflows on disposable profiles. The browser suites validate interactions and capture images using local adapters. Native kit tests decode generated sources and validate actual outputs. Manually test GPU selection, default applications, shortcut conflicts, display switching and file handoff on physical targets before shipping.
+
+## Continue efficiently
+
+Use `bash scripts/quiet.sh pnpm test src/studio` for short feedback on non-sensitive commands. It privately captures full output in a fresh temporary log and propagates failures. Quote pipelines inside `bash -o pipefail -c '...'`. Never capture credentials or user content. Diagnose the first actionable error, separate environment problems from defects, fix the cause, then rerun the affected check. Avoid blind reinstalls and cleans.
+
+For long phases save a short checkpoint in the existing PR description or task handoff at meaningful boundaries. Use the authorized review branch for durable code. A temporary log or uncommitted change may disappear.
+
+```text
+Phase / milestone · branch @ SHA · base
+Done · decisions · touched modules
+Checks @ SHA · configuration · evidence link
+Failures / blockers · remaining scope · next action
+```
+
+On resume verify status, HEAD, base, diff and Actions SHA. Reuse valid results only for matching inputs and environments. Keep reasoning suited to the problem. Do not automatically lower model effort or split off duplicate investigations.

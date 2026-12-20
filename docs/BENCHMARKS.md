@@ -11,6 +11,8 @@ PERF_EXTENDED=true pnpm perf
 
 In PowerShell use `$env:PERF_EXTENDED="true"` before `pnpm perf`. The component commands are `pnpm perf:web`, `pnpm build:desktop`, `pnpm perf:db`, `node --test scripts/comparison.test.mjs` and `node scripts/budgets.mjs`. Run in that order so size checks see desktop assets. Keep raw JSON with the SHA and runtime version. CI also produces side-by-side results for the immutable reference using scripts/reference.sh in a separate disposable checkout.
 
+The combined `pnpm verify` command includes these workloads. Reuse its results on unchanged inputs. The unsigned matrix verifies one job-local desktop bundle twice, then samples fresh candidate and historical workloads. See [CI and retention](CI.md).
+
 ## Workloads
 
 - Chromium uses optimized browser assets and isolated synthetic services. Only loopback requests are permitted. Warm six widgets, time 36 switches to the selected widget DOM, 30 pin responses and 32 searches to the requested first match with 10,000 labels. Dispatch 100 rapid inputs then assert the last result and bounded rows. Record rAF intervals across six full spring cycles, estimated missed 60 Hz slots and long tasks. These are event-to-DOM measurements sampled at animation frames. They exclude OS input delivery and presentation.

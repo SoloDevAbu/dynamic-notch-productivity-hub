@@ -34,6 +34,12 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
+      - name: Check workflow syntax and automation fixtures
+        run: |
+          set -eo pipefail
+          mkdir -p reports
+          bash scripts/check-workflows.sh
+          node --test scripts/ci.test.mjs 2>&1 | tee reports/ci-tests.log
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
           tool: cargo-audit@0.23.0
@@ -107,6 +113,30 @@ jobs:
           node scripts/live-perf.mjs 2>&1 | tee reports/live-web.log
           node scripts/personal-perf.mjs 2>&1 | tee reports/personal-web.log
       - run: cp -R dist reports/tool-preview
+      # Dependency objects only. Exact environment and lock keys, never a release target.
+      - name: Identify local Rust dependency inputs
+        id: rust-key
+        env:
+          INPUTS: ${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'src-tauri/build.rs', '**/.cargo/config*', '**/rust-toolchain*', '.github/workflows/desktop.yml', 'scripts/rust-key.mjs') }}
+        run: |
+          set -eo pipefail
+          test -n "$INPUTS"
+          fingerprint=$(node scripts/rust-key.mjs "${{ matrix.target }}")
+          echo "key=deps-v1-${{ runner.os }}-${{ runner.arch }}-$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Restore locked Rust downloads and debug dependencies
+        id: deps
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.rust-key.outputs.key }}
+          path: &rust-deps |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            src-tauri/target/debug/build/*
+            src-tauri/target/debug/deps/*
+            src-tauri/target/debug/.fingerprint/*
+            !src-tauri/target/debug/**/dynamic-notch*
+            !src-tauri/target/debug/**/dynamic-notch*/**
+            !src-tauri/target/debug/**/dynamic_notch*
       - name: Rust tests
         run: |
           set -o pipefail
@@ -120,19 +150,30 @@ jobs:
         run: |
           set -o pipefail
           cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --all-features -- -D warnings 2>&1 | tee reports/clippy.log
+      - name: Prepare unsigned desktop assets and compliance inventory
+        run: |
+          set -eo pipefail
+          pnpm build:desktop:assets 2>&1 | tee reports/desktop-build.log
+          node scripts/desktop-assets.mjs record
       - name: Exercise native WebView, launcher and timer IPC
         run: |
           set -o pipefail
-          pnpm tauri build --debug --no-bundle --features smoke -- --locked 2>&1 | tee reports/smoke-build.log
+          pnpm tauri build --config scripts/ci-assets.json --debug --no-bundle --features smoke -- --locked 2>&1 | tee reports/smoke-build.log
           if grep -rE "preview-personal|live-fixture|live-test|preview-file-tools|Simulated processor|preview-utilities|Preview launch" dist/assets/*.js; then
             echo "::error::Simulator leaked into desktop assets"
             exit 1
           fi
           node scripts/native-smoke.mjs
+      - name: Save successful development dependencies on trusted main only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.rust-key.outputs.key }}
+          path: *rust-deps
       - name: Build release installer
         run: |
           set -o pipefail
-          pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.formats }} -- --locked 2>&1 | tee reports/release.log
+          pnpm tauri build --config scripts/ci-assets.json --target ${{ matrix.target }} --bundles ${{ matrix.formats }} -- --locked 2>&1 | tee reports/release.log
           binary="src-tauri/target/${{ matrix.target }}/release/${{ matrix.binary }}"
           echo "::notice title=Candidate binary::$(wc -c < "$binary") bytes"
       - name: Benchmark optimized database with synthetic fixtures
@@ -237,8 +278,12 @@ jobs:
         if: always()
         with:
           name: checks-${{ matrix.target }}
+          # Keep the default on main, schedule and dispatch. Installers and performance stay independent.
+          retention-days: ${{ github.event_name == 'pull_request' && 21 || 0 }}
           path: |
             reports/
+            !reports/tool-preview/**
+            !reports/perf/**
             test-results/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -283,6 +328,7 @@ jobs:
         if: always()
         with:
           name: media-tests-${{ matrix.target }}
+          retention-days: ${{ github.event_name == 'pull_request' && 21 || 0 }}
           path: |
             reports/kit.log
             reports/buildconf.log
@@ -290,4 +336,5 @@ jobs:
             reports/protocols.log
             reports/media.log
             reports/studio.log
-            reports/perf/studio*.json
+            reports/perf/studio.json
+            reports/perf/studio-ui.json

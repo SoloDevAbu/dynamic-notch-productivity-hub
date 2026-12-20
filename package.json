@@ -12,13 +12,19 @@
     "test:rust": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
     "test:e2e": "playwright test",
     "tauri": "tauri",
-    "build:desktop": "node scripts/compliance.mjs && tsc --noEmit && vite build --mode desktop",
+    "build:desktop": "pnpm typecheck && pnpm build:desktop:assets",
     "lint": "biome lint src tests vite.config.ts playwright.config.ts",
-    "perf:web": "pnpm build && node scripts/browser-perf.mjs && node scripts/live-perf.mjs && node scripts/personal-perf.mjs",
+    "perf:web": "pnpm build && pnpm perf:interactions",
     "perf:db": "cargo test --release --locked --manifest-path src-tauri/Cargo.toml performance_fixture -- --ignored && cargo test --release --locked --manifest-path src-tauri/Cargo.toml live_benchmark -- --ignored --nocapture && cargo test --release --locked --manifest-path src-tauri/Cargo.toml personal_benchmark -- --ignored --nocapture",
-    "perf": "node --test scripts/comparison.test.mjs && pnpm perf:web && pnpm perf:studio && pnpm perf:tools && pnpm build:desktop && pnpm perf:db && node scripts/budgets.mjs",
+    "perf": "node --test scripts/comparison.test.mjs && pnpm perf:web && vitest run src/studio/bench.test.ts && pnpm perf:workers",
     "perf:studio": "vitest run src/studio/bench.test.ts && node scripts/studio-perf.mjs",
-    "perf:tools": "node scripts/tools-perf.mjs"
+    "perf:tools": "node scripts/tools-perf.mjs",
+    "typecheck": "tsc --noEmit",
+    "build:desktop:assets": "node scripts/compliance.mjs && vite build --mode desktop",
+    "perf:interactions": "node scripts/browser-perf.mjs && node scripts/live-perf.mjs && node scripts/personal-perf.mjs",
+    "perf:workers": "node scripts/studio-perf.mjs && pnpm perf:tools && pnpm build:desktop:assets && pnpm perf:db && node scripts/budgets.mjs",
+    "test:ci": "node --test scripts/comparison.test.mjs scripts/ci.test.mjs",
+    "verify": "pnpm lint && pnpm test:ci && pnpm test && pnpm build && pnpm test:e2e && pnpm perf:interactions && cargo fmt --manifest-path src-tauri/Cargo.toml --check && pnpm test:rust && cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-features --all-targets -- -D warnings && pnpm perf:workers"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.4.4",

@@ -8,7 +8,7 @@
 
 ## Unsigned verification
 
-Desktop checks runs for PRs, main and manual dispatch. Build locally on the corresponding host with the following command.
+Desktop checks runs for PRs, main, scheduled endurance and manual dispatch. See [CI isolation and public artifact exposure](CI.md). The unsigned matrix uses a single job-local verified frontend. Manual signing always rebuilds independently without these caches. Build locally on the corresponding host with the following command.
 
 ```sh
 pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
