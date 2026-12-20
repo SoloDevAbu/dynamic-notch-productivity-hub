@@ -32,31 +32,50 @@ impl Db {
         let mut query = self.sql.prepare(
             "SELECT id,title,body,markdown,pinned,created,modified FROM notes ORDER BY id",
         )?;
-        let notes = query
-            .query_map([], |r| {
-                Ok(SavedNote {
-                    id: r.get(0)?,
-                    title: r.get(1)?,
-                    body: r.get(2)?,
-                    markdown: r.get(3)?,
-                    pinned: r.get(4)?,
-                    created: r.get(5)?,
-                    modified: r.get(6)?,
-                })
-            })?
-            .collect::<rusqlite::Result<_>>()?;
-        let mut query = self
+        // Keep a single portable, size-limited output. Never materialize all note bodies
+        // or all completed sessions in a second collection alongside their JSON.
+        let mut raw = Vec::new();
+        raw.extend_from_slice(br#"{"version":2,"notes":["#);
+        let mut rows = query.query([])?;
+        let mut first = true;
+        while let Some(r) = rows.next()? {
+            let note = SavedNote {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                body: r.get(2)?,
+                markdown: r.get(3)?,
+                pinned: r.get(4)?,
+                created: r.get(5)?,
+                modified: r.get(6)?,
+            };
+            if !first {
+                raw.push(b',');
+            }
+            first = false;
+            serde_json::to_writer(&mut raw, &note)?;
+            if raw.len() as u64 > LIMIT {
+                return Err("Backup too large".into());
+            }
+        }
+        raw.extend_from_slice(br#"],"sessions":["#);
+        let mut sessions = self
             .sql
             .prepare("SELECT finished,duration FROM focus_history ORDER BY finished")?;
-        let sessions = query
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        let raw = serde_json::to_vec(&Backup {
-            version: 2,
-            personal: personal::archive(&self.sql)?,
-            notes,
-            sessions,
-        })?;
+        let mut rows = sessions.query([])?;
+        first = true;
+        while let Some(r) = rows.next()? {
+            if !first {
+                raw.push(b',');
+            }
+            first = false;
+            serde_json::to_writer(&mut raw, &(r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))?;
+            if raw.len() as u64 > LIMIT {
+                return Err("Backup too large".into());
+            }
+        }
+        raw.extend_from_slice(br#"],"personal":"#);
+        serde_json::to_writer(&mut raw, &personal::archive(&self.sql)?)?;
+        raw.push(b'}');
         if raw.len() as u64 > LIMIT {
             return Err("Backup too large".into());
         }

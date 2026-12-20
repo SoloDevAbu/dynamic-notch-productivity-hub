@@ -21,13 +21,15 @@ function snapshot() {
     execFileSync(cmd, args, { encoding: "utf8", timeout: 20000, maxBuffer: 8388608 });
   if (win) {
     const script =
-      "Get-CimInstance Win32_Process -Filter \"Name='dynamic-notch.exe' OR Name='msedgewebview2.exe'\" | Select-Object ProcessId,ParentProcessId,WorkingSetSize,KernelModeTime,UserModeTime | ConvertTo-Json -Compress -AsArray";
+      "Get-CimInstance Win32_Process -Filter \"Name='dynamic-notch.exe' OR Name='msedgewebview2.exe'\" | Select-Object ProcessId,ParentProcessId,WorkingSetSize,PrivatePageCount,@{N='Role';E={if ($_.CommandLine -match '--type=([a-z-]+)') {$Matches[1]} else {'browser'}}},KernelModeTime,UserModeTime | ConvertTo-Json -Compress -AsArray";
     return JSON.parse(
       read("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script]).trim() || "[]",
     ).map((row) => ({
       pid: row.ProcessId,
       parent: row.ParentProcessId,
       ram: Number(row.WorkingSetSize),
+      role: row.Role,
+      commit: Number(row.PrivatePageCount),
       cpu: (Number(row.KernelModeTime) + Number(row.UserModeTime)) / 1e7,
     }));
   }
@@ -40,10 +42,25 @@ function snapshot() {
       parent: Number(parent),
       ram: 1024 * Number(rss),
       cpu,
+      role: command.join(" ").match(/WebKit\.(WebContent|GPU|Networking)/)?.[1],
       web: /WebKit\.(WebContent|GPU|Networking)/.test(command.join(" ")),
     });
   }
   return rows;
+}
+// Keep the original working set/RSS and attribution unchanged. Never store command lines.
+export function memoryParts(members, root) {
+  const parts = {};
+  for (const row of members) {
+    const role = row.pid === root ? "main" :
+      ["WebContent","GPU","Networking","gpu-process","renderer","utility","browser"].includes(row.role) ? row.role : "other";
+    parts[role] = (parts[role] ?? 0) + row.ram;
+  }
+  return {
+    roles: Object.fromEntries(Object.entries(parts).map(([key,value]) => [key, round(value / 1e6)])),
+    privateCommitMB: members.every(r=>Number.isFinite(r.commit)) ?
+      round(members.reduce((total,row)=>total+row.commit,0)/1e6) : null,
+  };
 }
 function family(root, before) {
   const rows = snapshot(),
@@ -64,6 +81,7 @@ function family(root, before) {
       .sort()
       .join(","),
     count: members.length,
+    ...memoryParts(members, root),
     mainMB: round(main.ram / 1e6),
     ramMB: round(members.reduce((n, r) => n + r.ram, 0) / 1e6),
   };
@@ -161,12 +179,17 @@ export async function measure(exe, database, label) {
               cpu: valid ? round(((current.cpu - previous.cpu) * 100) / seconds) : null,
               ram: current.ramMB,
               main: current.mainMB,
+              roles: current.roles,
+              privateCommitMB: current.privateCommitMB,
               count: current.count,
             });
             previous = current;
           }
         }
         report.samples.push(sample);
+        if(label === "after" && sample.readings.length){
+          console.log("::notice title=Footprint " + mode + "::"+JSON.stringify(sample.readings.map(r=>[r.roles,r.privateCommitMB])));
+        }
         console.log("Native", label, mode, sample.startup, settled);
       } finally {
         if (proc.pid && proc.exitCode === null && !proc.signalCode) {

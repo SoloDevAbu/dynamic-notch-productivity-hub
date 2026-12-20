@@ -182,14 +182,24 @@ fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
     shell::settings(window.app_handle());
     let handle = window.app_handle().clone();
     std::thread::spawn(move || {
-        for _ in 0..200 {
-            if handle
-                .get_webview_window("settings")
-                .is_some_and(|w| w.is_visible().unwrap_or(false))
-            {
-                println!("Native check passed");
-                handle.exit(0);
-                return;
+        let mut opened = 0;
+        let mut closing = false;
+        for _ in 0..400 {
+            let window = handle.get_webview_window("settings");
+            if closing && window.is_none() {
+                closing = false;
+                shell::settings(&handle);
+            } else if !closing {
+                if let Some(w) = window.filter(|w| w.is_visible().unwrap_or(false)) {
+                    opened += 1;
+                    if opened == 3 {
+                        println!("Native check passed");
+                        handle.exit(0);
+                        return;
+                    }
+                    closing = true;
+                    let _ = w.close();
+                }
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }

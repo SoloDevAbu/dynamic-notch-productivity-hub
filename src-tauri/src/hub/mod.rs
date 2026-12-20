@@ -45,6 +45,23 @@ impl Storage for Option<Db> {
         self.as_mut().ok_or("Storage unavailable".into())
     }
 }
+// Reuse the display worker. Never wait on an active decoder from the UI thread.
+static IMAGE_IDLE: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+fn image_access() {
+    *IMAGE_IDLE.lock().unwrap() = Some(std::time::Instant::now());
+}
+pub fn expire_images(app: &AppHandle) {
+    let mut last = IMAGE_IDLE.lock().unwrap();
+    if last.is_some_and(|t| t.elapsed() >= Duration::from_secs(120)) {
+        files::expire_previews();
+        if let Some(rt) = app.try_state::<utilities::Runtime>() {
+            if let Ok(mut icons) = rt.icons.try_lock() {
+                icons.clear();
+            }
+        }
+        *last = None;
+    }
+}
 pub fn setup(app: &AppHandle) {
     let root = if cfg!(feature = "smoke") {
         Some(std::env::temp_dir().join(id()))
