@@ -60,6 +60,8 @@ pub enum Op {
     Video,
     Frame,
     Soundtrack,
+    Audio,
+    JoinAudio,
     Convert,
     Resize,
     Compress,
@@ -97,7 +99,8 @@ pub struct Plan {
 }
 impl Plan {
     pub fn grouped(&self) -> bool {
-        matches!(self.op, Op::Merge | Op::ImagePdf) || self.op == Op::Zip && !self.separate
+        matches!(self.op, Op::Merge | Op::ImagePdf | Op::JoinAudio)
+            || self.op == Op::Zip && !self.separate
     }
     pub fn validate(&self) -> Result<()> {
         self.options.validate()?;
@@ -311,7 +314,9 @@ pub fn execute(
     let mut tmp = Builder::new().prefix(".notch-").tempfile_in(dir)?;
     let f = tmp.as_file_mut();
     let ext = match plan.op {
-        Video | Frame | Soundtrack => media::render(inputs, plan, tmp.path(), progress)?,
+        Video | Frame | Soundtrack | Audio | JoinAudio => {
+            media::render(inputs, plan, tmp.path(), progress)?
+        }
         Zip => {
             before = archive::create(inputs, f, opts, progress)?;
             "zip"
@@ -369,7 +374,7 @@ pub fn kind(path: &Path) -> String {
         .to_ascii_lowercase();
     match ext.as_str() {
         "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "tif" | "tiff" => "image".into(),
-        "m4a" => "audio".into(),
+        "wav" | "flac" | "m4a" | "aac" | "opus" | "ogg" | "mp3" => "audio".into(),
         "mp4" | "mov" | "mkv" | "avi" | "webm" => "video".into(),
         "pdf" | "zip" | "gz" => ext,
         _ => "file".into(),

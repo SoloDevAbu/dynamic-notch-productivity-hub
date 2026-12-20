@@ -524,7 +524,7 @@ export default function FileTools() {
               item={first}
               extract={plan.op === "extract" && files.length === 1}
             />
-            {["video","frame","soundtrack"].includes(plan.op)&&<MediaFields plan={plan} update={media=>update({media})}/>}
+            {["video","frame","soundtrack","audio","joinAudio"].includes(plan.op)&&<MediaFields plan={plan} update={media=>update({media})}/>}
             <Fields
               o={plan.options}
               plan={plan}

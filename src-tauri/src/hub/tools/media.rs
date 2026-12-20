@@ -19,9 +19,25 @@ pub struct Media {
     pub muted: bool,
     pub hardware: bool,
     pub quality: u8,
+    pub rate: u32,
+    pub channels: u8,
+    pub gain: i8,
+    pub normalize: bool,
+    pub fade_in: u16,
+    pub fade_out: u16,
 }
 impl Media {
     pub fn validate(&self, op: Op) -> Result<()> {
+        if matches!(op, Op::Audio | Op::JoinAudio | Op::Soundtrack)
+            && (!matches!(self.format.as_str(), "m4a" | "flac" | "wav" | "aac")
+                || !matches!(self.rate, 0 | 16000 | 22050 | 44100 | 48000 | 96000)
+                || self.channels > 2
+                || !(-30..=12).contains(&self.gain)
+                || self.fade_in > 600
+                || self.fade_out > 600)
+        {
+            return Err("Check audio options".into());
+        }
         if self.start > 86400
             || self.seconds > 86400
             || self.quality > 2
@@ -82,6 +98,10 @@ fn input(cmd: &mut Process, path: &Path) -> Result<()> {
     Ok(())
 }
 // Drain stdout concurrently. Retain only probe fields or the most recent timestamp.
+#[cfg(test)]
+pub(super) static PEAK: AtomicU64 = AtomicU64::new(0);
+#[cfg(test)]
+pub(super) static CPU: AtomicU64 = AtomicU64::new(0);
 fn invoke(
     cmd: &mut Process,
     cancel: &AtomicBool,
@@ -122,6 +142,13 @@ fn invoke(
                     return Err("Unsupported or damaged media, stream or encoder".into());
                 }
                 return Ok(());
+            }
+            #[cfg(test)]
+            if reporting.is_some() {
+                if let Ok((rss, ms)) = super::tests::usage(child.id()) {
+                    PEAK.fetch_max(rss, Ordering::Relaxed);
+                    CPU.fetch_max(ms, Ordering::Relaxed);
+                }
             }
             if let Some((p, total)) = reporting {
                 p.update(stamp.load(Ordering::Relaxed), total)?;
@@ -176,6 +203,9 @@ pub fn render<'a>(
         "-filter_complex_threads",
         "2",
     ]);
+    if plan.op == Op::JoinAudio && !(2..=16).contains(&files.len()) {
+        return Err("Merge 2–16 clips".into());
+    }
     let mut duration = 0.;
     for f in files {
         p.check()?;
@@ -206,17 +236,61 @@ pub fn render<'a>(
         cmd.arg("-t").arg(m.seconds.to_string());
         duration = duration.min(m.seconds as f64);
     }
-    let ext = if plan.op == Op::Soundtrack {
-        cmd.args([
-            "-map",
-            "0:a:0",
-            "-vn",
-            "-c:a",
-            "aac",
-            "-b:a",
-            ["96k", "160k", "256k"][m.quality as usize],
-        ]);
-        "m4a"
+    let ext = if matches!(plan.op, Op::Audio | Op::JoinAudio | Op::Soundtrack) {
+        let mut fx = vec![];
+        if files.len() > 1 {
+            let inputs = (0..files.len())
+                .map(|n| format!("[{n}:a:0]"))
+                .collect::<String>();
+            fx.push(format!("{inputs}concat=n={}:v=0:a=1", files.len()));
+        }
+        if m.normalize {
+            fx.push("loudnorm=I=-16:TP=-1.5:LRA=11".to_owned())
+        }
+        fx.push(format!("volume={}dB", m.gain));
+        if m.fade_in > 0 {
+            fx.push(format!("afade=t=in:d={}", m.fade_in))
+        }
+        if m.fade_out > 0 {
+            fx.push(format!(
+                "afade=t=out:st={:.5}:d={}",
+                (duration - f64::from(m.fade_out)).max(0.),
+                m.fade_out
+            ))
+        }
+        if files.len() > 1 {
+            cmd.arg("-filter_complex")
+                .arg(format!("{}[mix]", fx.join(",")))
+                .args(["-map", "[mix]"]);
+        } else {
+            cmd.args(["-map", "0:a:0", "-af", &fx.join(",")]);
+        }
+        if m.channels > 0 {
+            cmd.arg("-ac").arg(m.channels.to_string());
+        }
+        if m.rate > 0 {
+            cmd.arg("-ar").arg(m.rate.to_string());
+        } else if m.normalize {
+            cmd.args(["-ar", "48000"]);
+        }
+        cmd.arg("-vn");
+        match m.format.as_str() {
+            "wav" => {
+                cmd.args(["-c:a", "pcm_s16le"]);
+            }
+            "flac" => {
+                cmd.args(["-c:a", "flac", "-compression_level", "5"]);
+            }
+            _ => {
+                cmd.args([
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    ["96k", "160k", "256k"][m.quality as usize],
+                ]);
+            }
+        }
+        m.format.as_str()
     } else {
         cmd.args(["-map", "0:v:0"]);
         let mut vf = Vec::new();
@@ -281,6 +355,7 @@ pub fn render<'a>(
         "mkv" => "matroska",
         "bmp" => "image2",
         "m4a" => "ipod",
+        "aac" => "adts",
         other => other,
     };
     cmd.args(["-protocol_whitelist", "file", "-f", mux])

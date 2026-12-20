@@ -23,3 +23,9 @@ MOV, MP4, AVI, MKV and WebM inputs depend on the selected decoders. These includ
 ## Distribution review
 
 FFmpeg's LICENSE.md and COPYING.LGPLv2.1 describe the selected LGPL-2.1-or-later configuration. Keep the tools as independent programs. Do not distribute any kit until its exact binaries, configuration, dependencies, copyright notices, license text, corresponding sources, build scripts, modifications, replacement and reverse engineering rights and any platform signing obligations have been reviewed. Codec patents and territorial licensing for AVC, HEVC, MPEG-4 and AAC are separate from copyright permissions. Native hardware APIs do not settle these rights. No legal clearance is asserted. Review upstream advisories for the pinned source independently of the application's lockfile audits.
+
+## Audio
+
+Choose WAV (PCM 16 bit), FLAC, M4A or AAC. Mono and stereo conversion, sample rates, gain, single-pass loudness normalization and fades use the same engine. Merge 2–16 clips in selection order. Start trims each clip and length caps the combined output. MP3, Ogg Vorbis and Opus are input-only. Actual playback depends on OS associations. Symphonia (MPL-2.0), Hound and Rubato would duplicate decoding, WAV or resampling work and are not installed.
+
+Run the release studio_benchmark test with NOTCH_TEST_MEDIA. The extended 1 GB MP4 includes sparse ISO free space to test seeking and large offsets. It contains two seconds of 4K frames. The one-hour generated sine wave tests sustained audio processing. Measurements sample the encoder process at roughly 40 ms intervals. Peaks and CPU time are lower bounds. Hardware acceleration stays unverified on virtual runners.

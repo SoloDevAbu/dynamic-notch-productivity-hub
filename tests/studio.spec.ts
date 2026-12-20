@@ -16,3 +16,17 @@ test("video settings, batch job and cancellation", async({page},info)=>{
  await page.getByRole("button",{name:/Cancel processing|Cancel job|^Cancel$/}).first().click();
  await expect(page.getByText(/Video studio · cancelled/)).toBeVisible();
 });
+
+test("audio conversion options and normalization",async({page},info)=>{
+ await page.goto("/?studio=audio");
+ await page.getByRole("button",{name:"Quick File Tools",exact:true}).click();
+ await page.getByLabel("Choose files",{exact:true}).click();
+ await expect(page.getByText(/48000 Hz/)).toBeVisible();
+ await page.getByLabel("Audio format").selectOption("flac");
+ await page.getByLabel("Channels").selectOption("1");
+ await page.getByLabel("Normalize").check();
+ await page.getByLabel("Gain · dB").fill("-5");
+ await page.locator(".notch").screenshot({path:info.outputPath("audio.png")});
+ await page.getByLabel("Run operation").click();
+ await expect(page.getByText(/Audio studio · complete/)).toBeVisible();
+});
