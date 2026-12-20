@@ -8,6 +8,8 @@ use tauri::Manager;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetOptions {
     show_description: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    glyph: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -23,6 +25,10 @@ pub struct Settings {
     panel_width: u32,
     panel_height: u32,
     radius: u32,
+    paint: String,
+    navigation: String,
+    compact_style: String,
+    gesture: String,
     accent: String,
     speed: u32,
     intensity: u32,
@@ -90,6 +96,23 @@ impl Settings {
             })
         {
             return Err("Invalid studio settings".into());
+        }
+        if self.paint.len() != 7
+            || !self.paint.starts_with('#')
+            || !self.paint[1..]
+                .bytes()
+                .enumerate()
+                .all(|(i, b)| b.is_ascii_hexdigit() && (i % 2 == 1 || b <= b'3'))
+            || !matches!(self.navigation.as_str(), "icons" | "labels" | "top")
+            || !matches!(self.gesture.as_str(), "single" | "double")
+            || !matches!(self.compact_style.as_str(), "standard" | "wide" | "dense")
+            || self.widget_settings.values().any(|v| {
+                v.glyph
+                    .as_ref()
+                    .is_some_and(|g| g.chars().count() != 1 || !"★◆●✿✓✦♫".contains(g.as_str()))
+            })
+        {
+            return Err("Invalid appearance".into());
         }
         if self.version != 5
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())

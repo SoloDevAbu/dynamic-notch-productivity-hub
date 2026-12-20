@@ -5,11 +5,14 @@ export type Settings = Omit<typeof defaults, "disabled" | "hidden" | "widgetSett
   disabled: string[];
   hidden: string[];
   bindings:Record<string,number>;
-  widgetSettings: Record<string, { showDescription: boolean }>;
+  widgetSettings: Record<string, { showDescription: boolean;glyph?:string }>;
 };
 export const initial: Settings = defaults;
 export const choices = {
   initial: ["idle", "compact", "expanded"],
+  navigation:["icons","labels","top"],
+  compactStyle:["standard","wide","dense"],
+  gesture:["single","double"],
   theme: ["system", "dark", "light"],
   fullscreen: ["hide", "show"],
   shortcut: [
@@ -50,6 +53,7 @@ export function validate(input: unknown): Settings {
     )
       Object.assign(s, { [k]: v });
   }
+  if (typeof raw.paint==="string"&&/^#([0-3][\da-f]){3}$/i.test(raw.paint))s.paint=raw.paint;
   if (typeof raw.accent === "string" && /^#[\da-f]{6}$/i.test(raw.accent)) s.accent = raw.accent;
   if (typeof raw.display === "string" && raw.display.length <= 120) s.display = raw.display;
   for (const key of ["order", "hidden", "disabled"] as const) {
@@ -74,7 +78,7 @@ export function validate(input: unknown): Settings {
   for (const id of s.order) {
     const pref = options && typeof options === "object" ? Reflect.get(options, id) : undefined;
     if (typeof pref?.showDescription === "boolean")
-      s.widgetSettings[id] = { showDescription: pref.showDescription };
+      s.widgetSettings[id] = { showDescription: pref.showDescription,...(typeof pref.glyph==="string"&&/^[★◆●✿✓✦♫]$/.test(pref.glyph)?{glyph:pref.glyph}:{}) };
   }
   if (typeof raw.defaultWidget === "string") s.defaultWidget = raw.defaultWidget;
   if (!visible(s).includes(s.defaultWidget)) s.defaultWidget = visible(s)[0] ?? "";

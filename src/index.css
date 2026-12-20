@@ -370,3 +370,7 @@ input:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+.panel[data-nav=top]{grid-template-rows:34px 40px minmax(0,1fr)}
+.panel[data-nav=top] nav{grid-row:2;padding:2px 0}
+.panel[data-nav=labels] nav button{min-width:88px;gap:3px;font-size:10px;flex-direction:column}
+.notch[data-compact=dense] .compact{padding-block:2px}

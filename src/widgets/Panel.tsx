@@ -69,7 +69,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
   }, [w]);
   const Icon = w?.icon ?? Boxes;
   return (
-    <section className="panel" aria-label="Widgets">
+    <section className="panel" data-nav={s.navigation} aria-label="Widgets">
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
@@ -138,7 +138,8 @@ export function Panel({ reduced }: { reduced: boolean }) {
                 aria-pressed={key === id}
                 onClick={() => engine.select(key)}
               >
-                <item.icon />
+                {s.widgetSettings[key]?.glyph??<item.icon />}
+                {s.navigation==="labels"&&<span>{item.name}</span>}
               </button>
             )
           );

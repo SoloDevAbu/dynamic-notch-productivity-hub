@@ -6,7 +6,7 @@ import {useLive,call as live} from "../live/api";
 import {current,type Profile,type Studio} from "./model";
 import quickDefaults from "../personal/defaults.json";
 export const builtin=["Personal","Work","Focus","Creative","Minimal"];
-export const surface=["order","defaultWidget","hidden","disabled","widgetSettings","radius","width","height","panelWidth","panelHeight","accent","speed","intensity","theme","reduced","offsetX","offsetY","hover","click","hoverDelay","autoCollapse","collapseDelay","pinned"] as const;
+export const surface=["paint","navigation","compactStyle","gesture","order","defaultWidget","hidden","disabled","widgetSettings","radius","width","height","panelWidth","panelHeight","accent","speed","intensity","theme","reduced","offsetX","offsetY","hover","click","hoverDelay","autoCollapse","collapseDelay","pinned"] as const;
 export const shellPart=(s:Settings)=>Object.fromEntries(surface.map(k=>[k,s[k]])) as Partial<Settings>;
 export const onlyKeys=(b:Settings["bindings"],prefix:string)=>Object.fromEntries(Object.entries(b).filter(([k])=>k.startsWith(prefix)));
 export function capture(id:string,name:string):Profile{

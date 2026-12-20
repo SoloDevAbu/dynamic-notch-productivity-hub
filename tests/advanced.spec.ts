@@ -59,3 +59,16 @@ test("profiles preserve notes and switch by key",async({page:p},info)=>{
  await button(p,"Quick Notes").click();
  await expect(p.getByText("Design ideas")).toBeVisible();
 });
+test("theme, icon and motion preferences persist",async({page:p},info)=>{
+ await button(p,"Open settings").click();
+ await button(p,"Appearance").click();
+ await button(p,"Midnight").click();
+ await p.getByLabel("Navigation",{exact:true}).selectOption("labels");
+ await button(p,"Gentle").click();
+ await p.screenshot({path:info.outputPath("appearance.png")});
+ await p.locator(".prefs").getByRole("button",{name:"Widgets",exact:true}).click();
+ await p.getByLabel("Icon for File Shelf").selectOption("★");
+ await p.reload();
+ await expect(p.locator(".notch")).toHaveCSS("background-color","rgb(13, 21, 42)");
+ await expect(button(p,"File Shelf")).toContainText("★");
+});

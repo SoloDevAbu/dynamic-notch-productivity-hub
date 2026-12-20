@@ -59,6 +59,7 @@ import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
 import { CalendarDays, ListChecks, Zap } from "lucide-react";
 const PersonalSettings = lazy(() => import("../personal/Settings"));
+const Look=lazy(()=>import("../studio/Look"));
 const Profiles=lazy(()=>import("../studio/Profiles"));
 const Flows=lazy(()=>import("../studio/Flows"));
 const pages = {
@@ -211,6 +212,9 @@ function Widgets() {
             <div>
               <w.icon size={17} />
               <strong>{w.name}</strong>
+              <select aria-label={"Icon for "+w.name} value={s.widgetSettings[id]?.glyph??""} onChange={e=>change({widgetSettings:{...s.widgetSettings,[id]:{showDescription:s.widgetSettings[id]?.showDescription??true,glyph:e.target.value||undefined}}})}>
+              <option value="">Auto</option>{Array.from("★◆●✿✓✦♫").map(g=><option key={g}>{g}</option>)}
+              </select>
               <button
                 type="button"
                 disabled={!i}
@@ -248,7 +252,7 @@ function Widgets() {
                   change({
                     widgetSettings: {
                       ...s.widgetSettings,
-                      [id]: { showDescription: e.target.checked },
+                      [id]: { ...s.widgetSettings[id],showDescription: e.target.checked },
                     },
                   })
                 }
@@ -307,6 +311,7 @@ function PageContent({ page }: { page: Page }) {
     case "Appearance":
       return (
         <>
+          <Suspense fallback={null}><Look/></Suspense>
           <Choice id="theme" title="Settings theme" options={labels(choices.theme)} />
           <Row title="Accent colour">
             <div className="swatches">
@@ -390,6 +395,7 @@ function PageContent({ page }: { page: Page }) {
               ]),
             ]}
           />
+          <Suspense fallback={null}><Look display/></Suspense>
           <Row title="Physical notch" detail={display?.name}>
             <span>
               {display?.cutout ? `${display.cutout} × ${display.inset} pt` : "None detected"}
