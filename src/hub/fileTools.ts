@@ -136,6 +136,10 @@ export async function call<T = void>(request: Request): Promise<T> {
     return (await import("../preview/tools")).simulate(request) as T;
   return invoke<T>("file_tools", { request });
 }
+export async function listenReady<T>(name: string, fn: (value: T) => void) {
+  if (import.meta.env.MODE === "desktop") return listen<T>(name, (e) => fn(e.payload));
+  return subscribe(name, fn);
+}
 export function subscribe<T>(name: string, fn: (value: T) => void) {
   if (import.meta.env.MODE === "desktop") {
     const off = listen<T>(name, (e) => fn(e.payload));

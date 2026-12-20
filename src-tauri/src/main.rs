@@ -35,6 +35,13 @@ fn publish(app: &AppHandle, next: Snapshot) {
 
 #[tauri::command]
 fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String> {
+    apply_changes(app, changes, false)
+}
+fn apply_changes(
+    app: AppHandle,
+    changes: serde_json::Value,
+    backup: bool,
+) -> Result<Settings, String> {
     let old = snapshot(&app);
     let mut json = serde_json::to_value(&old.settings).map_err(|e| e.to_string())?;
     let fields = changes.as_object().ok_or("Expected preference changes")?;
@@ -42,6 +49,9 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
     let next: Settings = serde_json::from_value(json).map_err(|e| e.to_string())?;
     next.validate()?;
     let environment = geometry::inspect(&app, &next, String::new())?;
+    if backup {
+        config::before_import(&app, Some(&old.settings))?;
+    }
     if let Err(error) =
         shell::apply(&app, &old.settings, &next).and_then(|()| config::save(&app, &next))
     {
@@ -72,7 +82,6 @@ fn transfer_settings(
     app: AppHandle,
     changes: Option<serde_json::Value>,
 ) -> Result<Settings, String> {
-    let old = snapshot(&app).settings;
     if let Some(fields) = changes {
         if !fields.is_object()
             || [
@@ -84,8 +93,7 @@ fn transfer_settings(
         {
             return Err("Unsupported configuration".into());
         }
-        config::before_import(&app, Some(&old))?;
-        update(app, fields)
+        apply_changes(app, fields, true)
     } else {
         let saved = config::before_import(&app, None)?;
         update(
@@ -223,6 +231,8 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            #[cfg(feature = "smoke")]
+            app.manage(tempfile::tempdir()?);
             shell::setup(app.handle())?;
             hub::setup(app.handle());
             #[cfg(feature = "smoke")]

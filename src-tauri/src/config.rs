@@ -268,23 +268,26 @@ fn persist(path: &Path, s: &Settings) -> Result<(), String> {
     };
     save().map_err(|_| "Could not save settings. Check disk space and permissions.".to_owned())
 }
-pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
-    recover(
-        &app.path()
+fn directory(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    #[cfg(feature = "smoke")]
+    {
+        Ok(app.state::<tempfile::TempDir>().path().to_owned())
+    }
+    #[cfg(not(feature = "smoke"))]
+    {
+        app.path()
             .app_data_dir()
-            .map_err(|_| "No settings folder")?
-            .join(FILE),
-    )
+            .map_err(|_| "Missing settings folder".into())
+    }
+}
+pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
+    recover(&directory(app)?.join(FILE))
 }
 pub fn before_import(
     app: &tauri::AppHandle,
     current: Option<&Settings>,
 ) -> Result<Settings, String> {
-    let path = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "Missing settings folder")?
-        .join("before-import.json");
+    let path = directory(app)?.join("before-import.json");
     if let Some(s) = current {
         persist(&path, s)?;
         Ok(s.clone())
@@ -293,13 +296,7 @@ pub fn before_import(
     }
 }
 pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
-    persist(
-        &app.path()
-            .app_data_dir()
-            .map_err(|_| "No settings folder")?
-            .join(FILE),
-        s,
-    )
+    persist(&directory(app)?.join(FILE), s)
 }
 
 #[cfg(test)]

@@ -150,7 +150,7 @@ const Tile = memo(function Tile({
   );
 });
 const ProfileMenu = lazy(() =>
-  import("../studio/Profiles").then((m) => ({ default: m.ProfileMenu })),
+  import("../studio/ProfileSettings").then((m) => ({ default: m.ProfileMenu })),
 );
 const FlowPanel = lazy(() => import("../studio/Flows").then((m) => ({ default: m.FlowPanel })));
 export default function Actions() {

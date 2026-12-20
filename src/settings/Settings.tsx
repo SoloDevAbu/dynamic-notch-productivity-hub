@@ -62,7 +62,7 @@ const PersonalSettings = lazy(() => import("../personal/Settings"));
 const Transfer = lazy(() => import("../studio/Transfer"));
 const Extensions = lazy(() => import("../studio/Extensions"));
 const Look = lazy(() => import("../studio/Look"));
-const Profiles = lazy(() => import("../studio/Profiles"));
+const Profiles = lazy(() => import("../studio/ProfileSettings"));
 const Flows = lazy(() => import("../studio/Flows"));
 const pages = {
   Profiles: PanelsTopLeft,

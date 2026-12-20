@@ -3,7 +3,7 @@ import { engine, useHub } from "../engine/state";
 import { request, useData, refresh, failure } from "../hub/api";
 import {
   call,
-  subscribe,
+  listenReady,
   active,
   draft,
   type Input,
@@ -35,29 +35,26 @@ export function cancel() {
 function check() {
   if (cancelled) throw Error("Cancelled");
 }
-function waitFor(job: string) {
-  return new Promise<void>((resolve, reject) => {
-    const done = (s: Status) => {
-      if (s.id !== job || active(s)) return;
-      stop();
-      if (s.state === "complete") resolve();
-      else reject(Error(s.state === "cancelled" ? "Cancelled" : "Check file job results"));
-    };
-    const stop = subscribe<Status>("tools-status", done);
-    call<Status[]>({ op: "jobs" })
-      .then((jobs) => {
-        const row = jobs.find((s) => s.id === job);
-        if (row) done(row);
-        else {
-          stop();
-          reject(Error("Job expired"));
-        }
-      })
-      .catch((e) => {
-        stop();
-        reject(e);
-      });
+async function waitFor(job: string) {
+  let finish!: (s: Status) => void;
+  const completed = new Promise<Status>((resolve) => {
+    finish = resolve;
   });
+  const done = (s: Status) => {
+    if (s.id === job && !active(s)) finish(s);
+  };
+  // Wait for native listener registration before checking a fast job's state.
+  const stop = await listenReady<Status>("tools-status", done);
+  try {
+    const row = (await call<Status[]>({ op: "jobs" })).find((s) => s.id === job);
+    if (!row) throw Error("Job expired");
+    done(row);
+    const status = await completed;
+    if (status.state !== "complete")
+      throw Error(status.state === "cancelled" ? "Cancelled" : "Check file job results");
+  } finally {
+    stop();
+  }
 }
 async function action({ op, value }: Step) {
   switch (op) {
