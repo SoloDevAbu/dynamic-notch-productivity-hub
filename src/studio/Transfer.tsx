@@ -56,7 +56,7 @@ export default function Transfer() {
       show(undefined);
       tell(data ? "Imported · previous settings backed up" : "Backup restored");
     } catch {
-      tell("Could not apply. Check compatibility, capacity or backup.");
+      tell("Could not apply. Check hidden integrations, compatibility, capacity or backup.");
     }
   }
   return (

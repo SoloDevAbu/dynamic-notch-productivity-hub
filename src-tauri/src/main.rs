@@ -80,6 +80,7 @@ fn apply_changes(
     next.validate()?;
     let environment = geometry::inspect(&app, &next, String::new())?;
     if backup {
+        next.check_import(&old.settings)?;
         config::before_import(&app, Some(&old.settings))?;
     }
     if let Err(error) =

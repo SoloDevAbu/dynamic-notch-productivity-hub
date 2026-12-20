@@ -369,3 +369,32 @@ fn backup_is_additive_atomic_and_private() -> Result<()> {
     assert_eq!(fs::read(path)?, b"original");
     Ok(())
 }
+
+#[test]
+fn interrupted_migration_preserves_version_and_data() -> Result<()> {
+    let dir = tempdir()?;
+    let path = dir.path().join("hub.sqlite");
+    let sql = rusqlite::Connection::open(&path)?;
+    sql.execute_batch(include_str!("schema.sql"))?;
+    sql.execute_batch(
+        "INSERT INTO notes(id,title,body,markdown,created,modified) VALUES('kept','a','b',0,1,1);
+      CREATE TRIGGER notes_insert AFTER INSERT ON notes BEGIN SELECT 1; END;",
+    )?;
+    drop(sql);
+    assert!(Db::open(dir.path().to_owned()).is_err());
+    let sql = rusqlite::Connection::open(&path)?;
+    assert_eq!(
+        sql.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?,
+        1
+    );
+    assert_eq!(
+        sql.query_row("SELECT body FROM notes", [], |r| r.get::<_, String>(0))?,
+        "b"
+    );
+    assert!(!sql.table_exists(None, "note_search")?);
+    sql.execute_batch("DROP TRIGGER notes_insert")?;
+    drop(sql);
+    let restored = Db::open(dir.path().to_owned())?;
+    assert_eq!(list(&restored, Notes, "")["total"], 1);
+    Ok(())
+}

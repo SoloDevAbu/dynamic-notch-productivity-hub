@@ -170,6 +170,7 @@ export function parse(raw: string): Portable {
 }
 export function merge(p: Portable, studio: Studio, settings: Settings, replace: boolean) {
   const next = { ...studio };
+  const imported = new Set<string>();
   function mix<T>(a: T[], b: T[], key: (v: T) => string, max: number) {
     const values = new Map(a.map((v) => [key(v), v]));
     for (const v of b) if (replace || !values.has(key(v))) values.set(key(v), v);
@@ -185,6 +186,8 @@ export function merge(p: Portable, studio: Studio, settings: Settings, replace: 
         : v,
     );
     next.profiles = mix(profiles(studio), incoming, (v) => v.id, 25);
+    for (const profile of next.profiles)
+      if (incoming.includes(profile)) imported.add("profile:" + profile.id);
   }
   if (p.quickActions) next.layout = p.quickActions;
   if (p.extensions)
@@ -197,9 +200,7 @@ export function merge(p: Portable, studio: Studio, settings: Settings, replace: 
   if (p.workflows) {
     next.flows = mix(studio.flows, p.workflows, (v) => v.id, 40);
   }
-  const imported = new Set(
-    next.flows.filter((f) => p.workflows?.includes(f)).map((f) => `flow:${f.id}`),
-  );
+  for (const f of next.flows) if (p.workflows?.includes(f)) imported.add(`flow:${f.id}`);
   const strip = (b: Settings["bindings"]) =>
     Object.fromEntries(Object.entries(b).filter(([k]) => !imported.has(k)));
   const bindings = strip(settings.bindings);
@@ -207,5 +208,16 @@ export function merge(p: Portable, studio: Studio, settings: Settings, replace: 
     next.profiles = next.profiles.map((v) => ({ ...v, bindings: strip(v.bindings) }));
   const encoded = JSON.stringify(next);
   requireValid(validStudio(next) && new TextEncoder().encode(encoded).length <= 200000);
-  return { ...p.application, ...p.theme, ...p.widgets, studio: encoded, bindings };
+  const merged = { ...p.application, ...p.theme, ...p.widgets, studio: encoded, bindings };
+  for (const k of ["media", "downloads", "system"]) {
+    if (
+      (settings.disabled.includes(k) && !(merged.disabled ?? settings.disabled).includes(k)) ||
+      (k !== "system" &&
+        settings.hidden.includes(k) &&
+        !(merged.hidden ?? settings.hidden).includes(k))
+    ) {
+      throw Error("Review hidden integrations before importing widget settings");
+    }
+  }
+  return merged;
 }
