@@ -149,7 +149,7 @@ impl Db {
         }
         sql.execute_batch("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;")?;
         let version: u32 = sql.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > 4 {
+        if version > 5 {
             return Err("Unsupported database version".into());
         }
         for migration in [
@@ -157,6 +157,7 @@ impl Db {
             include_str!("search.sql"),
             include_str!("utilities.sql"),
             include_str!("cleanup.sql"),
+            include_str!("personal/schema.sql"),
         ]
         .iter()
         .skip(version as usize)

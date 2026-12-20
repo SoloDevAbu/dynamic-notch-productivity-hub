@@ -1,5 +1,8 @@
 import { lazy, type ComponentType } from "react";
 import {
+  CalendarDays,
+  ListChecks,
+  Zap,
   Folder,
   Clipboard,
   Files,
@@ -113,6 +116,33 @@ const entries: [string, string, LucideIcon, string, ComponentType, string[], str
     lazy(() => import("../live/Downloads")),
     ["selected folders"],
     ["monitor", "shelf"],
+  ],
+  [
+    "calendar",
+    "Calendar",
+    CalendarDays,
+    "Plan your day",
+    lazy(() => import("../personal/Calendar")),
+    ["optional calendars"],
+    ["persist", "import"],
+  ],
+  [
+    "tasks",
+    "Reminders",
+    ListChecks,
+    "Tasks and lists",
+    lazy(() => import("../personal/Tasks")),
+    ["notifications"],
+    ["persist", "snooze"],
+  ],
+  [
+    "actions",
+    "Quick Actions",
+    Zap,
+    "Control your desktop",
+    lazy(() => import("../personal/Actions")),
+    ["selected shortcuts"],
+    ["launch"],
   ],
 ];
 export function buildRegistry(widgets: Widget[]) {

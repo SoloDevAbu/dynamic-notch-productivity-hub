@@ -1,6 +1,6 @@
 # Dynamic Notch
 
-An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.2.0-rc.1 is an unsigned internal candidate for the nine widgets below. No account, telemetry, CDN or network service is required.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.3.0-rc.1 is an unsigned internal candidate for the twelve widgets below. No account, telemetry, CDN or network service is required.
 
 ## Use the notch
 
@@ -13,10 +13,13 @@ An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Vers
 - **Quick File Tools** processes local images, archives and static PDFs. Select files directly, choose a shelf batch or drop files onto the open widget. Use the input count to change order. Run creates new files. Jobs shows progress, cancellation, retry, savings and output actions. See [formats and safety limits](docs/USER_GUIDE.md#quick-file-tools). Browser jobs simulate UI only.
 - **Now Playing** follows supported Windows media sessions or running Music, Spotify and VLC players on Mac. Enable it explicitly. Pick a source or leave selection automatic. Commands vary by session.
 - **Downloads** follows recognizable temporary file changes in Downloads and up to eight other selected folders. Enable watching to begin. Clear history removes references and leaves files alone.
+- **Calendar** displays your day, week, month and next 30 days. Create recurring events, exchange local ICS files and join meetings explicitly. Apple calendar access is optional.
+- **Reminders** manages lists, deadlines, repeating tasks and history. Keep the app running for alerts. Use the compact notch to snooze, complete or start focus.
+- **Quick Actions** groups launcher favourites, app functions and OS controls. Pin, reorder, hide or assign Alt+Shift+1 through 9 in Settings.
 - **Live activities** share the compact notch. Use the dots to switch, × to dismiss, and Settings → Live Activities to choose priorities. Battery alerts are separately opt-in. See the [guide](docs/USER_GUIDE.md) and [platform matrix](docs/PLATFORM_SUPPORT.md).
 - **Settings** provides sorting, retention, exclusions, storage usage and module resets. Defaults keep 100 unpinned shelf items and 200 unpinned clipboard items for seven days each. Pinned items survive expiration and count limits. Lowering limits can remove entries immediately. Back up important data separately.
 
-Use Settings → Storage to back up saved notes and completed focus sessions to a private JSON file. Restore adds missing records only. Before upgrading, quit and back up your full local profile as explained in the [installation guide](docs/INSTALLATION.md).
+Use Settings → Storage to back up saved notes, completed focus sessions, local events, lists and tasks to a private JSON file. Restore adds missing records only. Before upgrading, quit and back up your full local profile as explained in the [installation guide](docs/INSTALLATION.md).
 
 ## Run locally
 

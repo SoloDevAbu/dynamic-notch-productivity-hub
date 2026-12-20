@@ -21,6 +21,8 @@ import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
 
+import { lookup, openItem } from "./personal/api";
+const Personal = lazy(() => import("./personal/Compact"));
 const Media = lazy(() => import("./live/Media"));
 function Compact() {
   const widget = useHub((s) => s.widget),
@@ -55,7 +57,11 @@ function Compact() {
   return (
     <div className="live-strip">
       <div className="live-item" key={a?.id}>
-        {a?.group === "media" ? (
+        {a && (a.group === "calendar" || a.group === "tasks") ? (
+          <Suspense fallback={fallback}>
+            <Personal />
+          </Suspense>
+        ) : a?.group === "media" ? (
           <Suspense fallback={fallback}>
             <Media mini title={a.title} />
           </Suspense>
@@ -120,7 +126,11 @@ export function Notch() {
       d?.width ?? Infinity,
       Math.max(
         target.width,
-        (activity.group === "media" || mode === "compact" ? 338 : 302) + (multiple ? 36 : 0),
+        (activity.group === "tasks"
+          ? 368
+          : activity.group === "media" || mode === "compact"
+            ? 338
+            : 302) + (multiple ? 36 : 0),
       ),
     );
   }
@@ -159,6 +169,14 @@ export function Notch() {
   }, []);
   function activate() {
     if (!s.click || mode === "drop" || expanded) return;
+    if (activity && (activity.group === "calendar" || activity.group === "tasks")) {
+      const item = lookup(activity.id);
+      if (item) {
+        void openItem(item.id).catch(failure);
+        return;
+      }
+      engine.select(activity.group);
+    }
     if (mode === "activity" && (activity?.group === "media" || activity?.group === "downloads"))
       engine.select(activity.group);
     if (mode === "activity" && activity?.id.startsWith("files-")) {

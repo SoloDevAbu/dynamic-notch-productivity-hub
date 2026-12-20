@@ -1,3 +1,12 @@
+# Dynamic Notch 1.3.0-rc.1
+
+Unsigned internal validation candidate.
+
+- Add offline Calendar, Reminders and Quick Actions. Share existing focus, launcher, notifications, shortcut and live activity services.
+- Read user-selected Apple calendars on request. Support a bounded ICS subset on both platforms.
+- Upgrade shell settings and SQLite to version 5. Back up local planner records in additive JSON v2.
+- Add synthetic deadline, navigation, shortcut and storage workloads and the Phase 6 installer comparison.
+
 # Dynamic Notch 1.2.0-rc.1
 
 Unsigned internal test candidate.

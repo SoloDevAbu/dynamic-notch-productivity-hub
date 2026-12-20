@@ -10,6 +10,9 @@ export interface Activity {
   group?: Group;
 }
 export function category(id: string): Group | undefined {
+  if (id.startsWith("event-")) return "calendar";
+  if (id.startsWith("task-")) return "tasks";
+  if (id.startsWith("quick-")) return "actions";
   if (id.startsWith("power-") || ["charging", "battery"].includes(id)) return "battery";
   if (id.startsWith("files-")) return "processing";
   if (id.startsWith("media")) return id === "media-error" ? "error" : "media";

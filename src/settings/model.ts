@@ -24,6 +24,7 @@ export function validate(input: unknown): Settings {
   if (!input || typeof input !== "object") return initial;
   const raw = input as Record<string, unknown>;
   if (
+    raw.version !== 5 &&
     raw.version !== 4 &&
     raw.version !== 3 &&
     raw.version !== 2 &&
@@ -53,6 +54,15 @@ export function validate(input: unknown): Settings {
   for (const key of ["order", "hidden", "disabled"] as const) {
     const list = raw[key];
     if (Array.isArray(list)) s[key] = [...new Set(list.filter((id) => initial.order.includes(id)))];
+  }
+  if (
+    raw.version !== 5 &&
+    raw.defaultWidget === "" &&
+    !visible(s).length &&
+    Array.isArray(raw.order)
+  ) {
+    for (const id of initial.order)
+      if (!s.order.includes(id) && !s.disabled.includes(id)) s.disabled.push(id);
   }
   s.order = [...new Set([...s.order, ...initial.order])];
   const options = raw.widgetSettings;

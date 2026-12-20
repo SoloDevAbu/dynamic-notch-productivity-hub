@@ -29,6 +29,22 @@
         )
       )
         throw Error("Inactive player");
+      const personal = request => window.__TAURI_INTERNALS__.invoke("personal",{request});
+      const personalPrefs = (await personal({op:"init"})).prefs;
+      if (personalPrefs.external) throw Error("Unexpected calendar consent");
+      if (await personal({op:"calendars",ask:false}).then(()=>true,()=>false)) throw Error("Disabled calendar read");
+      if (await personal({op:"system",action:"unknown",confirmed:false}).then(()=>true,()=>false)) throw Error("Unexpected system action");
+      await personal({op:"configure",prefs:{...personalPrefs,lead:15}});
+      if ((await personal({op:"init"})).prefs.lead !== 15) throw Error("Planner preferences");
+      for(const event of [true,false]){
+        await personal({op:"save",item:{title:"Leap",event,wall:"2032-02-29T12:00",zone:"America/New_York",minutes:30,repeat:"YEARLY"}});
+        const query={view:event?"events":"all",from:Date.UTC(2032,1,29),to:Date.UTC(2032,2,1),q:"Leap",list:"",offset:0};
+        const result=await personal({op:"query",query});
+        const id=result.items[0]?.id;
+        if (!id||result.items[0].start!==Date.UTC(2032,1,29,17))throw Error("Planner query");
+        if(!event)await personal({op:"change",action:"snooze",id});
+        await personal({op:"change",action:"delete",id});
+      }
       const prefs = await call({ op: "preferences" });
       if (prefs.clipboard.enabled || prefs.notes.shortcut === "Off") throw Error("Module defaults");
       const id = crypto.randomUUID();

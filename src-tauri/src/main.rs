@@ -59,7 +59,10 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
         || old.settings.disabled != next.disabled
         || old.settings.hidden != next.hidden
     {
-        tauri::async_runtime::spawn_blocking(move || hub::live::refresh(&app));
+        tauri::async_runtime::spawn_blocking(move || {
+            hub::live::refresh(&app);
+            hub::personal::refresh(&app);
+        });
     }
     Ok(next)
 }
@@ -175,7 +178,7 @@ fn main() {
                             .is_ok_and(|k| k == *key)
                         {
                             shell::action(app, "toggle");
-                        } else if settings.enabled {
+                        } else if !hub::personal::shortcut(app, *key) && settings.enabled {
                             hub::utilities::shortcut(app, *key);
                         }
                     }
@@ -225,6 +228,7 @@ fn main() {
             hub::productivity,
             hub::tools::file_tools,
             hub::live::live_action,
+            hub::personal::personal,
             hub::utilities::utility,
             bootstrap,
             update,
@@ -238,6 +242,7 @@ fn main() {
         hub::productivity,
         hub::tools::file_tools,
         hub::live::live_action,
+        hub::personal::personal,
         hub::utilities::utility,
         bootstrap,
         update,

@@ -57,7 +57,7 @@ On actual machines, drag multiple files and folders into the collapsed notch, ca
 
 ## Release candidate
 
-Run the full commands above and check both workflow YAML files with actionlint. Run pnpm audit, cargo audit --file src-tauri/Cargo.lock and node scripts/compliance.mjs. Use fresh synthetic profiles. Release tests exercise all nine widgets at 380 × 250, rapid switching, keyboard recovery, reduced motion and offline network assertions. Timer completion must have one compact face throughout the state change. Review every screenshot and switch-performance.json. See [performance](PERFORMANCE.md) for the isolated desktop comparison.
+Run the full commands above and check both workflow YAML files with actionlint. Run pnpm audit, cargo audit --file src-tauri/Cargo.lock and node scripts/compliance.mjs. Use fresh synthetic profiles. Release tests exercise all twelve widgets at 380 × 250, rapid switching, keyboard recovery, reduced motion and offline network assertions. Timer completion must have one compact face throughout the state change. Review every screenshot and switch-performance.json. See [performance](PERFORMANCE.md) for the isolated desktop comparison.
 
 Rust cases cover old schemas, malformed settings quarantine, linked paths, interrupted staging, unknown objects, attached images, clipboard filters, oversize or invalid data and additive restore rollback. To check native backup UI manually, create a note and completed focus session, export, edit the note, import and verify the conflict is skipped. Test cancel, a read-only destination, a truncated file and import into a second empty test account.
 
@@ -74,3 +74,7 @@ Run the [file benchmarks](BENCHMARKS.md#permanent-file-processing-workload). Ins
 ## Live activities
 
 Use tests/live.spec.ts with the preview build only. Explicit local fixtures exercise session changes, partial capabilities, rejected access, concurrent tasks, transfers, file actions and settings. Inspect test-results/live-* screenshots. Native tests cover filesystem notifications, battery edges, media command validation and image limits. Windows also probes the session broker. macOS invokes its scripting bridge with all players excluded. Smoke checks cover live IPC defaults, preferences and rejection of inactive controls. These checks cannot establish player compatibility or verify physical charging events.
+
+## Phase 7 personal productivity
+
+Run the shared suite and inspect personal.spec.ts screenshots. Native smoke exercises disabled calendar permission, preference saving, leap-day offsets, event and task creation, snooze and deletion in temporary storage. Never grant live permissions or run disruptive controls in CI. On disposable accounts verify permission denial and revocation, system sleep, time zone changes, realistic calendar data, hotkey conflicts and notifications. Check original notes and clipboard remain unchanged after conversion.

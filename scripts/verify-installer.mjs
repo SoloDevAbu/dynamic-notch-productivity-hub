@@ -140,9 +140,9 @@ function checkDb(version, seed = false) {
 }
 install(artifact);
 await launch(true);
-checkDb(4, true);
+checkDb(5, true);
 await launch();
-checkDb(4);
+checkDb(5);
 await uninstall();
 if (
   existsSync("previous") &&
@@ -158,7 +158,7 @@ if (
   checkDb(3, true);
   install(artifact, true);
   await launch();
-  checkDb(4);
+  checkDb(5);
   console.log("::notice title=Upgrade::Upgrade from Phase 3 retained the test note");
   await uninstall();
 } else console.log("::warning::Previous artifact unavailable. Upgrade NOT VERIFIED");
@@ -195,6 +195,15 @@ if (process.argv.includes("--measure")) {
     assert.equal(sha(file), ref.sha256, "Unexpected Phase 5 installer");
     candidates.push(["phase5", file]);
   } else console.log("::warning::Phase 5 pair NOT VERIFIED");
+  const name6 =
+    existsSync("reference6") &&
+    readdirSync("reference6").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
+  if (name6) {
+    const file = resolve("reference6", name6);
+    const ref = JSON.parse(readFileSync("benchmarks/phase6.json", "utf8"))[process.platform];
+    assert.equal(sha(file), ref.sha256, "Unexpected Phase 6 installer");
+    candidates.push(["phase6", file]);
+  } else console.log("::warning::Phase 6 pair NOT VERIFIED");
   candidates.push(["after", artifact]);
   for (const [label, file] of candidates) {
     if (existsSync(data)) renameSync(data, data + "-fixture-" + randomUUID());

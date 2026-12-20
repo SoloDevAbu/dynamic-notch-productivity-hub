@@ -31,6 +31,9 @@
   "quietFullscreen": true,
   "labels": true,
   "priority": {
+    "calendar": 3,
+    "tasks": 4,
+    "actions": 2,
     "media": 2,
     "downloads": 2,
     "focus": 1,
