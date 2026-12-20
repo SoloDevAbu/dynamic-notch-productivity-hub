@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "hub": 2,
+  "id": "system",
+  "name": "At a glance",
+  "kind": "system",
+  "permission": "metrics",
+  "items": [
+    "cpu",
+    "memory",
+    "network",
+    "battery"
+  ]
+}

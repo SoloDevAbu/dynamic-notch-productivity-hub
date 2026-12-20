@@ -1,3 +1,4 @@
+import {extensions} from "../studio/packages";
 import { create } from "zustand";
 import { initial, visible, type Settings } from "../settings/model";
 import liveDefaults from "../live/defaults.json";
@@ -315,7 +316,7 @@ export function createEngine() {
         old.settings.initial !== settings.initial ||
         settings.enabled !== old.settings.enabled;
       const widget =
-        visible(settings).includes(old.widget) &&
+        (visible(settings).includes(old.widget)||extensions(settings.studio).has(old.widget)) &&
         old.settings.defaultWidget === settings.defaultWidget
           ? old.widget
           : settings.defaultWidget;
@@ -354,7 +355,7 @@ export function createEngine() {
         rest();
     },
     select(widget: string) {
-      if (visible(get().settings).includes(widget)) set({ widget });
+      if (visible(get().settings).includes(widget)||extensions(get().settings.studio).has(widget)) set({ widget });
     },
     dispose() {
       clearTimeout(timer);

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "hub": 2,
+  "id": "clock",
+  "name": "World clock",
+  "kind": "clock",
+  "permission": "time",
+  "items": [
+    "America/New_York",
+    "Europe/Paris",
+    "Asia/Tokyo"
+  ]
+}

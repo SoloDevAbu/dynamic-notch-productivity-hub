@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "hub": 2,
+  "id": "countdown",
+  "name": "Date countdown",
+  "kind": "countdown",
+  "permission": "time",
+  "items": [
+    "2030-01-01"
+  ]
+}

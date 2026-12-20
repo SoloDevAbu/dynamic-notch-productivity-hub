@@ -11,3 +11,13 @@ it("bounds typed pipelines and stops on failure",async()=>{
  await expect(sequence(f,async(s,i)=>{log.push(s.op);if(i===1)throw Error("stop")})).rejects.toThrow("stop");
  expect(log).toEqual(["resize","convert"]);
 });
+import {extensions,validatePackage,install} from "./packages";
+import clock from "../../examples/widgets/clock.json";
+it("quarantines broken packages and requires explicit permission",()=>{
+ const m=validatePackage(clock);
+ for(const bad of [{schema:0},{hub:3},{permission:"files"},{script:"x"},{items:["../x"]},{items:["https://host"]},{id:"../x"},{kind:"__proto__"}])expect(()=>validatePackage({...m,...bad})).toThrow();
+ const rows=install([],m);
+ expect(()=>install(rows,m)).toThrow();
+ expect(extensions(JSON.stringify({addons:rows})).size).toBe(0);
+ expect(extensions(JSON.stringify({addons:[{enabled:true,manifest:m},{}]})).size).toBe(1)
+});

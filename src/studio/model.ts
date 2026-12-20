@@ -13,7 +13,7 @@ export type Profile={
  quick:{order:string[];pins:string[];hidden:string[];compact:boolean;notify:boolean};
  live:{dnd:boolean;labels:boolean;indicators:number};
 };
-export type Studio={version:1; flows:Flow[];profiles?:Profile[];active?:string;screens?:Record<string,Partial<Settings>>};
+export type Studio={version:1;addons?:import("./packages").Addon[]; flows:Flow[];profiles?:Profile[];active?:string;screens?:Record<string,Partial<Settings>>};
 export const empty:Studio={version:1,flows:[]};
 export const choices:Partial<Record<Step["op"],string[]>>={
  resize:["640","1280","1920","3840"],convert:["webp","png","jpeg"],compress:["70","80","90"],

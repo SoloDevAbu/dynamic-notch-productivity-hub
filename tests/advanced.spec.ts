@@ -72,3 +72,23 @@ test("theme, icon and motion preferences persist",async({page:p},info)=>{
  await expect(p.locator(".notch")).toHaveCSS("background-color","rgb(13, 21, 42)");
  await expect(button(p,"File Shelf")).toContainText("★");
 });
+test("widget install from disk, explicit grants, edit and removal",async({page:p},info)=>{
+ await button(p,"Open settings").click();
+ await button(p,"Extensions").click();
+ await p.getByLabel("Install widget").setInputFiles("examples/widgets/clock.json");
+ await button(p,"Allow time").click();
+ await button(p,"Edit").click();
+ await p.getByLabel("Widget title").fill("Team time");
+ await button(p,"Save widget").click();
+ await p.screenshot({path:info.outputPath("extensions.png")});
+ await p.reload();
+ await button(p,"Team time").click();
+ await expect(p.getByText("Asia/Tokyo")).toBeVisible();
+ await p.screenshot({path:info.outputPath("world-clock.png")});
+ await button(p,"Open settings").click();
+ await button(p,"Extensions").click();
+ await button(p,"Disable").click();
+ await button(p,"Remove").click();
+ await p.reload();
+ await expect(button(p,"Team time")).toHaveCount(0);
+});

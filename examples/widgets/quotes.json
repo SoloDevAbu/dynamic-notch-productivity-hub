@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "hub": 2,
+  "id": "quotes",
+  "name": "Daily quote",
+  "kind": "quotes",
+  "permission": "text",
+  "items": [
+    "A small beginning is still a beginning.",
+    "Make room for one clear thought.",
+    "Choose a task you can finish today."
+  ]
+}

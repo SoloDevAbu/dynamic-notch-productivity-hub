@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "hub": 2,
+  "id": "shortcuts",
+  "name": "Daily shortcuts",
+  "kind": "shortcuts",
+  "permission": "actions",
+  "items": [
+    "note",
+    "reminder",
+    "calendar",
+    "tools",
+    "shelf",
+    "launcher"
+  ]
+}

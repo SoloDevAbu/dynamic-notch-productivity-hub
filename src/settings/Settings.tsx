@@ -59,6 +59,7 @@ import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
 import { CalendarDays, ListChecks, Zap } from "lucide-react";
 const PersonalSettings = lazy(() => import("../personal/Settings"));
+const Extensions=lazy(()=>import("../studio/Extensions"));
 const Look=lazy(()=>import("../studio/Look"));
 const Profiles=lazy(()=>import("../studio/Profiles"));
 const Flows=lazy(()=>import("../studio/Flows"));
@@ -70,6 +71,7 @@ const pages = {
   Behaviour: MousePointer2,
   Display: Monitor,
   Widgets: PanelsTopLeft,
+  Extensions:LayoutGrid,
   "File Shelf": Folder,
   Clipboard,
   "Quick Notes": NotebookPen,
@@ -455,6 +457,7 @@ function PageContent({ page }: { page: Page }) {
           <PersonalSettings page={page} />
         </Suspense>
       );
+    case "Extensions":return <Suspense fallback={null}><Extensions/></Suspense>;
     case "Profiles":return <Suspense fallback={null}><Profiles/></Suspense>;
     case "Workflows":return <Suspense fallback={null}><Flows/></Suspense>;
     case "Storage":
