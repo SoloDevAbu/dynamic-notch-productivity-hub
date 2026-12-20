@@ -8,6 +8,7 @@ use tempfile::tempdir;
 fn plan(op: Op) -> Plan {
     Plan {
         op,
+        media: Default::default(),
         options: Options::default(),
         every: 1,
         pages: String::new(),
@@ -510,4 +511,102 @@ fn extract_corrupt_payload_and_cancelled_output_are_not_published() -> Result<()
     assert!(work(&[&archive], &plan(Op::Extract)).is_err());
     assert_eq!(fs::read_dir(dir.path())?.count(), 2);
     clean(dir.path())
+}
+
+#[test]
+fn media_parameters_are_bounded() {
+    let mut p = plan(Op::Video);
+    for format in [
+        "mp4;rm",
+        "-filter",
+        "../escape",
+        "http://example.com",
+        "m3u8",
+    ] {
+        p.media.format = format.into();
+        assert!(p.validate().is_err());
+    }
+    p.media.format = "mp4".into();
+    assert!(p.validate().is_ok());
+    p.media.height = 9999;
+    assert!(p.validate().is_err());
+}
+
+fn generate(dir: &Path, size: &str, seconds: u32) -> Result<PathBuf> {
+    let path = dir.join(format!("test clip {size}.mp4"));
+    let s = media::program("ffmpeg")?
+        .args([
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("testsrc2=size={size}:duration={seconds}"),
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("sine=duration={seconds}"),
+            "-threads",
+            "2",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+        ])
+        .arg(&path)
+        .status()?;
+    assert!(s.success());
+    Ok(path)
+}
+
+#[test]
+#[ignore = "requires the separate LGPL test kit"]
+fn media_video() -> Result<()> {
+    let tmp = tempdir()?;
+    let path = generate(tmp.path(), "320x240", 3)?;
+    let source = fs::read(&path)?;
+    let flag = AtomicBool::new(false);
+    for format in ["mp4", "avi", "mkv", "mov", "gif", "bmp", "m4a"] {
+        let mut p = plan(match format {
+            "bmp" => Op::Frame,
+            "m4a" => Op::Soundtrack,
+            _ => Op::Video,
+        });
+        p.media.format = format.into();
+        p.media.muted = format == "mp4";
+        p.media.start = 1;
+        p.media.seconds = 1;
+        p.media.height = 360;
+        p.media.rotate = 90;
+        p.media.fps = 15;
+        let out = work(&[&path], &p)?;
+        assert_eq!(out.path.extension().unwrap(), format);
+        if matches!(format, "bmp" | "gif") {
+            assert_eq!(image::image_dimensions(out.path)?, (270, 360));
+        } else {
+            let info = media::probe(&out.path, &flag)?;
+            if format == "mp4" {
+                assert_eq!(info["streams"].as_array().unwrap().len(), 1);
+                assert_eq!(info["streams"][0]["height"], 360);
+                assert_eq!(info["streams"][0]["avg_frame_rate"], "15/1");
+            }
+            if format == "m4a" {
+                assert_eq!(info["streams"][0]["codec_type"], "audio");
+            }
+            assert!(
+                info["format"]["duration"]
+                    .as_str()
+                    .unwrap()
+                    .parse::<f32>()?
+                    < 1.3
+            );
+        }
+        assert_eq!(fs::read(&path)?, source);
+    }
+    let broken = tmp.path().join("malformed.mp4");
+    fs::write(&broken, b"bad")?;
+    assert!(work(&[&broken], &plan(Op::Frame)).is_err());
+    assert!(!tmp
+        .path()
+        .read_dir()?
+        .any(|e| filename(&e.unwrap().path()).starts_with(".notch-")));
+    Ok(())
 }

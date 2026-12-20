@@ -12,6 +12,7 @@ use std::{
 };
 use tauri_plugin_notification::NotificationExt;
 mod archive;
+mod media;
 mod pdf;
 mod pictures;
 mod process;

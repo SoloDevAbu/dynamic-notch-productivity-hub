@@ -6,6 +6,7 @@ export type Options = typeof defaults;
 export type Config = { options: Options; folder: string | null };
 export type Input = { token: string; name: string; size: number; kind: string };
 export const names = {
+  video: 'Video studio', frame:'Extract frame', soundtrack:'Extract audio',
   convert: "Convert",
   resize: "Resize",
   compress: "Compress",
@@ -24,7 +25,10 @@ export const names = {
   optimize: "Compress PDF",
 };
 export type Op = keyof typeof names;
+export const mediaDefaults = {format:"mp4",start:0,seconds:0,height:0,fps:0,rotate:0,quality:1,muted:false,hardware:false};
+export type Media=typeof mediaDefaults;
 export type Plan = {
+ media:Media;
   op: Op;
   options: Options;
   pages: string;
@@ -55,6 +59,8 @@ export type Results = {
   }[];
 };
 export type Info = {
+  streams?: {codec_name:string; width?:number;height?:number;avg_frame_rate?:string; sample_rate?:string; channels?:number}[];
+  duration?:number;
   format?: string;
   width: number;
   height: number;
@@ -69,6 +75,7 @@ export type Info = {
 export function actions(files: Input[]) {
   const all = (kind: string) => files.length > 0 && files.every((i) => i.kind === kind);
   const ops: Op[] = [];
+  if(all("video")) ops.push("video","frame","soundtrack");
   if (all("image")) ops.push("convert", "resize", "compress", "strip", "imagePdf");
   if (all("pdf")) {
     if (files.length > 1) ops.push("merge");
@@ -107,6 +114,7 @@ export function subscribe<T>(name: string, fn: (value: T) => void) {
 export const active = (j: Status) => ["running", "queued"].includes(j.state);
 export const draft = (options: Options, op: Op): Plan => ({
   op,
+  media:{...mediaDefaults},
   options:
     op === "compress" && !["jpeg", "webp", "png"].includes(options.format)
       ? { ...options, format: "jpeg" }
