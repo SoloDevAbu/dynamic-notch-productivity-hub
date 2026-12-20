@@ -309,7 +309,21 @@ export async function connectUtilities() {
           void flushView();
         }
       }
-      off.push(useHub.subscribe(synchronize), useUtils.subscribe(synchronize));
+      // Progress, samples, icon results and elapsed-only ticks cannot change visibility.
+      off.push(
+        useHub.subscribe((s, prior) => {
+          if (
+            s.mode !== prior.mode ||
+            s.widget !== prior.widget ||
+            s.settings !== prior.settings ||
+            s.activity?.id !== prior.activity?.id
+          )
+            synchronize();
+        }),
+        useUtils.subscribe((s, prior) => {
+          if (s.prefs !== prior.prefs || active(s.timer) !== active(prior.timer)) synchronize();
+        }),
+      );
       synchronize();
     }
   } catch (error) {

@@ -1,3 +1,4 @@
+import Fuse from "fuse.js";
 import { expect, test, vi } from "vitest";
 import { append, display, initial, clock, type Entry, type Metric } from "./api";
 import { reading } from "./metrics";
@@ -93,5 +94,47 @@ test("activity priority, shelf drag and editor locks preserve the underlying tim
   } finally {
     hub.dispose();
     vi.useRealTimers();
+  }
+});
+
+test("large catalogue filtering preserves Fuse ordering, duplicate names and typos", () => {
+  const rows = Array.from(
+    { length: 1800 },
+    (_, i) =>
+      ({
+        id: String(i),
+        label:
+          `${["Calendar", "CAFÉ", "Notes", "a😀b", "Studio", "こんにちは"][i % 6]} ${i % 350}`,
+        kind: "app",
+        position: null,
+        recent: null,
+        pinned: false,
+        available: true,
+        custom: false,
+      }) satisfies Entry,
+  );
+  const reference = new Fuse(
+    rows.map((row) => row.label.toLowerCase()),
+    { isCaseSensitive: true, threshold: 0.38, ignoreLocation: true },
+  );
+  const search = createIndex(rows, true);
+  for (const q of [
+    "12",
+    "こんにち",
+    "01900",
+    "scalendar",
+    "CAFÉ",
+    "14",
+    "😀b",
+    "cáfe",
+    "Studo 21",
+    "Studio10",
+    "notes 88",
+    "a".repeat(33),
+    "XYZ",
+  ]) {
+    expect(search(q).map((row) => row.id)).toEqual(
+      reference.search(q.toLowerCase()).map((r) => rows[r.refIndex].id),
+    );
   }
 });

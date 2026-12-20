@@ -400,6 +400,7 @@ fn icon(app: &AppHandle, key: &str) -> Result<Value> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     use std::io::Cursor;
     let rt = app.state::<Runtime>();
+    super::image_access();
     if let Some(image) = rt.icons.lock().unwrap().get(key) {
         return Ok(json!(image));
     }
@@ -408,6 +409,9 @@ fn icon(app: &AppHandle, key: &str) -> Result<Value> {
         return Ok(Value::Null);
     }
     let icon = file_icon_provider::get_file_icon(target, 48)?;
+    if icon.width > 96 || icon.height > 96 {
+        return Ok(Value::Null);
+    }
     let rgba =
         image::RgbaImage::from_raw(icon.width, icon.height, icon.pixels).ok_or("Invalid icon")?;
     let mut data = Cursor::new(Vec::new());
@@ -417,7 +421,9 @@ fn icon(app: &AppHandle, key: &str) -> Result<Value> {
         STANDARD.encode(data.into_inner())
     );
     let mut cache = rt.icons.lock().unwrap();
-    if cache.len() >= 128 {
+    if cache.len() >= 128
+        || image.len() + cache.values().map(String::len).sum::<usize>() > 1024 * 1024
+    {
         cache.clear()
     }
     cache.insert(key.into(), image.clone());

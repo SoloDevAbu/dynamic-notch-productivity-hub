@@ -13,6 +13,32 @@ use geometry::Environment;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
+// Only the disposable release harness opts into local, numeric startup marks.
+static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+fn mark(stage: &'static str) {
+    if let Some(start) = START.get() {
+        use std::io::Write;
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "NOTCH_STAGE {stage} {}",
+            start.elapsed().as_millis()
+        );
+    }
+}
+#[tauri::command]
+fn rendered(window: WebviewWindow, evaluation: u32, mount: u32, frame: u32) {
+    if START.get().is_some() && window.label() == "main" {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr().lock(),"NOTCH_STAGE evaluation {evaluation}\nNOTCH_STAGE mount {mount}\nNOTCH_STAGE frame {frame}");
+        mark("interactive");
+    }
+}
+#[derive(serde::Serialize)]
+struct Bootstrap {
+    #[serde(flatten)]
+    snapshot: Snapshot,
+    profiling: bool,
+}
 #[derive(Clone, serde::Serialize)]
 struct Snapshot {
     settings: Settings,
@@ -24,8 +50,12 @@ fn snapshot(app: &AppHandle) -> Snapshot {
     app.state::<State>().lock().unwrap().clone()
 }
 #[tauri::command]
-fn bootstrap(app: AppHandle) -> Snapshot {
-    snapshot(&app)
+fn bootstrap(app: AppHandle) -> Bootstrap {
+    mark("bootstrap");
+    Bootstrap {
+        snapshot: snapshot(&app),
+        profiling: START.get().is_some(),
+    }
 }
 
 fn publish(app: &AppHandle, next: Snapshot) {
@@ -50,6 +80,7 @@ fn apply_changes(
     next.validate()?;
     let environment = geometry::inspect(&app, &next, String::new())?;
     if backup {
+        next.check_import(&old.settings)?;
         config::before_import(&app, Some(&old.settings))?;
     }
     if let Err(error) =
@@ -128,7 +159,8 @@ fn resize(
     drop(s);
     platform::place(&window, frame, &d)?;
     if !window.is_visible().unwrap_or(false) {
-        window.show().map_err(|e| e.to_string())?
+        window.show().map_err(|e| e.to_string())?;
+        mark("shown");
     }
     Ok(())
 }
@@ -182,14 +214,24 @@ fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
     shell::settings(window.app_handle());
     let handle = window.app_handle().clone();
     std::thread::spawn(move || {
-        for _ in 0..200 {
-            if handle
-                .get_webview_window("settings")
-                .is_some_and(|w| w.is_visible().unwrap_or(false))
-            {
-                println!("Native check passed");
-                handle.exit(0);
-                return;
+        let mut opened = 0;
+        let mut closing = false;
+        for _ in 0..400 {
+            let window = handle.get_webview_window("settings");
+            if closing && window.is_none() {
+                closing = false;
+                shell::settings(&handle);
+            } else if !closing {
+                if let Some(w) = window.filter(|w| w.is_visible().unwrap_or(false)) {
+                    opened += 1;
+                    if opened == 3 {
+                        println!("Native check passed");
+                        handle.exit(0);
+                        return;
+                    }
+                    closing = true;
+                    let _ = w.close();
+                }
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
@@ -202,6 +244,10 @@ fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
 struct SmokePreferences(tempfile::TempDir);
 
 fn main() {
+    if std::env::var("NOTCH_PROFILE_STARTUP").as_deref() == Ok("1") {
+        let _ = START.set(std::time::Instant::now());
+        mark("main");
+    }
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             shell::settings(app)
@@ -236,13 +282,31 @@ fn main() {
                 })
                 .build(),
         )
+        .on_page_load(|view, payload| {
+            if view.label() == "main" {
+                match payload.event() {
+                    tauri::webview::PageLoadEvent::Started => mark("navigation"),
+                    tauri::webview::PageLoadEvent::Finished => mark("loaded"),
+                }
+            }
+            #[cfg(feature = "smoke")]
+            if view.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
+                view.eval(include_str!("smoke.js"))
+                    .expect("inject native smoke check");
+            }
+        })
         .setup(|app| {
+            mark("setup");
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             #[cfg(feature = "smoke")]
             app.manage(SmokePreferences(tempfile::tempdir()?));
             shell::setup(app.handle())?;
+            mark("shell");
             hub::setup(app.handle());
+            mark("services");
             #[cfg(feature = "smoke")]
             {
                 let handle = app.handle().clone();
@@ -267,30 +331,21 @@ fn main() {
             _ => {}
         });
     #[cfg(feature = "smoke")]
-    let builder = builder
-        .on_page_load(|window, payload| {
-            if window.label() == "main"
-                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
-            {
-                window
-                    .eval(include_str!("smoke.js"))
-                    .expect("inject native smoke check");
-            }
-        })
-        .invoke_handler(tauri::generate_handler![
-            hub::productivity,
-            hub::tools::file_tools,
-            hub::live::live_action,
-            hub::personal::personal,
-            hub::utilities::utility,
-            bootstrap,
-            transfer_settings,
-            update,
-            resize,
-            interactive,
-            open_settings,
-            smoke_passed
-        ]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        hub::productivity,
+        hub::tools::file_tools,
+        hub::live::live_action,
+        hub::personal::personal,
+        hub::utilities::utility,
+        bootstrap,
+        rendered,
+        transfer_settings,
+        update,
+        resize,
+        interactive,
+        open_settings,
+        smoke_passed
+    ]);
     #[cfg(not(feature = "smoke"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         hub::productivity,
@@ -299,19 +354,22 @@ fn main() {
         hub::personal::personal,
         hub::utilities::utility,
         bootstrap,
+        rendered,
         transfer_settings,
         update,
         resize,
         interactive,
         open_settings
     ]);
-    builder
+    mark("builder");
+    let application = builder
         .build(tauri::generate_context!())
-        .expect("launch Dynamic Notch")
-        .run(|_app, _event| {
-            #[cfg(target_os = "macos")]
-            if matches!(_event, tauri::RunEvent::Reopen { .. }) {
-                shell::settings(_app)
-            }
-        });
+        .expect("launch Dynamic Notch");
+    mark("plugins");
+    application.run(|_app, _event| {
+        #[cfg(target_os = "macos")]
+        if matches!(_event, tauri::RunEvent::Reopen { .. }) {
+            shell::settings(_app)
+        }
+    });
 }

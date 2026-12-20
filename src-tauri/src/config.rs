@@ -157,6 +157,45 @@ impl Settings {
         }
         Ok(())
     }
+    pub fn check_import(&self, old: &Self) -> Result<(), String> {
+        if self
+            .bindings
+            .iter()
+            .any(|(key, value)| old.bindings.get(key) != Some(value))
+            || ["media", "downloads", "system"].iter().any(|id| {
+                let was_disabled = old.disabled.iter().any(|k| k == id);
+                let was_hidden = old.hidden.iter().any(|k| k == id);
+                (was_disabled && !self.disabled.iter().any(|k| k == id))
+                    || (*id != "system" && was_hidden && !self.hidden.iter().any(|k| k == id))
+            })
+        {
+            return Err("Import cannot activate an integration or shortcut".into());
+        }
+        let parse = |s: &Self| serde_json::from_str::<Value>(&s.studio).unwrap_or(Value::Null);
+        let prior = parse(old);
+        let next = parse(self);
+        for key in ["addons", "flows"] {
+            for row in next[key].as_array().into_iter().flatten() {
+                if prior[key].as_array().is_some_and(|list| list.contains(row)) {
+                    continue;
+                }
+                let forbidden = if key == "addons" {
+                    row["enabled"] != false
+                } else {
+                    row["steps"]
+                        .as_array()
+                        .is_none_or(|steps| steps.iter().any(|s| s["op"] == "launch"))
+                        || row["id"]
+                            .as_str()
+                            .is_some_and(|id| self.bindings.contains_key(&format!("flow:{id}")))
+                };
+                if forbidden {
+                    return Err("Unapproved extension or workflow".into());
+                }
+            }
+        }
+        Ok(())
+    }
     pub fn migrate(mut raw: Value) -> Result<Self, String> {
         let obj = raw.as_object_mut().ok_or("Invalid settings document")?;
         if !obj.contains_key("version") || obj["version"] == 0 {
@@ -255,6 +294,13 @@ fn recover(path: &Path) -> Result<Settings, String> {
     }
 }
 fn persist(path: &Path, s: &Settings) -> Result<(), String> {
+    write_settings(path, s, |temp| temp.sync_all())
+}
+fn write_settings(
+    path: &Path,
+    s: &Settings,
+    sync: impl FnOnce(&fs::File) -> std::io::Result<()>,
+) -> Result<(), String> {
     s.validate()?;
     let dir = path.parent().ok_or("Missing settings folder")?;
     let save = || -> std::io::Result<()> {
@@ -262,7 +308,10 @@ fn persist(path: &Path, s: &Settings) -> Result<(), String> {
         let mut temp = tempfile::NamedTempFile::new_in(dir)?;
         serde_json::to_writer(&mut temp, &serde_json::json!({"settings":s}))?;
         temp.flush()?;
-        temp.as_file().sync_all()?;
+        if temp.as_file().metadata()?.len() > 1024 * 1024 {
+            return Err(std::io::Error::other("Settings too large"));
+        }
+        sync(temp.as_file())?;
         temp.persist(path)?;
         Ok(())
     };
@@ -303,6 +352,40 @@ pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn interrupted_or_full_disk_preserves_prior_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE);
+        let old = Settings::default();
+        persist(&path, &old).unwrap();
+        let next = Settings {
+            pinned: !old.pinned,
+            ..old.clone()
+        };
+        for reason in [
+            std::io::ErrorKind::StorageFull,
+            std::io::ErrorKind::Interrupted,
+        ] {
+            assert!(write_settings(&path, &next, |_| Err(reason.into())).is_err());
+            assert_eq!(read(&path).unwrap(), old);
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
+    }
+    #[test]
+    fn import_is_inert() {
+        let old = Settings::default();
+        let mut s = old.clone();
+        s.bindings.insert("profile:Work".into(), 1);
+        assert!(s.check_import(&old).is_err());
+        s.bindings.clear();
+        for studio in [
+            json!({"version":1,"flows":[],"addons":[{"enabled":true}]}),
+            json!({"version":1,"flows":[{"steps":[{"op":"launch"}]}]}),
+        ] {
+            s.studio = studio.to_string();
+            assert!(s.check_import(&old).is_err());
+        }
+    }
     #[test]
     fn damaged_preferences_and_old_widgets() {
         let dir = tempfile::tempdir().unwrap();

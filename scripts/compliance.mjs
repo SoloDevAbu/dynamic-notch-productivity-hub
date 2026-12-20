@@ -44,6 +44,32 @@ const allowed = new Set([
   "Unlicense",
   "Apache-2.0 WITH LLVM-exception",
 ]);
+// These locked subpackages share the license text in the named parent distribution.
+// Require an exact version on both ends, including optional native build tools.
+const parents = new Map([
+  ["cargo:libappindicator-sys@0.9.0", "cargo:libappindicator@0.9.0"],
+  ...["i686", "x86_64"].map((arch) => [
+    "cargo:winapi-" + arch + "-pc-windows-gnu@0.4.0",
+    "cargo:winapi@0.3.9",
+  ]),
+]);
+for (const os of ["linux-x64", "darwin-arm64", "win32-x64"]) {
+  const native = os === "linux-x64" ? os + "-gnu" : os === "win32-x64" ? os + "-msvc" : os;
+  parents.set("npm:@esbuild/" + os + "@0.28.2", "npm:esbuild@0.28.2");
+  parents.set("npm:@biomejs/cli-" + os + "@2.6.11", "npm:@biomejs/biome@2.6.11");
+  parents.set("npm:@tauri-apps/cli-" + native + "@2.12.6", "npm:@tauri-apps/cli@2.12.6");
+  parents.set("npm:@tailwindcss/oxide-" + native + "@4.3.5", "npm:tailwindcss@4.3.5");
+}
+parents.set("npm:@tailwindcss/oxide-wasm32-wasi@4.3.5", "npm:tailwindcss@4.3.5");
+const supplemental = {};
+const attribution = readFileSync("docs/THIRD_PARTY_LICENSES.md", "utf8");
+function supplement(ref, source, body) {
+  if (!body?.trim()) throw Error("Missing supplemental notice for " + ref);
+  supplemental[ref] = source;
+  const text = source + "\n\n" + body.trim();
+  if (!notices.has(text)) notices.set(text, new Set());
+  notices.get(text).add(ref);
+}
 function add(type, name, version, license, dir) {
   const ref = type + ":" + name + "@" + version;
   const expression = (license || "UNKNOWN").replace(/\s*\/\s*/g, " OR ");
@@ -70,8 +96,47 @@ function add(type, name, version, license, dir) {
   }
   if (!found) {
     const extra = upstream.find((v) => v.packages.includes(ref));
-    if (!extra) missing.push(ref);
+    if (/^cargo:r-efi@(5\.3|7\.2)\.0$/.test(ref)) {
+      const authors = readFileSync(join(dir, "AUTHORS"), "utf8");
+      if (!authors.includes("AUTHORS-MIT:") || !authors.includes("COPYRIGHT:")) throw Error(ref);
+      supplement(
+        ref,
+        "Crate AUTHORS (MIT option)",
+        authors.split("AUTHORS-ASL:")[0] + "COPYRIGHT:" + authors.split("COPYRIGHT:")[1],
+      );
+    } else if (ref === "cargo:file_icon_provider@1.0.3" || ref === "npm:stackback@0.0.2") {
+      // No standalone license upstream. Keep the distinction explicit for legal review.
+      const isStack = name === "stackback";
+      const mit = attribution
+        .split("## Additional attribution")[1]
+        .split("The Servo Project")[0]
+        .trim();
+      const v8 = isStack
+        ? readFileSync(join(dir, "formatstack.js"), "utf8").split("function FormatStackTrace")[0]
+        : "";
+      if (isStack && !v8.includes("Copyright 2012")) throw Error(ref);
+      supplement(
+        ref,
+        "Supplemental MIT text based on manifest. No standalone file in package.",
+        isStack
+          ? "stackback by Roman Shtylman\n" +
+              mit.slice(mit.indexOf("Permission is hereby")) +
+              "\n\n" +
+              v8
+          : mit,
+      );
+    } else if (ref === "cargo:selectors@0.38.0" || ref === "cargo:selectors@0.41.0") {
+      const css = packages.find((p) => p.name === "cssparser" && p.version === "0.38.0");
+      const mpl = readFileSync(join(dirname(css.manifest_path), "LICENSE"), "utf8");
+      if (!mpl.startsWith("Mozilla Public License Version 2.0")) throw Error(ref);
+      supplement(
+        ref,
+        "Servo Project Developers. Standard MPL 2.0 text from cssparser 0.38.0 LICENSE",
+        mpl,
+      );
+    } else if (!extra) missing.push(ref);
     else {
+      supplemental[ref] = extra.sources;
       const body = extra.sources.join("\n") + "\n\n" + extra.text;
       if (!notices.has(body)) notices.set(body, new Set());
       notices.get(body).add(ref);
@@ -86,6 +151,15 @@ for (const group of Object.values(licenses))
       const { name, version } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
       add("npm", name, version, entry.license, dir);
     }
+for (const ref of [...missing]) {
+  const parent = parents.get(ref);
+  if (!parent) continue;
+  const entries = [...notices].filter(([, refs]) => refs.has(parent));
+  if (!entries.length) continue;
+  for (const [, refs] of entries) refs.add(ref);
+  supplemental[ref] = "Parent distribution " + parent;
+  missing.splice(missing.indexOf(ref), 1);
+}
 mkdirSync("reports", { recursive: true });
 mkdirSync("src-tauri/notices", { recursive: true });
 const inventory = components.map((c) => c["bom-ref"] + " " + c.licenses[0].expression).sort();
@@ -93,9 +167,17 @@ writeFileSync(
   "reports/sbom.cdx.json",
   JSON.stringify({ bomFormat: "CycloneDX", specVersion: "1.5", version: 1, components }, null, 2),
 );
-writeFileSync("reports/licenses.json", JSON.stringify({ inventory, missing, rejected }, null, 2));
+writeFileSync(
+  "reports/licenses.json",
+  JSON.stringify({ inventory, missing, rejected, supplemental }, null, 2),
+);
 const sections = [
   inventory.join("\n"),
+  "Supplemental sources by package\n" +
+    Object.entries(supplemental)
+      .map(([ref, src]) => ref + " — " + src)
+      .sort()
+      .join("\n"),
   "Additional attributions and licenses\n" + readFileSync("docs/THIRD_PARTY_LICENSES.md", "utf8"),
   ...Array.from(notices, ([body, refs]) => [...refs].sort().join(", ") + "\n\n" + body),
 ];
@@ -109,8 +191,9 @@ console.log(
   components.length,
   "packages,",
   missing.length,
-  "with no collected license file,",
+  "with no license coverage (including supplemental notices),",
   rejected.length,
   "unapproved expressions",
 );
+if (missing.length) throw Error("Unresolved notices: " + missing.join(", "));
 if (rejected.length) throw Error(rejected.join(", "));

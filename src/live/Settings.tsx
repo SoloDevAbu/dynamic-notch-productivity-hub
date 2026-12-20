@@ -1,7 +1,9 @@
 import * as Switch from "@radix-ui/react-switch";
 import { useLive, send, configure, type Options } from "./api";
 export default function LiveSettings({ page }: { page: string }) {
-  const { prefs: p, folders, media } = useLive();
+  const p = useLive((s) => s.prefs),
+    folders = useLive((s) => s.folders),
+    media = useLive((s) => s.media);
   const flag = (key: keyof Options, title: string, detail?: string) => (
     <div className="row">
       <div>

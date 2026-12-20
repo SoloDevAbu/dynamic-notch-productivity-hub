@@ -274,25 +274,26 @@ export function publish(patch: Partial<State>) {
 }
 export async function connectPersonal() {
   const off: (() => void)[] = [];
-  if (native) {
-    off.push(
-      await listen<Agenda[]>("agenda", (e) => publish({ agenda: e.payload })),
-      await listen("planner-changed", refresh),
-      await listen<Prefs>("personal-prefs", (e) => {
-        publish({ prefs: e.payload });
-        refresh();
-      }),
-    );
-    if (!preferencesWindow)
-      off.push(
-        await listen<string>(
-          "quick-action",
-          (e) => void import("./run").then((m) => m.run(e.payload)),
-        ),
-      );
-  }
-  if (import.meta.env.MODE !== "desktop") off.push((await import("../preview/personal")).connect());
   try {
+    if (native) {
+      off.push(await listen<Agenda[]>("agenda", (e) => publish({ agenda: e.payload })));
+      off.push(await listen("planner-changed", refresh));
+      off.push(
+        await listen<Prefs>("personal-prefs", (e) => {
+          publish({ prefs: e.payload });
+          refresh();
+        }),
+      );
+      if (!preferencesWindow)
+        off.push(
+          await listen<string>(
+            "quick-action",
+            (e) => void import("./run").then((m) => m.run(e.payload)),
+          ),
+        );
+    }
+    if (import.meta.env.MODE !== "desktop")
+      off.push((await import("../preview/personal")).connect());
     publish(await call<State>({ op: "init" }));
   } catch (e) {
     for (const f of off) f();

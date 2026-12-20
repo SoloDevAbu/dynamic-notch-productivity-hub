@@ -114,12 +114,12 @@ export function Notch() {
   const environment = useHub((state) => state.environment);
   const phase = useHub((state) => state.phase);
   const generation = useHub((state) => state.generation);
-  const activity = useHub((state) => state.activity);
+  const activity = useHub((state) => (state.mode === "expanded" ? undefined : state.activity));
   const [width, setWidth] = useState(innerWidth);
   const reduced = Boolean(useReducedMotion()) || s.reduced;
   const d = environment?.selected;
   const target = dimensions(mode, s, d, native ? Infinity : width);
-  const multiple = useHub((s) => s.activities.length > 1);
+  const multiple = useHub((s) => s.mode !== "expanded" && s.activities.length > 1);
   if (activity && (mode === "activity" || mode === "compact")) {
     target.width = Math.min(
       native ? Infinity : width,

@@ -129,6 +129,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             Settings::default()
         })
     };
+    crate::mark("preferences");
     s.bindings.retain(|_, n| {
         let ok = app.global_shortcut().register(chord(*n).as_str()).is_ok();
         if !ok {
@@ -175,6 +176,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     // Coalesce wake and display changes, and avoid any webview work on unchanged samples.
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_secs(3));
+        crate::hub::expire_images(&handle);
         let app = handle.clone();
         let (done, ack) = std::sync::mpsc::sync_channel::<()>(0);
         if handle

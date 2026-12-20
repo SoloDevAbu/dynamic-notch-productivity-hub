@@ -71,6 +71,12 @@ function install(file, upgrade = false) {
   }
   assert(existsSync(exe), "Missing installed executable at " + exe);
   if (file === artifact) {
+    const codecs = readdirSync(installDir, { recursive: true }).filter((name) =>
+      /^(?:ffmpeg|ffprobe|ffplay)(?:\.exe)?$|^(?:lib)?(?:avcodec|avformat|avutil|swscale|swresample)(?:[.-].*)?\.(?:dll|dylib)$/i.test(
+        basename(name),
+      ),
+    );
+    assert.equal(codecs.length, 0, "Unexpected media kit payload");
     const resources = win ? installDir : join(installDir, "Contents/Resources");
     assert(
       existsSync(join(resources, "notices/THIRD-PARTY.txt")),

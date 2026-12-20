@@ -84,3 +84,17 @@ it("configuration migration, permissions, IDs and redaction", () => {
   ])
     expect(() => parse(JSON.stringify(v))).toThrow();
 });
+
+it("imports cannot inherit profile shortcuts or wake suppressed integrations", () => {
+  const studio = { version: 1 as const, flows: [] };
+  const prefs = { ...initial, bindings: { "profile:Work": 3 } };
+  const incoming = {
+    version: 2 as const,
+    profiles: [{ ...capture("Work", "Work"), bindings: {} }],
+  };
+  expect(merge(incoming, studio, prefs, true).bindings).toEqual({});
+  expect(merge(incoming, studio, prefs, false).bindings).toEqual(prefs.bindings);
+  expect(() =>
+    merge({ version: 2, widgets: { hidden: [] } }, studio, { ...prefs, hidden: ["media"] }, true),
+  ).toThrow();
+});

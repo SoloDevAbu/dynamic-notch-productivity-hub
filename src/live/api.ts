@@ -76,9 +76,10 @@ function update(data: Snapshot, id = useLive.getState().selected) {
   const current = choose(sessions, selected, p.preferred);
   for (const s of sessions) s.stamp ??= Date.now();
   const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-  useLive.setState({ ...data, prefs: same(p, prev.prefs) ? prev.prefs : p, selected, current });
+  const prefs = same(p, prev.prefs) ? prev.prefs : p;
+  useLive.setState({ ...data, prefs, selected, current });
   if (preferencesWindow) return;
-  if (p !== prev.prefs) engine.preferences(p);
+  if (prefs !== prev.prefs) engine.preferences(prefs);
   const present = (id: string, title: string, persistent = true) =>
     engine.present({
       id,

@@ -118,3 +118,18 @@ test("reports failures and pending jobs separately and omits expired artifact by
   assert.match(lines[1], /queued.*pending/);
   assert.equal(lines[2], "1 live artifacts, 20 bytes");
 });
+
+import { memoryParts } from "./native-perf.mjs";
+test("helper attribution preserves overlapping resident totals and separates private commit", () => {
+  const rows = ["browser", "renderer", "renderer", "gpu-process", "unknown"].map((role, pid) => ({
+    pid,
+    role,
+    ram: 1000000,
+    commit: 500000,
+  }));
+  assert.deepEqual(memoryParts(rows, 0), {
+    roles: { main: 1, renderer: 2, "gpu-process": 1, other: 1 },
+    privateCommitMB: 2.5,
+  });
+  assert.equal(memoryParts([{ pid: 1, ram: 1 }], 1).privateCommitMB, null);
+});

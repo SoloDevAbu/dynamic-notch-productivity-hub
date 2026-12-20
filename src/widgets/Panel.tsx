@@ -57,7 +57,7 @@ function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
 
 export function Panel({ reduced }: { reduced: boolean }) {
   const s = useHub((state) => state.settings);
-  const activity = useHub((state) => state.activity);
+  const notice = useHub(({ activity }) => (activity?.persistent ? undefined : activity?.title));
   const id = useHub((state) => state.widget);
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => release.current?.(), []);
@@ -75,9 +75,9 @@ export function Panel({ reduced }: { reduced: boolean }) {
       <header>
         <Icon className="accent" size={20} />
         <h1>{w?.name ?? "Widgets"}</h1>
-        {activity && !activity.persistent ? (
+        {notice ? (
           <span role="status" className="notice">
-            {activity.title}
+            {notice}
           </span>
         ) : null}
         <div className="flex-1" />

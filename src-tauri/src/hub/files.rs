@@ -171,8 +171,14 @@ struct Preview {
     len: u64,
     url: String,
 }
+static CACHE: Mutex<Vec<Preview>> = Mutex::new(Vec::new());
+pub(super) fn expire_previews() {
+    if let Ok(mut cache) = CACHE.try_lock() {
+        cache.clear();
+    }
+}
 pub fn shelf_thumbnail(path: PathBuf) -> Result<Value> {
-    static CACHE: Mutex<Vec<Preview>> = Mutex::new(Vec::new());
+    super::image_access();
     let metadata = path.metadata()?;
     let Ok(modified) = metadata.modified() else {
         return thumbnail(path, false);
