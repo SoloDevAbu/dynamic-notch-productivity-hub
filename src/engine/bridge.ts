@@ -9,7 +9,7 @@ export const preferencesWindow = native && location.search.includes("settings");
 type Snapshot = { settings: Settings; environment: Environment };
 type Bounds = { width: number; height: number; radius: number; visible: boolean };
 interface Commands {
-  bootstrap: [undefined, Snapshot];
+  bootstrap: [undefined, Snapshot & { profiling: boolean }];
   resize: [Bounds, undefined];
   open_settings: [undefined, undefined];
   interactive: [{ active: boolean }, undefined];
@@ -28,12 +28,13 @@ export async function connect() {
     engine.configure(validate({ ...settings, ...pending }), start);
     engine.environment(environment);
   }
+  const registrations: Promise<() => void>[] = [];
   try {
-    subscriptions.push(await listen<Snapshot>("preferences", (e) => receive(e.payload)));
-    subscriptions.push(await listen<string>("problem", (e) => problem(e.payload)));
+    registrations.push(listen<Snapshot>("preferences", (e) => receive(e.payload)));
+    registrations.push(listen<string>("problem", (e) => problem(e.payload)));
     if (!preferencesWindow) {
-      subscriptions.push(
-        await listen<"toggle" | "expand" | "outside" | "hide" | "show">("action", (e) => {
+      registrations.push(
+        listen<"toggle" | "expand" | "outside" | "hide" | "show">("action", (e) => {
           engine.send(e.payload);
           if (
             (e.payload === "toggle" || e.payload === "expand") &&
@@ -42,20 +43,27 @@ export async function connect() {
             focus(true);
         }),
       );
-      subscriptions.push(
-        await listen<Activity & { duration: number }>("activity", (e) =>
+      registrations.push(
+        listen<Activity & { duration: number }>("activity", (e) =>
           engine.present({ ...e.payload, expires: Date.now() + e.payload.duration }),
         ),
       );
       for (const type of [TauriEvent.DRAG_ENTER, TauriEvent.DRAG_LEAVE, TauriEvent.DRAG_DROP]) {
-        subscriptions.push(
-          await listen(type, () =>
+        registrations.push(
+          listen(type, () =>
             engine.send(type === TauriEvent.DRAG_ENTER ? "drop" : "endDrop"),
           ),
         );
       }
     }
-    receive(await call("bootstrap", undefined), true);
+    // Register in one turn. Settle every registration so partial failures can unwind.
+    const results = await Promise.allSettled(registrations);
+    for (const r of results) if (r.status === "fulfilled") subscriptions.push(r.value);
+    const failed = results.find((r) => r.status === "rejected");
+    if (failed) throw failed.reason;
+    const state = await call("bootstrap", undefined);
+    profiling = state.profiling && !preferencesWindow;
+    receive(state, true);
     return () =>
       subscriptions.forEach((off) => {
         off();
@@ -132,6 +140,8 @@ export function change(changes: Partial<Settings>) {
 }
 
 // Only the newest animation frame matters while a native move is outstanding.
+let profiling = false;
+const evaluated = Math.round(performance.now());
 let moving = false;
 let placed = "";
 let lastDisplay: Environment | undefined;
@@ -154,7 +164,15 @@ export async function syncFrame(bounds: Bounds) {
         ...[frame.width, frame.height, frame.radius].map((n) => Math.round(n * scale)),
       ].join("/");
       if (lastDisplay === environment && placed === key) continue;
+      const mount = profiling ? Math.round(performance.now()) : 0;
       await call("resize", frame);
+      if (profiling && frame.visible) {
+        profiling = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (document.querySelector("[data-mode]:not([data-mode=hidden])"))
+            void invoke("rendered", { evaluation: evaluated, mount, frame: Math.round(performance.now()) }).catch(problem);
+        }));
+      }
       lastDisplay = environment;
       placed = key;
     }

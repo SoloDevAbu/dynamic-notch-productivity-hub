@@ -72,6 +72,7 @@ pub fn setup(app: &AppHandle) {
             .map(|p| p.join("productivity"))
     };
     let mut storage = root.and_then(|path| Db::open(path).ok());
+    crate::mark("database");
     let mut watch = None;
     if let Some(d) = storage.as_mut() {
         #[cfg(feature = "smoke")]

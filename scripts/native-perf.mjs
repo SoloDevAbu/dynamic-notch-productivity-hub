@@ -146,8 +146,21 @@ export async function measure(exe, database, label) {
       );
       const before = new Set(snapshot().map((r) => r.pid));
       const start = performance.now();
-      const proc = spawn(exe, [], { stdio: "ignore" });
+      const trace = label === "after" && ["cold","warm"].includes(mode);
+      const proc = spawn(exe, [], trace ? {
+        stdio: ["ignore","ignore","pipe"],
+        env: { ...process.env, NOTCH_PROFILE_STARTUP:"1" },
+      } : { stdio:"ignore" });
       const sample = { mode, readings: [] };
+      if(trace){
+        sample.marks={};
+        createInterface({input:proc.stderr}).on("line",line=>{
+          const match=/^NOTCH_STAGE ([a-z]+) (\d+)$/.exec(line);
+          if(!match || Object.hasOwn(sample.marks,match[1])) return;
+          sample.marks[match[1]]=Number(match[2]);
+          if(match[1]==="interactive") sample.interactive=round(performance.now()-start);
+        });
+      }
       try {
         await once(proc, "spawn");
         const minimum = active ? 400 : 100;
@@ -187,6 +200,7 @@ export async function measure(exe, database, label) {
           }
         }
         report.samples.push(sample);
+        if(trace) console.log("::notice title=Startup "+report.samples.length+"::"+JSON.stringify({mode,geometry:sample.startup,interactive:sample.interactive??null,marks:sample.marks}));
         if(label === "after" && sample.readings.length){
           console.log("::notice title=Footprint " + mode + "::"+JSON.stringify(sample.readings.map(r=>[r.roles,r.privateCommitMB])));
         }

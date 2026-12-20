@@ -129,6 +129,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             Settings::default()
         })
     };
+    crate::mark("preferences");
     s.bindings.retain(|_, n| {
         let ok = app.global_shortcut().register(chord(*n).as_str()).is_ok();
         if !ok {
