@@ -1,5 +1,5 @@
-import {extensions} from "../studio/packages";
-import {createElement,lazy, type ComponentType } from "react";
+import { extensions } from "../studio/packages";
+import { createElement, lazy, type ComponentType } from "react";
 import {
   CalendarDays,
   ListChecks,
@@ -165,14 +165,27 @@ export const registry = buildRegistry(
   })),
 );
 
-const Extension=lazy(()=>import("../studio/Extension"));
-let source:ReturnType<typeof extensions>|undefined;
-const slots=new Map<string,Widget>();
-export function resolveWidget(id:string,raw:string){
- if(!id.startsWith("ext:"))return registry.get(id);
- const entries=extensions(raw);
- if(entries!==source){slots.clear();source=entries}
- const m=entries.get(id);
- if(m&&!slots.has(id))slots.set(id,{id,name:m.name,icon:LayoutGrid,description:m.name,permissions:[m.permission],capabilities:[m.kind],priority:registry.size+slots.size,Expanded:()=>createElement(Extension,{id})});
- return slots.get(id)
+const Extension = lazy(() => import("../studio/Extension"));
+let source: ReturnType<typeof extensions> | undefined;
+const slots = new Map<string, Widget>();
+export function resolveWidget(id: string, raw: string) {
+  if (!id.startsWith("ext:")) return registry.get(id);
+  const entries = extensions(raw);
+  if (entries !== source) {
+    slots.clear();
+    source = entries;
+  }
+  const m = entries.get(id);
+  if (m && !slots.has(id))
+    slots.set(id, {
+      id,
+      name: m.name,
+      icon: LayoutGrid,
+      description: m.name,
+      permissions: [m.permission],
+      capabilities: [m.kind],
+      priority: registry.size + slots.size,
+      Expanded: () => createElement(Extension, { id }),
+    });
+  return slots.get(id);
 }

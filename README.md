@@ -1,6 +1,13 @@
 # Dynamic Notch
 
-An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 1.3.0-rc.1 is an unsigned internal candidate for the twelve widgets below. No account, telemetry, CDN or network service is required.
+An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Version 2.0.0-rc.1 is an unsigned internal candidate with twelve built-in widgets and local extensions. No account, telemetry, CDN or network service is required.
+
+## Version 2 highlights
+
+- Run [video and audio jobs](docs/MULTIMEDIA.md) in Quick File Tools. **Install the separate offline media kit first.** No FFmpeg binaries ship in this candidate.
+- Build [workflows](docs/WORKFLOWS.md) in Settings and run them from Quick Actions. [Profiles](docs/PROFILES.md) switch the workspace without copying personal data.
+- Try Appearance, Extensions and Import & export in Settings. [Five example widgets](examples/widgets) demonstrate the [declarative format](docs/EXTENSIONS.md).
+- See [testing](docs/TESTING.md), [performance](docs/BENCHMARKS.md) and [release limits](docs/KNOWN_LIMITATIONS.md).
 
 ## Use the notch
 

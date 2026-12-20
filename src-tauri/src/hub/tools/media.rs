@@ -18,6 +18,8 @@ pub struct Media {
     pub rotate: u16,
     pub muted: bool,
     pub hardware: bool,
+    #[serde(rename = "lowPower")]
+    pub low_power: bool,
     pub quality: u8,
     pub rate: u32,
     pub channels: u8,
@@ -80,7 +82,7 @@ pub(super) fn program(name: &str) -> Result<Process> {
         .args(["-v", "error", "-max_alloc", "268435456"]);
     Ok(cmd)
 }
-fn input(cmd: &mut Process, path: &Path) -> Result<()> {
+fn input(cmd: &mut Process, path: &Path, threads: &str) -> Result<()> {
     local(path)?;
     if !path.is_file() || !matches!(kind(path).as_str(), "video" | "audio") {
         return Err("Select local media files".into());
@@ -91,7 +93,7 @@ fn input(cmd: &mut Process, path: &Path) -> Result<()> {
         "-format_whitelist",
         "mov,matroska,avi,mp3,wav,flac,aac,ogg",
         "-threads",
-        "2",
+        threads,
         "-i",
     ])
     .arg(path);
@@ -167,7 +169,7 @@ fn invoke(
 pub fn probe(path: &Path, cancel: &AtomicBool) -> Result<Value> {
     let mut cmd = program("ffprobe")?;
     cmd.args(["-of","json","-show_entries","format=duration,bit_rate:stream=codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels"]);
-    input(&mut cmd, path)?;
+    input(&mut cmd, path, "1")?;
     let raw = invoke(&mut cmd, cancel, None)?;
     let info: Value = serde_json::from_slice(&raw)?;
     let streams = info["streams"].as_array().ok_or("Missing media streams")?;
@@ -190,6 +192,7 @@ pub fn render<'a>(
     p: &Progress<'_>,
 ) -> Result<&'a str> {
     let m = &plan.media;
+    let threads = if m.low_power { "1" } else { "2" };
     let mut cmd = program("ffmpeg")?;
     cmd.args([
         "-nostdin",
@@ -199,9 +202,9 @@ pub fn render<'a>(
         "-progress",
         "pipe:1",
         "-filter_threads",
-        "2",
+        threads,
         "-filter_complex_threads",
-        "2",
+        threads,
     ]);
     if plan.op == Op::JoinAudio && !(2..=16).contains(&files.len()) {
         return Err("Merge 2–16 clips".into());
@@ -220,7 +223,7 @@ pub fn render<'a>(
         }
         duration += seconds - m.start as f64;
         cmd.arg("-ss").arg(m.start.to_string());
-        input(&mut cmd, &f.path)?;
+        input(&mut cmd, &f.path, threads)?;
     }
     cmd.args([
         "-map_metadata",
@@ -230,7 +233,7 @@ pub fn render<'a>(
         "-sn",
         "-dn",
         "-threads",
-        "2",
+        threads,
     ]);
     if m.seconds > 0 {
         cmd.arg("-t").arg(m.seconds.to_string());
@@ -333,7 +336,11 @@ pub fn render<'a>(
                 }
                 cmd.args([
                     "-pix_fmt",
-                    "yuv420p",
+                    if cfg!(windows) && m.hardware {
+                        "nv12"
+                    } else {
+                        "yuv420p"
+                    },
                     "-c:v",
                     codec,
                     "-b:v",

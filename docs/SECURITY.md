@@ -24,3 +24,7 @@ Do not grant generic filesystem or command execution access. New files use exclu
 ## Phase 7 personal productivity
 
 Only native picker selections grant ICS file access. Exports use no-clobber publication. Unsupported active calendar components fail closed. No external event writes or general command capability. Apple Shortcut names must match the current system list and a saved action. They are passed as one argument. Validate that the selected workflow is trusted before running it. Treat calendar files, backup contents and meeting destinations as untrusted.
+
+## Phase 8 studio
+
+Only install trusted, reviewed kit binaries in administrator-controlled directories. The helper runs as the user and is not an OS sandbox. FFmpeg parsers handle untrusted inputs. Keep patched builds and work on trusted local media. File-only protocols, explicit formats, checked parameters, stream limits, timeouts and bounded probe output reduce exposure. No script or command interface is added. Review [workflows](WORKFLOWS.md) and [extension permissions](EXTENSIONS.md). The Markdown renderer accepts known tokens and creates inert React elements without HTML injection or URL attributes.

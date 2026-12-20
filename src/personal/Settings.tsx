@@ -3,7 +3,7 @@ import * as Switch from "@radix-ui/react-switch";
 import { Pin, EyeOff, ArrowUp, ArrowDown, X } from "lucide-react";
 import { failure } from "../hub/api";
 import { subscribeCatalog, useUtils } from "../utilities/api";
-import {effective,useStudio} from "../studio/model";
+import { effective, useStudio } from "../studio/model";
 import { call, configure, usePersonal, type Prefs } from "./api";
 import { label } from "./Actions";
 function modify(a: string[], key: string) {
@@ -158,7 +158,7 @@ function Manage({ p, os }: { p: Prefs; os: string }) {
 }
 export default function PersonalSettings({ page }: { page: string }) {
   const { prefs, platform: os } = usePersonal();
-  const p=effective(prefs,useStudio().layout);
+  const p = effective(prefs, useStudio().layout);
   const [calendars, set] = useState<{ id: string; title: string }[] | null>([]);
   const load = useCallback(
     (ask: boolean) =>

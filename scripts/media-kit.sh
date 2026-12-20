@@ -5,7 +5,7 @@ root="${1:?absolute path to a new build directory}"
 mkdir -p "$root"
 cd "$root"
 if [[ ! -d source ]]; then
-  git clone -q --depth=1 --branch n8.1.4 https://github.com/FFmpeg/FFmpeg.git source
+  git -c core.autocrlf=false clone -q --depth=1 --branch n8.1.4 https://github.com/FFmpeg/FFmpeg.git source
 fi
 cd source
 test "$(git rev-parse HEAD)" = b591b1fc0f69af869a2462963b96ef8aeeb456b6
@@ -13,7 +13,7 @@ git diff --quiet HEAD
 platform=()
 case "$(uname -s)" in
   Darwin) platform=(--enable-videotoolbox --enable-encoder=h264_videotoolbox) ;;
-  MINGW*|MSYS*) platform=(--enable-mediafoundation --enable-encoder=h264_mf) ;;
+  MINGW*|MSYS*) platform=(--enable-mediafoundation --enable-encoder=h264_mf --extra-ldflags=-static) ;;
 esac
 ./configure "${platform[@]}" --prefix="$root/kit" --disable-gpl --disable-version3 --disable-nonfree \
  --disable-autodetect --disable-network --disable-debug --disable-doc --disable-x86asm \

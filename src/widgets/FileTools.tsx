@@ -120,7 +120,7 @@ function Inspection({ item, extract = false }: { item: Input; extract?: boolean 
   const [error, problem] = useState("");
   const selected = useTools((s) => s.plan.selected);
   useEffect(() => {
-    if (!["pdf", "image", "zip","video","audio"].includes(item.kind)) return;
+    if (!["pdf", "image", "zip", "video", "audio"].includes(item.kind)) return;
     let live = true;
     call<Info>({ op: "inspect", token: item.token, offset })
       .then((v) => {
@@ -135,7 +135,23 @@ function Inspection({ item, extract = false }: { item: Input; extract?: boolean 
   }, [item, offset]);
   if (error) return <p className="warning">{error}</p>;
   if (!info) return null;
-  if(info.streams) return <p>{Number(info.duration).toFixed(1)}s · {info.streams.map(s=>s.codec_name+(s.width?" "+s.width+"×"+s.height+" · "+s.avg_frame_rate+" fps":s.sample_rate?" "+s.sample_rate+" Hz · "+s.channels+" ch":"")).join(" / ")}</p>
+  if (info.streams)
+    return (
+      <p>
+        {Number(info.duration).toFixed(1)}s ·{" "}
+        {info.streams
+          .map(
+            (s) =>
+              s.codec_name +
+              (s.width
+                ? ` ${s.width}×${s.height} · ${s.avg_frame_rate} fps`
+                : s.sample_rate
+                  ? ` ${s.sample_rate} Hz · ${s.channels} ch`
+                  : ""),
+          )
+          .join(" / ")}
+      </p>
+    );
   if (info.format)
     return (
       <p>
@@ -312,7 +328,11 @@ function Outputs({ job }: { job: string }) {
             {v.name && (
               <>
                 <Tool
-                  label={v.kind==="audio"||v.kind==="video"?"Play preview in default player":"Open output"}
+                  label={
+                    v.kind === "audio" || v.kind === "video"
+                      ? "Play preview in default player"
+                      : "Open output"
+                  }
                   icon={ArrowUpRight}
                   click={() => void send("open").catch(fail)}
                 />
@@ -524,7 +544,9 @@ export default function FileTools() {
               item={first}
               extract={plan.op === "extract" && files.length === 1}
             />
-            {["video","frame","soundtrack","audio","joinAudio"].includes(plan.op)&&<MediaFields plan={plan} update={media=>update({media})}/>}
+            {["video", "frame", "soundtrack", "audio", "joinAudio"].includes(plan.op) && (
+              <MediaFields plan={plan} update={(media) => update({ media })} />
+            )}
             <Fields
               o={plan.options}
               plan={plan}

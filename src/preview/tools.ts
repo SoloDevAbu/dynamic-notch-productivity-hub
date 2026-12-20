@@ -65,9 +65,16 @@ export function simulate(r: Request) {
               size: r.folders ? 0 : 5033165,
             },
           ];
-      if (!r.ids && !r.folders && new URLSearchParams(location.search).has("studio")){
-         const audio=location.search.includes("studio=audio");
-         inputs=[{token:"demo",name:audio?"Evening.wav":"Summit.mp4",kind:audio?"audio":"video",size:18310000}]
+      if (!r.ids && !r.folders && new URLSearchParams(location.search).has("studio")) {
+        const audio = location.search.includes("studio=audio");
+        inputs = [
+          {
+            token: "demo",
+            name: audio ? "Evening.wav" : "Summit.mp4",
+            kind: audio ? "audio" : "video",
+            size: 18310000,
+          },
+        ];
       }
       return inputs;
     }
@@ -76,7 +83,14 @@ export function simulate(r: Request) {
       return alpine;
     case "inspect": {
       const kind = inputs.find((i) => i.token === r.token)?.kind;
-      if(kind==="video"||kind==="audio")return {duration:90,streams:kind==="video"?[{codec_name:"h264",width:1920,height:1080,avg_frame_rate:"30/1"}]:[{codec_name:"pcm",sample_rate:"48000",channels:2}]};
+      if (kind === "video" || kind === "audio")
+        return {
+          duration: 90,
+          streams:
+            kind === "video"
+              ? [{ codec_name: "h264", width: 1920, height: 1080, avg_frame_rate: "30/1" }]
+              : [{ codec_name: "pcm", sample_rate: "48000", channels: 2 }],
+        };
       if (kind === "pdf") return { pages: 12 };
       if (kind === "zip")
         return {
@@ -141,7 +155,8 @@ export function simulate(r: Request) {
         items: files.slice(r.offset, r.offset + 30).map((f) => ({
           source: f.name,
           name: `Processed ${f.name}`,
-          kind: f.kind,added:true,
+          kind: f.kind,
+          added: true,
           before: f.size,
           after: Math.floor(f.size * 0.6),
         })),

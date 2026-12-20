@@ -1,5 +1,5 @@
-import {effective,useStudio} from "../studio/model";
-import {lazy,Suspense,memo, useEffect, useMemo } from "react";
+import { effective, useStudio } from "../studio/model";
+import { lazy, Suspense, memo, useEffect, useMemo } from "react";
 import {
   NotebookPen,
   ListChecks,
@@ -149,12 +149,16 @@ const Tile = memo(function Tile({
     </button>
   );
 });
-const ProfileMenu=lazy(()=>import("../studio/Profiles").then(m=>({default:m.ProfileMenu})));
-const FlowPanel=lazy(()=>import("../studio/Flows").then(m=>({default:m.FlowPanel})));
+const ProfileMenu = lazy(() =>
+  import("../studio/Profiles").then((m) => ({ default: m.ProfileMenu })),
+);
+const FlowPanel = lazy(() => import("../studio/Flows").then((m) => ({ default: m.FlowPanel })));
 export default function Actions() {
-  const tab=usePersonal(s=>s.actionTab),setTab=(actionTab:string)=>usePersonal.setState({actionTab});
-  const prefs=usePersonal(s=>s.prefs),layout=useStudio().layout;
-  const p=useMemo(()=>effective(prefs,layout),[prefs,layout]),
+  const tab = usePersonal((s) => s.actionTab),
+    setTab = (actionTab: string) => usePersonal.setState({ actionTab });
+  const prefs = usePersonal((s) => s.prefs),
+    layout = useStudio().layout;
+  const p = useMemo(() => effective(prefs, layout), [prefs, layout]),
     platform = usePersonal((s) => s.platform),
     confirm = usePersonal((s) => s.confirm),
     dnd = useLive((s) => s.prefs.dnd),
@@ -192,7 +196,11 @@ export default function Actions() {
             </button>
           </div>
         </div>
-      ) : tab==="flows"?<Suspense fallback={null}><FlowPanel/></Suspense>: (
+      ) : tab === "flows" ? (
+        <Suspense fallback={null}>
+          <FlowPanel />
+        </Suspense>
+      ) : (
         <div className="results action-grid">
           {keys.map((k) => (
             <Tile
@@ -208,8 +216,16 @@ export default function Actions() {
         </div>
       )}
       <div className="foot">
-        <Suspense fallback={null}><ProfileMenu/></Suspense>
-        <button type="button" aria-pressed={tab==="flows"} onClick={()=>setTab(tab==="flows"?"":"flows")}>{tab==="flows"?"Actions":"Workflows"}</button>
+        <Suspense fallback={null}>
+          <ProfileMenu />
+        </Suspense>
+        <button
+          type="button"
+          aria-pressed={tab === "flows"}
+          onClick={() => setTab(tab === "flows" ? "" : "flows")}
+        >
+          {tab === "flows" ? "Actions" : "Workflows"}
+        </button>
         <button type="button" onClick={openSettings}>
           Customize
         </button>

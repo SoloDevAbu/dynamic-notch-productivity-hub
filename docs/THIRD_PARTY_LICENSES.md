@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Local inventory for Dynamic Notch 1.3.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
+Local inventory for Dynamic Notch 2.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
 ## Additional attribution
 
@@ -65,7 +65,6 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 
 ### ISC
 
-- @ungap/structured-clone 1.4.0
 - electron-to-chromium 1.5.506
 - lru-cache 5.1.1
 - lucide-react 0.545.0
@@ -139,17 +138,11 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 - @types/babel__template 7.4.4
 - @types/babel__traverse 7.28.0
 - @types/chai 5.2.3
-- @types/debug 4.1.13
 - @types/deep-eql 4.0.2
 - @types/estree 1.0.11
-- @types/estree-jsx 1.0.5
-- @types/hast 3.0.5
-- @types/mdast 4.0.4
-- @types/ms 2.1.0
 - @types/node 24.19.5
 - @types/react 19.3.3
 - @types/react-dom 19.3.0
-- @types/unist 2.0.11, 3.0.3
 - @vitejs/plugin-react 5.2.0
 - @vitest/expect 4.1.12
 - @vitest/mocker 4.1.12
@@ -162,17 +155,10 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 - ansi-regex 5.0.1
 - ansi-styles 5.2.0
 - assertion-error 2.0.1
-- bail 2.0.2
 - bidi-js 1.1.0
 - browserslist 4.29.6
-- ccount 2.0.1
 - chai 6.3.0
-- character-entities 2.0.2
-- character-entities-html4 2.1.0
-- character-entities-legacy 3.0.0
-- character-reference-invalid 2.0.1
 - clsx 2.1.1
-- comma-separated-tokens 2.0.3
 - convert-source-map 2.0.0
 - css-tree 3.2.1
 - cssstyle 5.3.7
@@ -180,87 +166,29 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 - data-urls 6.0.1
 - debug 4.4.3
 - decimal.js 10.6.0
-- decode-named-character-reference 1.3.0
 - dequal 2.0.3
-- devlop 1.1.0
 - dom-accessibility-api 0.5.16
 - enhanced-resolve 5.27.2
 - es-module-lexer 2.3.2
 - esbuild 0.28.2
 - escalade 3.2.0
-- escape-string-regexp 5.0.0
-- estree-util-is-identifier-name 3.0.0
 - estree-walker 3.0.3
-- extend 3.0.2
 - fdir 6.5.0
 - framer-motion 12.43.0
 - gensync 1.0.0-beta.2
-- hast-util-to-jsx-runtime 2.3.7
-- hast-util-whitespace 3.0.0
 - html-encoding-sniffer 6.0.0
-- html-url-attributes 3.0.1
 - http-proxy-agent 7.0.2
 - https-proxy-agent 7.0.6
-- inline-style-parser 0.2.9
-- is-alphabetical 2.0.1
-- is-alphanumerical 2.0.1
-- is-decimal 2.0.1
-- is-hexadecimal 2.0.1
-- is-plain-obj 4.1.0
 - is-potential-custom-element-name 1.0.1
 - jiti 2.7.0
 - js-tokens 4.0.0
 - jsdom 27.4.0
 - jsesc 3.1.0
 - json5 2.2.3
-- longest-streak 3.1.0
 - lz-string 1.5.0
-- magic-string 0.30.21, 1.4.5
-- markdown-table 3.1.0
-- mdast-util-find-and-replace 3.0.5
-- mdast-util-from-markdown 2.1.0
-- mdast-util-gfm 3.1.0
-- mdast-util-gfm-autolink-literal 2.1.2
-- mdast-util-gfm-footnote 2.1.0
-- mdast-util-gfm-strikethrough 2.0.1
-- mdast-util-gfm-table 2.0.1
-- mdast-util-gfm-task-list-item 2.0.1
-- mdast-util-mdx-expression 2.0.1
-- mdast-util-mdx-jsx 3.2.2
-- mdast-util-mdxjs-esm 2.0.1
-- mdast-util-phrasing 4.1.0
-- mdast-util-to-hast 13.2.2
-- mdast-util-to-markdown 2.2.6
-- mdast-util-to-string 4.0.0
-- micromark 4.0.3
-- micromark-core-commonmark 2.0.4
-- micromark-extension-gfm 3.0.0
-- micromark-extension-gfm-autolink-literal 2.1.0
-- micromark-extension-gfm-footnote 2.1.0
-- micromark-extension-gfm-strikethrough 2.1.0
-- micromark-extension-gfm-table 2.1.2
-- micromark-extension-gfm-tagfilter 2.0.0
-- micromark-extension-gfm-task-list-item 2.1.0
-- micromark-factory-destination 2.0.1
-- micromark-factory-label 2.0.1
-- micromark-factory-space 2.1.0
-- micromark-factory-title 2.0.1
-- micromark-factory-whitespace 2.0.1
-- micromark-util-character 2.1.1
-- micromark-util-chunked 2.0.1
-- micromark-util-classify-character 2.0.1
-- micromark-util-combine-extensions 2.0.1
-- micromark-util-decode-numeric-character-reference 2.0.2
-- micromark-util-decode-string 2.0.1
-- micromark-util-edit-map 1.0.0
-- micromark-util-encode 2.0.1
-- micromark-util-html-tag-name 2.0.1
-- micromark-util-normalize-identifier 2.0.1
-- micromark-util-resolve-all 2.0.1
-- micromark-util-sanitize-uri 2.0.1
-- micromark-util-subtokenize 2.1.0
-- micromark-util-symbol 2.0.1
-- micromark-util-types 2.0.3
+- magic-string 0.30.21
+- magic-string 1.4.5
+- marked 18.4.2
 - motion 12.43.0
 - motion-dom 12.43.0
 - motion-utils 12.39.0
@@ -268,31 +196,21 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 - nanoid 3.3.20
 - node-releases 2.0.69
 - obug 2.2.1
-- parse-entities 4.0.2
 - parse5 8.1.1
 - pathe 2.0.3
 - picomatch 4.0.7
 - postcss 8.5.35
 - pretty-format 27.5.1
-- property-information 7.2.0
 - punycode 2.3.1
 - react 19.3.1
 - react-dom 19.3.1
 - react-is 17.0.2
-- react-markdown 10.1.0
 - react-refresh 0.18.0
-- remark-gfm 4.0.1
-- remark-parse 11.0.0
-- remark-rehype 11.1.2
-- remark-stringify 11.0.0
 - require-from-string 2.0.2
 - rollup 4.71.0
 - scheduler 0.28.0
-- space-separated-tokens 2.0.2
 - stackback 0.0.2
 - std-env 4.3.0
-- stringify-entities 4.0.5
-- style-to-object 2.0.2
 - symbol-tree 3.2.4
 - tailwind-merge 3.7.3
 - tailwindcss 4.3.5
@@ -304,28 +222,18 @@ The Servo Project Developers provide selectors under MPL 2.0. Obtain unchanged s
 - tldts 7.6.8
 - tldts-core 7.6.8
 - tr46 6.0.0
-- trim-lines 3.0.1
-- trough 2.2.0
 - undici-types 7.24.6
-- unified 11.0.5
-- unist-util-is 6.0.1
-- unist-util-position 5.0.0
-- unist-util-stringify-position 4.0.0
-- unist-util-visit 5.2.0
-- unist-util-visit-parents 6.1.0
 - update-browserslist-db 1.4.0
-- vfile 6.0.3
-- vfile-message 4.0.4
 - vite 7.3.8
 - vitest 4.1.12
 - w3c-xmlserializer 5.0.0
-- whatwg-mimetype 4.0.0, 5.0.0
+- whatwg-mimetype 4.0.0
+- whatwg-mimetype 5.0.0
 - whatwg-url 15.1.0
 - why-is-node-running 2.3.0
 - ws 8.23.2
 - xmlchars 2.2.0
 - zustand 5.1.0
-- zwitch 2.0.4
 
 ### MIT OR Apache-2.0
 
@@ -1175,11 +1083,20 @@ Apache License
    See the License for the specific language governing permissions and
    limitations under the License.
 
-### react-markdown
+### marked
 
-The MIT License (MIT)
+# License information
 
-Copyright (c) Espen Hovlandsdal
+## Contribution License Agreement
+
+If you contribute code to this project, you are implicitly allowing your code
+to be distributed under the MIT license. You are also implicitly verifying that
+all code is your original work. `</legalese>`
+
+## Marked
+
+Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/)
+Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1188,41 +1105,31 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
-### remark-gfm
+## Markdown
 
-(The MIT License)
+Copyright © 2004, John Gruber
+http://daringfireball.net/
+All rights reserved.
 
-Copyright (c) Titus Wormer <tituswormer@gmail.com>
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
 
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+* Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+* Neither the name “Markdown” nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
+This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### lucide-react
 

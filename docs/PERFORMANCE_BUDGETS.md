@@ -26,3 +26,7 @@ Keep all existing thresholds. Synthetic live checks cap p95 synchronous event an
 ## Phase 7 personal productivity
 
 Keep prior gates. Additional hard checks require 1,000 action responses, 80 month changes, less than 8 MiB retained Chromium heap growth, search medians below 500 ms, the large range below two seconds and each grouped recovery and import batch below ten seconds. These gross bounds complement the original release latency targets. Hosted timing remains observational.
+
+## Phase 8 studio
+
+Retain all limits, baseline files and historical installer checks. Track kit size separately because it is never included in the installer. Keep studio execution counts, invalid input tests, media output validation and the existing concurrent switch target. Report sampled memory, throughput and encoder availability alongside platform details. There is no approved hardware-specific throughput baseline yet.

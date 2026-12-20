@@ -101,16 +101,16 @@ async function flush() {
   }
 }
 // Await persistence for multi-section changes so service updates can roll back on error.
-export async function commit(changes:Partial<Settings>){
- if(saving) throw Error("Settings are still saving. Try again.");
- if(native){
-   const settings=await call("update",{changes});
-   engine.configure(validate(settings));
- } else {
-   const settings=validate({...useHub.getState().settings,...changes});
-   localStorage.setItem("notch-preview",JSON.stringify(settings));
-   engine.configure(settings);
- }
+export async function commit(changes: Partial<Settings>) {
+  if (saving) throw Error("Settings are still saving. Try again.");
+  if (native) {
+    const settings = await call("update", { changes });
+    engine.configure(validate(settings));
+  } else {
+    const settings = validate({ ...useHub.getState().settings, ...changes });
+    localStorage.setItem("notch-preview", JSON.stringify(settings));
+    engine.configure(settings);
+  }
 }
 export function change(changes: Partial<Settings>) {
   const old = useHub.getState().settings;

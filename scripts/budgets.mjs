@@ -118,6 +118,7 @@ for (const [key, label] of [
   ["phase41", "Phase 4.1"],
   ["phase5", "Phase 5"],
   ["phase6", "Phase 6"],
+  ["phase7", "Phase 7"],
 ]) {
   const referenceRun = optional(key);
   const prior = read("benchmarks/" + key + ".json")[process.platform];

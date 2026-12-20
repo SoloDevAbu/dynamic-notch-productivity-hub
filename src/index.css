@@ -235,6 +235,13 @@ input:focus-visible {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 17%, black);
 }
+.panel[data-nav="labels"] nav button {
+  min-width: 88px;
+  gap: 3px;
+  font-size: 10px;
+  flex-direction: column;
+}
+
 .panel nav {
   border-top: 1px solid #232325;
   padding: 11px 0 0;
@@ -370,7 +377,13 @@ input:focus-visible {
     grid-template-columns: 1fr;
   }
 }
-.panel[data-nav=top]{grid-template-rows:34px 40px minmax(0,1fr)}
-.panel[data-nav=top] nav{grid-row:2;padding:2px 0}
-.panel[data-nav=labels] nav button{min-width:88px;gap:3px;font-size:10px;flex-direction:column}
-.notch[data-compact=dense] .compact{padding-block:2px}
+.panel[data-nav="top"] {
+  grid-template-rows: 34px 40px minmax(0, 1fr);
+}
+.panel[data-nav="top"] nav {
+  grid-row: 2;
+  padding: 2px 0;
+}
+.notch[data-compact="dense"] .compact {
+  padding-block: 2px;
+}

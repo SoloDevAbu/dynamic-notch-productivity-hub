@@ -626,6 +626,7 @@ fn media_audio() -> Result<()> {
     p.op = Op::Audio;
     p.media.start = 1;
     p.media.seconds = 2;
+    p.media.low_power = true;
     p.media.channels = 1;
     p.media.rate = 44100;
     p.media.fade_in = 1;
@@ -665,6 +666,7 @@ fn media_audio() -> Result<()> {
 #[test]
 #[ignore = "generated media workload"]
 fn studio_benchmark() -> Result<()> {
+    println!("BEGIN_STUDIO");
     let mut report = json!({"hardware":"NOT VERIFIED","initialBytes":sample()?.0});
     let extended = std::env::var("PERF_EXTENDED").as_deref() == Ok("true");
     let tmp = tempdir()?;
@@ -686,6 +688,16 @@ fn studio_benchmark() -> Result<()> {
         let t = Instant::now();
         let out = work(&[&path], &v)?;
         report[size] = json!({"ms":t.elapsed().as_millis(),"seconds":2,"input":out.before,"output":out.after,"peakBytes":media::PEAK.load(Ordering::Relaxed),"cpuMs":media::CPU.load(Ordering::Relaxed)});
+        if size == "1920x1080" && cfg!(any(windows, target_os = "macos")) {
+            v.media.hardware = true;
+            let start = Instant::now();
+            report["hardware"] = if work(&[&path], &v).is_ok() {
+                json!({"encoderMs":start.elapsed().as_millis()})
+            } else {
+                json!("unavailable")
+            };
+            v.media.hardware = false;
+        }
         let stop = AtomicBool::new(false);
         let when = std::cell::Cell::new(None);
         let p = Progress {

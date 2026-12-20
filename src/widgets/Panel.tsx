@@ -11,7 +11,7 @@ import { visible } from "../settings/model";
 // A burst of switches must never stack every previous panel. Keep the outgoing
 // instance just for its fade. Keying both slots preserves an interrupted return.
 function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
-  const raw=useHub(v=>v.settings.studio);
+  const raw = useHub((v) => v.settings.studio);
   const [layers, setLayers] = useState([id]);
   const current = layers[layers.length - 1];
   if (current !== id) {
@@ -19,7 +19,7 @@ function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
     return null;
   }
   return layers.map((key) => {
-    const w = resolveWidget(key,raw);
+    const w = resolveWidget(key, raw);
     const exiting = key !== id;
     return (
       <motion.div
@@ -61,7 +61,7 @@ export function Panel({ reduced }: { reduced: boolean }) {
   const id = useHub((state) => state.widget);
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => release.current?.(), []);
-  const w = resolveWidget(id,s.studio);
+  const w = resolveWidget(id, s.studio);
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
     strip.current
@@ -126,8 +126,8 @@ export function Panel({ reduced }: { reduced: boolean }) {
           if (e.deltaY) e.currentTarget.scrollLeft += e.deltaY;
         }}
       >
-        {[...visible(s),...extensions(s.studio).keys()].map((key) => {
-          const item = resolveWidget(key,s.studio);
+        {[...visible(s), ...extensions(s.studio).keys()].map((key) => {
+          const item = resolveWidget(key, s.studio);
           return (
             item && (
               <button
@@ -140,8 +140,8 @@ export function Panel({ reduced }: { reduced: boolean }) {
                 aria-pressed={key === id}
                 onClick={() => engine.select(key)}
               >
-                {s.widgetSettings[key]?.glyph??<item.icon />}
-                {s.navigation==="labels"&&<span>{item.name}</span>}
+                {s.widgetSettings[key]?.glyph ?? <item.icon />}
+                {s.navigation === "labels" && <span>{item.name}</span>}
               </button>
             )
           );

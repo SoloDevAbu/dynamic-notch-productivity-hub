@@ -62,3 +62,7 @@ The permanent workload includes live-web.json, live.json and phase5-delta.json. 
 ## Phase 7 personal productivity
 
 Calendar and task panels load on demand. The worker remains blocked without deadlines and watches only the nearest deadline with a bounded resume check. A read-only EventKit adapter queries only requested ranges. The permanent workload stores personal.json, personal-web.json and phase6-delta.json. Use paired installer observations from the matching CI run and inspect the full family, including WebView helpers. See BENCHMARKS.md for units and limitations.
+
+## Phase 8 studio
+
+Media processes exist only for a requested probe or operation. Single-thread mode reduces codec and filter threads. The regular setting allows two per codec. The decoder gate, queue pressure and streaming writes limit contention. See [studio measurements](BENCHMARKS.md) for workload scope. Count the optional kit separately. Markdown now uses a lazy lexer and a small React renderer to keep the entire desktop JavaScript payload within budget.

@@ -21,3 +21,7 @@ Media metadata, controls and thumbnails stay in bounded memory. No listening his
 ## Phase 7 personal productivity
 
 Local calendar events, meeting URLs, reminders, task lists, completed entries and preferences are plaintext. Protect backups and exports. Note and clipboard conversion copies an excerpt only after an explicit command. Task titles may appear on your lock screen if desktop alerts are enabled. Disable Desktop notifications to avoid this. Calendar access starts off. macOS may request full calendar permission because EventKit has no read-only grant. The adapter only reads selected events and does not store them in SQLite. The OS may independently sync its own calendars. No meeting URL, attachment or remote calendar is fetched. Joining a meeting, starting a launcher target or running an Apple Shortcut explicitly delegates to external software with its own network and privacy policies.
+
+## Phase 8 studio
+
+The [media kit](MULTIMEDIA.md) receives local file paths and fixed options. Local process listings may expose filenames. External players and launcher destinations have independent network behaviour. Keep processing on local, unsynced volumes. Preferences, a recovery snapshot, labels, custom step parameters, widget text and up to 30 workflow run summaries are local plaintext. Profiles share data. Review configuration exports for sensitive labels and widget content. Exports omit user records, stored paths, device grants and keys. See [portable settings](PROFILES.md).

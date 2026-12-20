@@ -75,7 +75,7 @@ export const usePersonal = create(() => ({
   revision: 0,
   draft: null as Item | null,
   confirm: "",
-  actionTab:"",
+  actionTab: "",
   task: "",
 }));
 export async function call<T = void>(request: Request): Promise<T> {
@@ -224,14 +224,14 @@ let queue = Promise.resolve();
 export function configure(patch: Partial<Prefs>) {
   queue = queue
     .then(async () => {
-      const editing="order" in patch || "hidden" in patch || "pins" in patch;
-      const studio=editing?await import("../studio/model"):null;
-      const p=usePersonal.getState().prefs;
-      const prefs = { ...(studio?studio.effective(p,studio.current().layout):p), ...patch };
+      const editing = "order" in patch || "hidden" in patch || "pins" in patch;
+      const studio = editing ? await import("../studio/model") : null;
+      const p = usePersonal.getState().prefs;
+      const prefs = { ...(studio ? studio.effective(p, studio.current().layout) : p), ...patch };
       if (!valid(prefs)) throw "Check preferences";
       await call({ op: "configure", prefs });
       if (native) publish({ prefs });
-      if(studio?.current().layout)studio.saveStudio({layout:undefined});
+      if (studio?.current().layout) studio.saveStudio({ layout: undefined });
     })
     .catch(failure);
   return queue;
