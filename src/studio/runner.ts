@@ -115,6 +115,7 @@ export async function execute(f:Flow,ids?:string[]){
  }
 }
 export async function activate(key:string){
+ if(key.startsWith("profile:"))return (await import("./profiles")).switchProfile(key.slice(8));
  const f=[...current().flows,...templates].find(v=>"flow:"+v.id===key);
  if(f&&open("actions")){usePersonal.setState({actionTab:"flows"});await execute(f);}
 }

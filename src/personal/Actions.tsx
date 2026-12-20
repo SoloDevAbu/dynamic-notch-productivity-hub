@@ -148,6 +148,7 @@ const Tile = memo(function Tile({
     </button>
   );
 });
+const ProfileMenu=lazy(()=>import("../studio/Profiles").then(m=>({default:m.ProfileMenu})));
 const FlowPanel=lazy(()=>import("../studio/Flows").then(m=>({default:m.FlowPanel})));
 export default function Actions() {
   const tab=usePersonal(s=>s.actionTab),setTab=(actionTab:string)=>usePersonal.setState({actionTab});
@@ -205,9 +206,7 @@ export default function Actions() {
         </div>
       )}
       <div className="foot">
-        <span>
-          {keys.length} visible · {p.pins.length} pinned
-        </span>
+        <Suspense fallback={null}><ProfileMenu/></Suspense>
         <button type="button" aria-pressed={tab==="flows"} onClick={()=>setTab(tab==="flows"?"":"flows")}>{tab==="flows"?"Actions":"Workflows"}</button>
         <button type="button" onClick={openSettings}>
           Customize

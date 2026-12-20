@@ -8,7 +8,12 @@ export const steps={
 };
 export type Step={op:keyof typeof steps;value:string};
 export type Flow={id:string;name:string;steps:Step[]};
-export type Studio={version:1; flows:Flow[]};
+export type Profile={
+ id:string;name:string;shell:Partial<Settings>;bindings:Settings["bindings"];
+ quick:{order:string[];pins:string[];hidden:string[];compact:boolean;notify:boolean};
+ live:{dnd:boolean;labels:boolean;indicators:number};
+};
+export type Studio={version:1; flows:Flow[];profiles?:Profile[];active?:string};
 export const empty:Studio={version:1,flows:[]};
 export const choices:Partial<Record<Step["op"],string[]>>={
  resize:["640","1280","1920","3840"],convert:["webp","png","jpeg"],compress:["70","80","90"],
@@ -49,7 +54,7 @@ export function validFlow(f:Flow){
  return true;
 }
 export function validStudio(s:Studio){
- return object(s)&&s.version===1&&Array.isArray(s.flows)&&s.flows.length<=40&&s.flows.every(validFlow)&&new Set(s.flows.map(f=>f.id)).size===s.flows.length;
+ return object(s)&&(!s.active||label(s.active))&&(!s.profiles||Array.isArray(s.profiles)&&s.profiles.length<=25&&s.profiles.every(v=>object(v)&&label(v.id)&&label(v.name)&&object(v.shell)&&object(v.bindings)&&object(v.quick)&&object(v.live)))&&s.version===1&&Array.isArray(s.flows)&&s.flows.length<=40&&s.flows.every(validFlow)&&new Set(s.flows.map(f=>f.id)).size===s.flows.length;
 }
 let cache:string|undefined,parsed=empty;
 export function readStudio(raw:string){

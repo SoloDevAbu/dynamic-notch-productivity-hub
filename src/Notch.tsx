@@ -254,7 +254,7 @@ export function Notch() {
       <AnimatePresence initial={false}>
         <motion.div
           className="face"
-          key={mode === "activity" ? "compact" : mode}
+          key={expanded ? "expanded-"+generation : mode === "activity" ? "compact" : mode}
           style={{ paddingTop: d?.inset ?? 0 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

@@ -13,3 +13,4 @@
 .panel .studio-line{flex:none}
 .panel .studio-line button{width:auto;padding:4px 8px;color:var(--accent);font-size:11px}
 .panel .planner .foot button{white-space:nowrap}
+.panel select.profile-menu{max-width:95px;color:var(--accent);font-size:11px;background:#17171b;border-radius:7px;padding:3px}

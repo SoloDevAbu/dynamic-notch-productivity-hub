@@ -41,3 +41,21 @@ test("armed file workflow accepts one drop and cancels",async({page:p},info)=>{
  await button(p,"Cancel").click();
  await expect(p.locator(".studio [role=status]")).toContainText("Cancelled");
 });
+test("profiles preserve notes and switch by key",async({page:p},info)=>{
+ await button(p,"Open settings").click();
+ await button(p,"Profiles").click();
+ await p.getByLabel("Profile name").fill("Editing");
+ await button(p,"Create from current").click();
+ await p.getByLabel("Global key").nth(1).selectOption("4");
+ await p.getByLabel("Switch profile").selectOption("Focus");
+ await expect(p.getByLabel("Switch profile")).toHaveValue("Focus");
+ await p.screenshot({path:info.outputPath("profiles.png")});
+ await p.reload();
+ await expect(p.locator(".panel h1")).toHaveText("Focus Timer");
+ await p.keyboard.press("Control+Alt+Shift+Digit4");
+ await expect(p.locator(".panel h1")).toHaveText("Calendar");
+ await button(p,"Quick Actions").click();
+ await p.getByLabel("Switch profile").selectOption({label:"Editing"});
+ await button(p,"Quick Notes").click();
+ await expect(p.getByText("Design ideas")).toBeVisible();
+});

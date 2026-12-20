@@ -9,7 +9,7 @@ import {
   day,
 } from "../personal/api";
 import defaults from "../personal/defaults.json";
-import { engine } from "../engine/state";
+import { useHub,engine } from "../engine/state";
 const key = "preview-personal";
 const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
 let items: Item[] = saved.items ?? [],
@@ -135,7 +135,7 @@ export async function simulate(r: Request) {
 export function connect() {
   function shortcut(event: KeyboardEvent) {
     if (!event.altKey || !event.shiftKey || event.repeat) return;
-    const pair = Object.entries(prefs.keys).find(([, n]) => event.code === `Digit${n}`);
+    const pair = Object.entries(event.ctrlKey||event.metaKey?useHub.getState().settings.bindings:prefs.keys).find(([, n]) => event.code === `Digit${n}`);
     if (pair) {
       event.preventDefault();
       void import("../personal/run").then((m) => m.run(pair[0]));

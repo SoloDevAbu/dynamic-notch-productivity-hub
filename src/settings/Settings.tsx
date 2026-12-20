@@ -59,8 +59,10 @@ import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
 import { CalendarDays, ListChecks, Zap } from "lucide-react";
 const PersonalSettings = lazy(() => import("../personal/Settings"));
+const Profiles=lazy(()=>import("../studio/Profiles"));
 const Flows=lazy(()=>import("../studio/Flows"));
 const pages = {
+  Profiles:PanelsTopLeft,
   Workflows:Layers,
   General: SlidersHorizontal,
   Appearance: Palette,
@@ -447,6 +449,7 @@ function PageContent({ page }: { page: Page }) {
           <PersonalSettings page={page} />
         </Suspense>
       );
+    case "Profiles":return <Suspense fallback={null}><Profiles/></Suspense>;
     case "Workflows":return <Suspense fallback={null}><Flows/></Suspense>;
     case "Storage":
       return <Storage />;
