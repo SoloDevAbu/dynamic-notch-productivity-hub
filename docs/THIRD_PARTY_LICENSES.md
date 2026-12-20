@@ -2,6 +2,10 @@
 
 Local inventory for Dynamic Notch 2.0.0-rc.1. See notices/THIRD-PARTY.txt in the installed resources for machine-collected package license texts. Includes development tools and platform-specific dependencies. Where a package offers a choice, use MIT or Apache-2.0 when available. Third-party components remain under their respective licenses.
 
+## Supplemental notices
+
+For this candidate the build records exact package versions, manifest expressions and supplemental sources in reports/licenses.json. The notices include upstream saxes text, the MIT option in r-efi AUTHORS, Servo selectors MPL terms, stackback’s V8 attribution and corresponding parent distribution texts for the locked build tools, libappindicator and winapi targets. File icon provider and stackback have MIT declarations without complete standalone files. The supplied MIT terms are supplemental, pending owner verification of attribution. The inventory gate checks text coverage and declared expressions only. Obtain rights and source-delivery review before distribution.
+
 ## Additional attribution
 
 file_icon_provider 1.0.3 by Iohann Rabeson (author listed in Cargo.toml) is distributed under MIT. The upstream crate provides no copyright line. Its license follows.
