@@ -47,6 +47,10 @@ pub struct Settings {
     pub disabled: Vec<String>,
     pub hidden: Vec<String>,
     default_widget: String,
+    #[serde(default)]
+    pub studio: String,
+    #[serde(default)]
+    pub bindings: HashMap<String, u8>,
     widget_settings: HashMap<String, WidgetOptions>,
 }
 impl Default for Settings {
@@ -68,6 +72,24 @@ impl Settings {
             {
                 return Err(format!("Invalid {key}"));
             }
+        }
+        if self.studio.len() > 240000
+            || (!self.studio.is_empty()
+                && !serde_json::from_str::<Value>(&self.studio).is_ok_and(|v| {
+                    v["version"] == 1 && v["flows"].as_array().is_some_and(|a| a.len() <= 40)
+                }))
+            || self.bindings.len() != self.bindings.values().collect::<HashSet<_>>().len()
+            || self.bindings.iter().any(|(key, n)| {
+                !(1..=9).contains(n)
+                    || !key.split_once(':').is_some_and(|(kind, id)| {
+                        matches!(kind, "flow" | "profile")
+                            && !id.is_empty()
+                            && id.len() <= 50
+                            && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                    })
+            })
+        {
+            return Err("Invalid studio settings".into());
         }
         if self.version != 5
             || !["idle", "compact", "expanded"].contains(&self.initial.as_str())

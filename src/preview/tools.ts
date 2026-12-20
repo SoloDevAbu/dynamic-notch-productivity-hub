@@ -93,6 +93,7 @@ export function simulate(r: Request) {
     case "jobs":
       return structuredClone(jobs);
     case "start":
+    case "chain":
     case "retry": {
       const files =
         r.op !== "start"
@@ -100,7 +101,7 @@ export function simulate(r: Request) {
           : r.tokens.flatMap((t) => inputs.filter((i) => i.token === t));
       const j: Status = {
         id: crypto.randomUUID(),
-        op: r.op === "start" ? r.plan.op : "convert",
+        op: "plan" in r ? r.plan.op : "convert",
         total: files.length,
         failed: 0,
         done: 0,
@@ -140,7 +141,7 @@ export function simulate(r: Request) {
         items: files.slice(r.offset, r.offset + 30).map((f) => ({
           source: f.name,
           name: `Processed ${f.name}`,
-          kind: f.kind,
+          kind: f.kind,added:true,
           before: f.size,
           after: Math.floor(f.size * 0.6),
         })),

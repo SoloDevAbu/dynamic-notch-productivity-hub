@@ -1,0 +1,43 @@
+import {test,expect,type Page} from "@playwright/test";
+const button=(p:Page,name:string)=>p.getByRole("button",{name,exact:true});
+test.use({reducedMotion:"reduce",viewport:{width:1080,height:760}});
+test.beforeEach(async({page})=>{
+ await page.goto("/");
+ await expect(page.getByText("Project brief.pdf")).toBeVisible();
+});
+test("build, validate and run a workflow",async({page:p},info)=>{
+ await button(p,"Open settings").click();
+ await button(p,"Workflows").click();
+ await button(p,"New workflow").click();
+ await p.getByLabel("Workflow name").fill("Daily review");
+ await button(p,"＋ Add step").click();
+ await p.getByLabel("Step 2").selectOption("zip");
+ await expect(button(p,"Save workflow")).toBeDisabled();
+ await p.getByLabel("Step 2").selectOption("reminder");
+ await p.getByLabel("Title",{exact:true}).first().fill("Daily notes");
+ await p.screenshot({path:info.outputPath("workflow-builder.png")});
+ await button(p,"Save workflow").click();
+ await button(p,"Edit").first().click();
+ await p.getByLabel("Global key").selectOption("2");
+ await button(p,"Back").click();
+ await p.reload();
+ await button(p,"Quick Actions").click();
+ await button(p,"Workflows").click();
+ await button(p,"Run Daily review").click();
+ await expect(p.locator(".studio").getByRole("status").filter({hasText:"Completed"})).toBeVisible();
+ await p.screenshot({path:info.outputPath("workflow-results.png")});
+ await button(p,"Quick Notes").click();
+ await expect(p.getByText("Daily notes").first()).toBeVisible();
+});
+test("armed file workflow accepts one drop and cancels",async({page:p},info)=>{
+ await button(p,"Quick Actions").click();
+ await button(p,"Workflows").click();
+ await button(p,"Drop to run").first().click();
+ const dataTransfer=await p.evaluateHandle(()=>{const d=new DataTransfer();d.items.add(new File(["test"],"Frame.png"));return d});
+ await p.locator(".notch").dispatchEvent("dragenter",{dataTransfer});
+ await p.locator(".notch").dispatchEvent("drop",{dataTransfer});
+ await expect(p.locator(".studio [role=status]")).toContainText("Resize");
+ await p.screenshot({path:info.outputPath("workflow-progress.png")});
+ await button(p,"Cancel").click();
+ await expect(p.locator(".studio [role=status]")).toContainText("Cancelled");
+});

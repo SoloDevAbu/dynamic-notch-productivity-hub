@@ -95,6 +95,7 @@ export type Request =
   | { op: "inspect"; token: string; offset: number }
   | { op: "thumbnail"; token: string }
   | { op: "start"; plan: Plan; tokens: string[]; choose: boolean }
+  | { op:"chain";job:string;plan:Plan }
   | { op: "results"; job: string; offset: number }
   | { op: "cancel" | "retry" | "dismiss"; job: string }
   | { op: "output"; job: string; index: number; action: string };

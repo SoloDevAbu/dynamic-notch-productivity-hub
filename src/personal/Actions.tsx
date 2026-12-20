@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from "react";
+import {lazy,Suspense,memo, useEffect, useMemo } from "react";
 import {
   NotebookPen,
   ListChecks,
@@ -148,7 +148,9 @@ const Tile = memo(function Tile({
     </button>
   );
 });
+const FlowPanel=lazy(()=>import("../studio/Flows").then(m=>({default:m.FlowPanel})));
 export default function Actions() {
+  const tab=usePersonal(s=>s.actionTab),setTab=(actionTab:string)=>usePersonal.setState({actionTab});
   const p = usePersonal((s) => s.prefs),
     platform = usePersonal((s) => s.platform),
     confirm = usePersonal((s) => s.confirm),
@@ -187,7 +189,7 @@ export default function Actions() {
             </button>
           </div>
         </div>
-      ) : (
+      ) : tab==="flows"?<Suspense fallback={null}><FlowPanel/></Suspense>: (
         <div className="results action-grid">
           {keys.map((k) => (
             <Tile
@@ -206,6 +208,7 @@ export default function Actions() {
         <span>
           {keys.length} visible · {p.pins.length} pinned
         </span>
+        <button type="button" aria-pressed={tab==="flows"} onClick={()=>setTab(tab==="flows"?"":"flows")}>{tab==="flows"?"Actions":"Workflows"}</button>
         <button type="button" onClick={openSettings}>
           Customize
         </button>

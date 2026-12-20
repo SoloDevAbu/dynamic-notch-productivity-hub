@@ -75,6 +75,7 @@ export const usePersonal = create(() => ({
   revision: 0,
   draft: null as Item | null,
   confirm: "",
+  actionTab:"",
   task: "",
 }));
 export async function call<T = void>(request: Request): Promise<T> {

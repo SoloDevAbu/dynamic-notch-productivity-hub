@@ -1,9 +1,10 @@
 import defaults from "./defaults.json";
 import ranges from "./ranges.json";
 
-export type Settings = Omit<typeof defaults, "disabled" | "hidden" | "widgetSettings"> & {
+export type Settings = Omit<typeof defaults, "disabled" | "hidden" | "widgetSettings" | "bindings"> & {
   disabled: string[];
   hidden: string[];
+  bindings:Record<string,number>;
   widgetSettings: Record<string, { showDescription: boolean }>;
 };
 export const initial: Settings = defaults;
@@ -65,6 +66,10 @@ export function validate(input: unknown): Settings {
       if (!s.order.includes(id) && !s.disabled.includes(id)) s.disabled.push(id);
   }
   s.order = [...new Set([...s.order, ...initial.order])];
+  if(typeof raw.studio==="string" && raw.studio.length<=200000) s.studio=raw.studio;
+  if(raw.bindings && typeof raw.bindings==="object") for(const [key,n] of Object.entries(raw.bindings)){
+    if(/^(flow|profile):[a-zA-Z0-9-]{1,50}$/.test(key)&&Number.isInteger(n)&&n>=1&&n<=9&&!Object.values(s.bindings).includes(n))s.bindings[key]=n;
+  }
   const options = raw.widgetSettings;
   for (const id of s.order) {
     const pref = options && typeof options === "object" ? Reflect.get(options, id) : undefined;

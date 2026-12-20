@@ -354,6 +354,10 @@ pub enum Command {
         plan: Plan,
         choose: bool,
     },
+    Chain {
+        job: String,
+        plan: Plan,
+    },
     Retry {
         job: String,
     },
@@ -522,6 +526,30 @@ fn run(app: &AppHandle, request: Command) -> Result<Value> {
                     id: id(),
                     inputs,
                     folder,
+                    plan,
+                    cancel: Arc::default(),
+                },
+            )
+        }
+        Chain { job, plan } => {
+            plan.validate()?;
+            let inputs = {
+                let b = book(app);
+                let j = b.find(&job)?;
+                if j.status.state != "complete" || j.results.is_empty() {
+                    return Err("Job did not complete".into());
+                }
+                j.results
+                    .iter()
+                    .map(|o| Source::new(o.path.clone().ok_or("Missing output")?))
+                    .collect::<Result<Vec<_>>>()?
+            };
+            launch(
+                app,
+                Work {
+                    id: id(),
+                    inputs,
+                    folder: None,
                     plan,
                     cancel: Arc::default(),
                 },

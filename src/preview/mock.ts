@@ -94,7 +94,7 @@ export async function drop(files: File[]) {
           ),
         ),
       ],
-    });
+    },true);
 }
 export function connectMock() {
   function keys(e: KeyboardEvent) {

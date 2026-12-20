@@ -45,5 +45,7 @@
   "disabled": [],
   "hidden": [],
   "defaultWidget": "shelf",
+  "studio": "",
+  "bindings": {},
   "widgetSettings": {}
 }

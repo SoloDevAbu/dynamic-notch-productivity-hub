@@ -178,6 +178,14 @@ fn main() {
                             .is_ok_and(|k| k == *key)
                         {
                             shell::action(app, "toggle");
+                        } else if let Some((id, _)) = settings.bindings.iter().find(|(_, n)| {
+                            shell::chord(**n)
+                                .parse::<tauri_plugin_global_shortcut::Shortcut>()
+                                .is_ok_and(|k| k == *key)
+                        }) {
+                            if settings.enabled {
+                                let _ = app.emit_to("main", "quick-action", id);
+                            }
                         } else if !hub::personal::shortcut(app, *key) && settings.enabled {
                             hub::utilities::shortcut(app, *key);
                         }
