@@ -52,14 +52,29 @@ function snapshot() {
 export function memoryParts(members, root) {
   const parts = {};
   for (const row of members) {
-    const role = row.pid === root ? "main" :
-      ["WebContent","GPU","Networking","gpu-process","renderer","utility","browser"].includes(row.role) ? row.role : "other";
+    const role =
+      row.pid === root
+        ? "main"
+        : [
+              "WebContent",
+              "GPU",
+              "Networking",
+              "gpu-process",
+              "renderer",
+              "utility",
+              "browser",
+            ].includes(row.role)
+          ? row.role
+          : "other";
     parts[role] = (parts[role] ?? 0) + row.ram;
   }
   return {
-    roles: Object.fromEntries(Object.entries(parts).map(([key,value]) => [key, round(value / 1e6)])),
-    privateCommitMB: members.every(r=>Number.isFinite(r.commit)) ?
-      round(members.reduce((total,row)=>total+row.commit,0)/1e6) : null,
+    roles: Object.fromEntries(
+      Object.entries(parts).map(([key, value]) => [key, round(value / 1e6)]),
+    ),
+    privateCommitMB: members.every((r) => Number.isFinite(r.commit))
+      ? round(members.reduce((total, row) => total + row.commit, 0) / 1e6)
+      : null,
   };
 }
 function family(root, before) {
@@ -146,19 +161,25 @@ export async function measure(exe, database, label) {
       );
       const before = new Set(snapshot().map((r) => r.pid));
       const start = performance.now();
-      const trace = label === "after" && ["cold","warm"].includes(mode);
-      const proc = spawn(exe, [], trace ? {
-        stdio: ["ignore","ignore","pipe"],
-        env: { ...process.env, NOTCH_PROFILE_STARTUP:"1" },
-      } : { stdio:"ignore" });
+      const trace = label === "after" && ["cold", "warm"].includes(mode);
+      const proc = spawn(
+        exe,
+        [],
+        trace
+          ? {
+              stdio: ["ignore", "ignore", "pipe"],
+              env: { ...process.env, NOTCH_PROFILE_STARTUP: "1" },
+            }
+          : { stdio: "ignore" },
+      );
       const sample = { mode, readings: [] };
-      if(trace){
-        sample.marks={};
-        createInterface({input:proc.stderr}).on("line",line=>{
-          const match=/^NOTCH_STAGE ([a-z]+) (\d+)$/.exec(line);
-          if(!match || Object.hasOwn(sample.marks,match[1])) return;
-          sample.marks[match[1]]=Number(match[2]);
-          if(match[1]==="interactive") sample.interactive=round(performance.now()-start);
+      if (trace) {
+        sample.marks = {};
+        createInterface({ input: proc.stderr }).on("line", (line) => {
+          const match = /^NOTCH_STAGE ([a-z]+) (\d+)$/.exec(line);
+          if (!match || Object.hasOwn(sample.marks, match[1])) return;
+          sample.marks[match[1]] = Number(match[2]);
+          if (match[1] === "interactive") sample.interactive = round(performance.now() - start);
         });
       }
       try {
@@ -200,9 +221,25 @@ export async function measure(exe, database, label) {
           }
         }
         report.samples.push(sample);
-        if(trace) console.log("::notice title=Startup "+report.samples.length+"::"+JSON.stringify({mode,geometry:sample.startup,interactive:sample.interactive??null,marks:sample.marks}));
-        if(label === "after" && sample.readings.length){
-          console.log("::notice title=Footprint " + mode + "::"+JSON.stringify(sample.readings.map(r=>[r.roles,r.privateCommitMB])));
+        if (trace)
+          console.log(
+            "::notice title=Startup " +
+              report.samples.length +
+              "::" +
+              JSON.stringify({
+                mode,
+                geometry: sample.startup,
+                interactive: sample.interactive ?? null,
+                marks: sample.marks,
+              }),
+          );
+        if (label === "after" && sample.readings.length) {
+          console.log(
+            "::notice title=Footprint " +
+              mode +
+              "::" +
+              JSON.stringify(sample.readings.map((r) => [r.roles, r.privateCommitMB])),
+          );
         }
         console.log("Native", label, mode, sample.startup, settled);
       } finally {

@@ -586,7 +586,8 @@ export default function Settings({ close }: { close?: () => void }) {
 }
 
 function ModuleSettings({ module }: { module: Module }) {
-  const { prefs, ready } = useData();
+  const prefs = useData((s) => s.prefs),
+    ready = useData((s) => s.ready);
   const c = prefs.clipboard;
   if (!ready) return <p>Storage unavailable</p>;
   const values: Record<string, unknown> = prefs[module];

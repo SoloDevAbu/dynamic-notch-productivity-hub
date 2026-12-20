@@ -50,9 +50,7 @@ export async function connect() {
       );
       for (const type of [TauriEvent.DRAG_ENTER, TauriEvent.DRAG_LEAVE, TauriEvent.DRAG_DROP]) {
         registrations.push(
-          listen(type, () =>
-            engine.send(type === TauriEvent.DRAG_ENTER ? "drop" : "endDrop"),
-          ),
+          listen(type, () => engine.send(type === TauriEvent.DRAG_ENTER ? "drop" : "endDrop")),
         );
       }
     }
@@ -168,10 +166,16 @@ export async function syncFrame(bounds: Bounds) {
       await call("resize", frame);
       if (profiling && frame.visible) {
         profiling = false;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (document.querySelector("[data-mode]:not([data-mode=hidden])"))
-            void invoke("rendered", { evaluation: evaluated, mount, frame: Math.round(performance.now()) }).catch(problem);
-        }));
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (document.querySelector("[data-mode]:not([data-mode=hidden])"))
+              void invoke("rendered", {
+                evaluation: evaluated,
+                mount,
+                frame: Math.round(performance.now()),
+              }).catch(problem);
+          }),
+        );
       }
       lastDisplay = environment;
       placed = key;

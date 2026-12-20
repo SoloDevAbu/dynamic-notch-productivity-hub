@@ -157,7 +157,8 @@ function Manage({ p, os }: { p: Prefs; os: string }) {
   );
 }
 export default function PersonalSettings({ page }: { page: string }) {
-  const { prefs, platform: os } = usePersonal();
+  const prefs = usePersonal((s) => s.prefs),
+    os = usePersonal((s) => s.platform);
   const p = effective(prefs, useStudio().layout);
   const [calendars, set] = useState<{ id: string; title: string }[] | null>([]);
   const load = useCallback(
