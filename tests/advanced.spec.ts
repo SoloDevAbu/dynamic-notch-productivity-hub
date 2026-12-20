@@ -92,3 +92,23 @@ test("widget install from disk, explicit grants, edit and removal",async({page:p
  await p.reload();
  await expect(button(p,"Team time")).toHaveCount(0);
 });
+test("portable selective export, preview, transaction and recovery",async({page:p},info)=>{
+ await button(p,"Open settings").click();
+ await button(p,"Import & export").click();
+ await p.getByLabel("workflows",{exact:true}).uncheck();
+ const file=p.waitForEvent("download");
+ await button(p,"Export selection").click();
+ const path=await (await file).path();
+ const target=p.getByLabel("Import settings");
+ await target.setInputFiles(path);
+ await expect(button(p,"Back up & apply")).toBeVisible();
+ const set=(data:unknown)=>target.setInputFiles({name:"settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+ await set({version:2,theme:{paint:"#fafafa"}});
+ await expect(p.getByText(/Invalid configuration/)).toBeVisible();
+ await set({version:2,theme:{paint:"#243339"}});
+ await p.screenshot({path:info.outputPath("import-preview.png")});
+ await button(p,"Back up & apply").click();
+ await expect(p.locator(".notch")).toHaveCSS("background-color","rgb(36, 51, 57)");
+ await button(p,"Restore pre-import settings").click();
+ await expect(p.locator(".notch")).toHaveCSS("background-color","rgb(0, 0, 0)");
+});

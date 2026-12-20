@@ -31,7 +31,7 @@ export default function Extensions(){
  </div>)}
  {draft&&<>
  <input aria-label="Widget title" maxLength={36} value={draft.name} onChange={e=>set({...draft,name:e.target.value})}/>
- <label>One {draft.kind} value per line</label>
+ <span>One {draft.kind} value per line</span>
  <textarea aria-label="Widget values" rows={5} maxLength={2100} value={draft.items.join("\n")} onChange={e=>set({...draft,items:e.target.value.split("\n")})}/>
  <button type="button" onClick={save}>Save widget</button>
  </>}

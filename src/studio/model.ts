@@ -1,3 +1,4 @@
+import {validatePackage} from "./packages";
 import type { Settings } from "../settings/model";
 import { change } from "../engine/bridge";
 import { useHub } from "../engine/state";
@@ -13,7 +14,8 @@ export type Profile={
  quick:{order:string[];pins:string[];hidden:string[];compact:boolean;notify:boolean};
  live:{dnd:boolean;labels:boolean;indicators:number};
 };
-export type Studio={version:1;addons?:import("./packages").Addon[]; flows:Flow[];profiles?:Profile[];active?:string;screens?:Record<string,Partial<Settings>>};
+export type Layout=Pick<Profile["quick"],"order"|"pins"|"hidden">;
+export type Studio={version:1;layout?:Layout;addons?:import("./packages").Addon[]; flows:Flow[];profiles?:Profile[];active?:string;screens?:Record<string,Partial<Settings>>};
 export const empty:Studio={version:1,flows:[]};
 export const choices:Partial<Record<Step["op"],string[]>>={
  resize:["640","1280","1920","3840"],convert:["webp","png","jpeg"],compress:["70","80","90"],
@@ -53,14 +55,22 @@ export function validFlow(f:Flow){
  }
  return true;
 }
+function isLayout(v:unknown){
+ return object(v)&&[v.order,v.pins,v.hidden].every(a=>Array.isArray(a)&&a.every(k=>typeof k==="string"))
+}
 export function validStudio(s:Studio){
- return object(s)&&(!s.active||label(s.active))&&(!s.profiles||Array.isArray(s.profiles)&&s.profiles.length<=25&&s.profiles.every(v=>object(v)&&label(v.id)&&label(v.name)&&object(v.shell)&&object(v.bindings)&&object(v.quick)&&object(v.live)))&&s.version===1&&Array.isArray(s.flows)&&s.flows.length<=40&&s.flows.every(validFlow)&&new Set(s.flows.map(f=>f.id)).size===s.flows.length;
+ return object(s)&&(s.layout===undefined||isLayout(s.layout))&&(s.screens===undefined||object(s.screens))&&(!s.active||label(s.active))&&(!s.profiles||Array.isArray(s.profiles)&&s.profiles.length<=25&&s.profiles.every(v=>object(v)&&label(v.id)&&label(v.name)&&object(v.shell)&&object(v.bindings)&&isLayout(v.quick)&&object(v.live)))&&s.version===1&&Array.isArray(s.flows)&&s.flows.length<=40&&s.flows.every(validFlow)&&new Set(s.flows.map(f=>f.id)).size===s.flows.length;
 }
 let cache:string|undefined,parsed=empty;
 export function readStudio(raw:string){
  if(cache!==raw){
   cache=raw;
-  try{const s=JSON.parse(raw||"null"); parsed=validStudio(s)?s:empty}catch{parsed=empty}
+  try{const s=JSON.parse(raw||"null"); if(object(s)&&s.addons!==undefined){
+ s.addons=Array.isArray(s.addons)?s.addons.slice(0,16).filter(v=>{
+ try{return typeof v.enabled==="boolean"&&!!validatePackage(v.manifest)}catch{return false}
+ }):[]
+ }
+ parsed=validStudio(s as Studio)?s as Studio:empty}catch{parsed=empty}
  }
  return parsed;
 }
@@ -75,4 +85,9 @@ export function bind(id:string,n:number){
  const bindings={...useHub.getState().settings.bindings};
  delete bindings[id]; if(n) bindings[id]=n;
  change({bindings});
+}
+
+export function effective<T extends Layout>(p:T,layout?:Layout){
+ if(!layout)return p;
+ return {...p,order:[...layout.order.filter(k=>p.order.includes(k)),...p.order.filter(k=>!layout.order.includes(k))],pins:layout.pins.filter(k=>p.order.includes(k)),hidden:layout.hidden.filter(k=>p.order.includes(k))};
 }

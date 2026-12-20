@@ -21,3 +21,18 @@ it("quarantines broken packages and requires explicit permission",()=>{
  expect(extensions(JSON.stringify({addons:rows})).size).toBe(0);
  expect(extensions(JSON.stringify({addons:[{enabled:true,manifest:m},{}]})).size).toBe(1)
 });
+import {merge,pack,parse} from "./portable";
+import {capture} from "./profiles";
+import {initial} from "../settings/model";
+it("configuration migration, permissions, IDs and redaction",()=>{
+ const f={id:"a",name:"Daily",steps:[{op:"note" as const,value:"Private clipboard"}]};
+ const s={version:1 as const,flows:[f],addons:[{manifest:validatePackage(clock),enabled:true}]};
+ const raw=JSON.stringify(pack(s,capture("Personal","Personal"),["application","theme","widgets","quickActions","workflows","extensions","profiles"]));
+ expect(raw).not.toContain("Private clipboard");
+ const cfg=parse(raw);
+ const output=merge(cfg,s,{...initial,bindings:{"flow:a":1}},true);
+ expect(output.bindings).toEqual({});
+ expect(JSON.parse(output.studio).addons[0].enabled).toBe(false);
+ expect(parse('{"version":1,"settings":{"width":191}}').application?.width).toBe(191);
+ for(const v of [{version:9},{version:2,application:{startup:true}},{version:2,workflows:[{...f,steps:[step("launch")]}]},{version:2,extensions:[{...clock,enabled:true}]},{version:2,profiles:[{...cfg.profiles?.[0],quick:{external:true}}]}])expect(()=>parse(JSON.stringify(v))).toThrow();
+});

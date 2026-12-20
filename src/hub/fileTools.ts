@@ -89,6 +89,7 @@ export function actions(files: Input[]) {
   return ops;
 }
 export type Request =
+  | {op:"exportSettings";body:string}
   | { op: "preferences" | "jobs" | "directory" }
   | { op: "configure"; options: Options }
   | { op: "inputs"; ids?: string[]; folders: boolean }

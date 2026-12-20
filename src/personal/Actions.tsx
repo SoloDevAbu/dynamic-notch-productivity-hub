@@ -1,3 +1,4 @@
+import {effective,useStudio} from "../studio/model";
 import {lazy,Suspense,memo, useEffect, useMemo } from "react";
 import {
   NotebookPen,
@@ -152,7 +153,8 @@ const ProfileMenu=lazy(()=>import("../studio/Profiles").then(m=>({default:m.Prof
 const FlowPanel=lazy(()=>import("../studio/Flows").then(m=>({default:m.FlowPanel})));
 export default function Actions() {
   const tab=usePersonal(s=>s.actionTab),setTab=(actionTab:string)=>usePersonal.setState({actionTab});
-  const p = usePersonal((s) => s.prefs),
+  const prefs=usePersonal(s=>s.prefs),layout=useStudio().layout;
+  const p=useMemo(()=>effective(prefs,layout),[prefs,layout]),
     platform = usePersonal((s) => s.platform),
     confirm = usePersonal((s) => s.confirm),
     dnd = useLive((s) => s.prefs.dnd),

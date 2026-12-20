@@ -59,6 +59,7 @@ import "./settings.css";
 const LiveSettings = lazy(() => import("../live/Settings"));
 import { CalendarDays, ListChecks, Zap } from "lucide-react";
 const PersonalSettings = lazy(() => import("../personal/Settings"));
+const Transfer=lazy(()=>import("../studio/Transfer"));
 const Extensions=lazy(()=>import("../studio/Extensions"));
 const Look=lazy(()=>import("../studio/Look"));
 const Profiles=lazy(()=>import("../studio/Profiles"));
@@ -86,6 +87,7 @@ const pages = {
   Calendar: CalendarDays,
   Reminders: ListChecks,
   "Quick Actions": Zap,
+  "Import & export":Files,
   Storage: HardDrive,
   About: Info,
 };
@@ -460,6 +462,7 @@ function PageContent({ page }: { page: Page }) {
     case "Extensions":return <Suspense fallback={null}><Extensions/></Suspense>;
     case "Profiles":return <Suspense fallback={null}><Profiles/></Suspense>;
     case "Workflows":return <Suspense fallback={null}><Flows/></Suspense>;
+    case "Import & export":return <Suspense fallback={null}><Transfer/></Suspense>;
     case "Storage":
       return <Storage />;
     case "About":

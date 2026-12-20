@@ -3,14 +3,14 @@ import {useHub} from "../engine/state";
 import {initial,validate,type Settings} from "../settings/model";
 import {usePersonal,call as personal,valid} from "../personal/api";
 import {useLive,call as live} from "../live/api";
-import {current,type Profile,type Studio} from "./model";
+import {effective,current,type Profile,type Studio} from "./model";
 import quickDefaults from "../personal/defaults.json";
 export const builtin=["Personal","Work","Focus","Creative","Minimal"];
 export const surface=["paint","navigation","compactStyle","gesture","order","defaultWidget","hidden","disabled","widgetSettings","radius","width","height","panelWidth","panelHeight","accent","speed","intensity","theme","reduced","offsetX","offsetY","hover","click","hoverDelay","autoCollapse","collapseDelay","pinned"] as const;
 export const shellPart=(s:Settings)=>Object.fromEntries(surface.map(k=>[k,s[k]])) as Partial<Settings>;
 export const onlyKeys=(b:Settings["bindings"],prefix:string)=>Object.fromEntries(Object.entries(b).filter(([k])=>k.startsWith(prefix)));
 export function capture(id:string,name:string):Profile{
- const s=useHub.getState().settings,{order,pins,hidden,compact,notify}=usePersonal.getState().prefs,{dnd,labels,indicators}=useLive.getState().prefs;
+ const s=useHub.getState().settings,{order,pins,hidden,compact,notify}=effective(usePersonal.getState().prefs,current().layout),{dnd,labels,indicators}=useLive.getState().prefs;
  return {id,name,shell:shellPart(s),bindings:onlyKeys(s.bindings,"flow:"),quick:{order,pins,hidden,compact,notify},live:{dnd,labels,indicators}}
 }
 export function presets():Profile[]{
@@ -29,7 +29,7 @@ export function planSwitch(s:Studio,before:Profile,id:string){
  const list=profiles(s);
  const target=list.find(p=>p.id===id);
  if(!target)throw Error("Unknown profile");
- return {target,next:{...s,profiles:list.map(p=>p.id===before.id?before:p),active:id}};
+ return {target,next:{...s,layout:undefined,profiles:list.map(p=>p.id===before.id?before:p),active:id}};
 }
 let busy=false;
 export async function switchProfile(id:string){

@@ -40,7 +40,9 @@ export default function Flows(){
  <button type="button" onClick={()=>duplicate(v)}>Duplicate</button>
  </div>)}
  <h3>Recent runs</h3>
- {history().map((line,i)=><small key={i}>{line}</small>)}
+ {history().map((line,i)=>
+ // biome-ignore lint/suspicious/noArrayIndexKey: identical history entries have no mutable state
+ <small key={line+i}>{line}</small>)}
  </div>
  function replace(i:number,s?:Step,move=0){
   if(!f)return;
@@ -52,7 +54,9 @@ export default function Flows(){
  <input aria-label="Workflow name" value={f.name} maxLength={60} onChange={e=>set({...f,name:e.target.value})}/>
  {flows.some(v=>v.id===f.id)&&<Key id={"flow:"+f.id}/>}
  </div>
- {f.steps.map((s,i)=><div key={i} className="studio-line">
+ {f.steps.map((s,i)=>
+ // biome-ignore lint/suspicious/noArrayIndexKey: steps are controlled and deliberately keyed by slot
+ <div key={s.op+i} className="studio-line">
  <b>{i+1}</b>
  <select aria-label={"Step "+(i+1)} value={s.op} onChange={e=>replace(i,step(e.target.value as Step["op"]))}>
  {Object.entries(steps).map(([k,title])=><option key={k} value={k}>{title}</option>)}

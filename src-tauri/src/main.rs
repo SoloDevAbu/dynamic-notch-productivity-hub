@@ -68,6 +68,33 @@ fn update(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String
 }
 
 #[tauri::command]
+fn transfer_settings(
+    app: AppHandle,
+    changes: Option<serde_json::Value>,
+) -> Result<Settings, String> {
+    let old = snapshot(&app).settings;
+    if let Some(fields) = changes {
+        if !fields.is_object()
+            || [
+                "startup", "enabled", "display", "tray", "shortcut", "keyboard", "drag", "virtual",
+                "version",
+            ]
+            .iter()
+            .any(|k| fields.get(*k).is_some())
+        {
+            return Err("Unsupported configuration".into());
+        }
+        config::before_import(&app, Some(&old))?;
+        update(app, fields)
+    } else {
+        let saved = config::before_import(&app, None)?;
+        update(
+            app,
+            serde_json::to_value(saved).map_err(|_| "Backup unavailable")?,
+        )
+    }
+}
+#[tauri::command]
 fn resize(
     window: WebviewWindow,
     width: f64,
@@ -239,6 +266,7 @@ fn main() {
             hub::personal::personal,
             hub::utilities::utility,
             bootstrap,
+            transfer_settings,
             update,
             resize,
             interactive,
@@ -253,6 +281,7 @@ fn main() {
         hub::personal::personal,
         hub::utilities::utility,
         bootstrap,
+        transfer_settings,
         update,
         resize,
         interactive,

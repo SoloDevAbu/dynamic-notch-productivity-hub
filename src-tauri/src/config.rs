@@ -276,6 +276,22 @@ pub fn load(app: &tauri::AppHandle) -> Result<Settings, String> {
             .join(FILE),
     )
 }
+pub fn before_import(
+    app: &tauri::AppHandle,
+    current: Option<&Settings>,
+) -> Result<Settings, String> {
+    let path = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "Missing settings folder")?
+        .join("before-import.json");
+    if let Some(s) = current {
+        persist(&path, s)?;
+        Ok(s.clone())
+    } else {
+        read(&path)
+    }
+}
 pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
     persist(
         &app.path()
@@ -347,6 +363,10 @@ mod tests {
         for v in [
             json!(null),
             json!({"version":8}),
+            json!({"studio":"{"}),
+            json!({"studio":"{\"version\":2,\"flows\":[]}"}),
+            json!({"bindings":{"profile:a":1,"flow:x":1}}),
+            json!({"bindings":{"profile:../":2}}),
             json!({"panelHeight":10000}),
             json!({"shortcut":"X"}),
             json!({"hidden":["shelf"]}),
