@@ -1,4 +1,5 @@
 // One read-only snapshot, no polling or raw logs. Times are elapsed, not a bill.
+import { classify, links, readRun, verifyOrigin, one, positive } from "./validation.mjs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -37,30 +38,69 @@ export function summarize(jobs, artifacts) {
   );
   return lines;
 }
+
+export function verdict(snapshot, api, now = Date.now()) {
+  const { run } = snapshot;
+  if (run.status !== "completed") return { code: 2, message: "PENDING CI" };
+  try {
+    const result = classify(snapshot, now);
+    if (result.mode === "full") return { code: 0, message: "PASS · fresh full validation" };
+    // Even a successful routing verdict cannot restore deleted or expired evidence.
+    const origin = readRun(api, result.id);
+    const pr = one(api(`commits/${run.head_sha}/pulls?per_page=2`), () => true, "ambiguous PR");
+    const commit = api(`git/commits/${run.head_sha}`);
+    const base = commit.parents[0].sha;
+    assert(
+      positive(pr.number) &&
+        pr.merge_commit_sha === run.head_sha &&
+        pr.base.sha === base &&
+        pr.base.ref === "main" &&
+        pr.head.repo.id === run.repository.id &&
+        pr.base.repo.id === run.repository.id,
+    );
+    verifyOrigin(origin, {
+      pr,
+      base,
+      tree: commit.tree.sha,
+      repo: run.repository.full_name,
+      repositoryId: run.repository.id,
+      workflowId: run.workflow_id,
+      now: Date.parse(run.created_at),
+    });
+    classify(origin, now);
+    const source = origin.jobs.find((j) => j.name.startsWith("Source ")).name.slice(7);
+    return {
+      code: 0,
+      message: [
+        "PASS · verified reuse · native matrix intentionally skipped",
+        ...links({ id: result.id, pr: pr.number, source, artifacts: origin.artifacts }),
+      ].join("\n"),
+    };
+  } catch (error) {
+    return {
+      code: 1,
+      message:
+        "FAIL · failed or incomplete validation, unexpected skip or unavailable evidence · " +
+        error.message.split("\n")[0],
+    };
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const id = process.argv[2];
   assert(/^\d+$/.test(id), "Supply a numeric Actions run ID");
-  const fetch = (suffix = "") =>
+  const api = (path) =>
     JSON.parse(
-      execFileSync("gh", ["api", `repos/{owner}/{repo}/actions/runs/${id}${suffix}`], {
+      execFileSync("gh", ["api", `repos/{owner}/{repo}/${path}`], {
         encoding: "utf8",
         maxBuffer: 8 * 1024 * 1024,
       }),
     );
-  const run = fetch();
-  const jobs = fetch("/jobs?per_page=100");
-  const artifacts = fetch("/artifacts?per_page=100");
-  assert(
-    jobs.jobs.length === jobs.total_count && artifacts.artifacts.length === artifacts.total_count,
-    "Use gh api --paginate for larger runs",
-  );
+  const snapshot = readRun(api, Number(id));
+  const { run, jobs, artifacts } = snapshot;
   console.log(run.head_sha, run.event, run.conclusion ?? run.status, run.html_url);
-  console.log(summarize(jobs.jobs, artifacts.artifacts).join("\n"));
-  if (run.status !== "completed") process.exitCode = 2;
-  else if (
-    run.conclusion !== "success" ||
-    !jobs.jobs.length ||
-    jobs.jobs.some((j) => j.conclusion !== "success")
-  )
-    process.exitCode = 1;
+  console.log(summarize(jobs, artifacts).join("\n"));
+  const status = verdict(snapshot, api);
+  console.log(status.message);
+  process.exitCode = status.code;
 }

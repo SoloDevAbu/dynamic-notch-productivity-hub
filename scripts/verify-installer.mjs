@@ -3,6 +3,9 @@ import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   statSync,
+  openSync,
+  readSync,
+  closeSync,
   readFileSync,
   writeFileSync,
   readdirSync,
@@ -44,9 +47,32 @@ assert(
   "Expected an empty test profile",
 );
 const artifact = resolve(process.argv[2]);
-const sha = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+// NSIS bundles include the offline runtime and can exceed 300 MB.
+const chunk = Buffer.allocUnsafe(1024 * 1024);
+function sha(file) {
+  const fd = openSync(file, "r");
+  const hash = createHash("sha256");
+  try {
+    for (let n = readSync(fd, chunk); n; n = readSync(fd, chunk)) hash.update(chunk.subarray(0, n));
+    return hash.digest("hex");
+  } finally {
+    closeSync(fd);
+  }
+}
 const sum = sha(artifact);
-writeFileSync(artifact + ".sha256", sum + "  " + basename(artifact) + "\n");
+const expectedDigest = (() => {
+  // Tauri's bundler patches the first bundle token before packaging and
+  // restores the original file after bundling. No other byte may change.
+  const expected = readFileSync(resolve(process.argv[3]));
+  if (win) {
+    const at = expected.indexOf("__TAURI_BUNDLE_TYPE_VAR_UNK");
+    assert(at >= 0, "Missing bundle token in release build");
+    expected.write("__TAURI_BUNDLE_TYPE_VAR_NSS", at, "ascii");
+  }
+  return createHash("sha256").update(expected).digest("hex");
+})();
+let verifiedCandidate = false;
+writeFileSync(`${artifact}.sha256`, `${sum}  ${basename(artifact)}\n`);
 console.log("::notice title=Installer::Bytes", statSync(artifact).size, "SHA-256", sum);
 const run = (file, ...args) => execFileSync(file, args, { timeout: 180000, stdio: "inherit" });
 function install(file, upgrade = false) {
@@ -56,7 +82,12 @@ function install(file, upgrade = false) {
   } else {
     const mount = join(dir, "mount");
     mkdirSync(mount, { recursive: true });
-    run("hdiutil", "verify", file);
+    if (file === artifact && verifiedCandidate) {
+      assert.equal(sha(file), sum, "Candidate DMG changed after verification");
+    } else {
+      run("hdiutil", "verify", file);
+      if (file === artifact) verifiedCandidate = true;
+    }
     run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, file);
     try {
       const staged = join(dir, "new.app");
@@ -69,7 +100,7 @@ function install(file, upgrade = false) {
     run("lipo", exe, "-verify_arch", "arm64");
     run("plutil", "-lint", join(installDir, "Contents/Info.plist"));
   }
-  assert(existsSync(exe), "Missing installed executable at " + exe);
+  assert(existsSync(exe), `Missing installed executable at ${exe}`);
   if (file === artifact) {
     const codecs = readdirSync(installDir, { recursive: true }).filter((name) =>
       /^(?:ffmpeg|ffprobe|ffplay)(?:\.exe)?$|^(?:lib)?(?:avcodec|avformat|avutil|swscale|swresample)(?:[.-].*)?\.(?:dll|dylib)$/i.test(
@@ -82,29 +113,27 @@ function install(file, upgrade = false) {
       existsSync(join(resources, "notices/THIRD-PARTY.txt")),
       "Missing bundled acknowledgements",
     );
-    // Tauri's bundler patches the first bundle token before packaging and
-    // restores the original file after bundling. No other byte may change.
-    const expected = readFileSync(resolve(process.argv[3]));
-    if (win) {
-      const at = expected.indexOf("__TAURI_BUNDLE_TYPE_VAR_UNK");
-      assert(at >= 0, "Missing bundle token in release build");
-      expected.write("__TAURI_BUNDLE_TYPE_VAR_NSS", at, "ascii");
-    }
-    assert.equal(
-      sha(exe),
-      createHash("sha256").update(expected).digest("hex"),
-      "Installed binary differs from packaged release build",
-    );
+    assert.equal(sha(exe), expectedDigest, "Installed binary differs from packaged release build");
     console.log("::notice title=Executable::Bytes", statSync(exe).size);
   }
 }
-async function launch(second = false) {
+async function launch(stage, second = false) {
   const proc = spawn(exe, [], { stdio: "ignore" });
   try {
     await once(proc, "spawn");
     await delay(5000);
-    assert(proc.exitCode === null && !proc.signalCode, "App exited during launch");
-    assert(existsSync(database), "No local database after launch");
+    assert(
+      proc.exitCode === null && !proc.signalCode,
+      stage +
+        " exited during launch (code " +
+        proc.exitCode +
+        ", signal " +
+        proc.signalCode +
+        ", database exists " +
+        existsSync(database) +
+        ")",
+    );
+    assert(existsSync(database), `${stage} created no local database`);
     if (second) {
       const duplicate = spawn(exe, [], { stdio: "ignore" });
       try {
@@ -144,90 +173,76 @@ function checkDb(version, seed = false) {
     db.close();
   }
 }
-install(artifact);
-await launch(true);
-checkDb(5, true);
-await launch();
-checkDb(5);
-await uninstall();
-if (
-  existsSync("previous") &&
-  readdirSync("previous").some((n) => n.endsWith(win ? ".exe" : ".dmg"))
-) {
-  if (existsSync(data)) renameSync(data, data + "-clean-" + randomUUID());
-  const old = resolve(
-    "previous",
-    readdirSync("previous").find((n) => n.endsWith(win ? ".exe" : ".dmg")),
-  );
-  install(old);
-  await launch();
+function installer(folder) {
+  const matches = readdirSync(folder).filter((name) => name.endsWith(win ? ".exe" : ".dmg"));
+  assert.equal(matches.length, 1, `Expected exactly one installer in ${folder}`);
+  return resolve(folder, matches[0]);
+}
+function isolateProfile() {
+  for (const path of [data, config])
+    if (existsSync(path)) renameSync(path, `${path}-fixture-${randomUUID()}`);
+}
+const seconds = {};
+async function stage(label, work) {
+  const start = performance.now();
+  console.log("Starting installer stage", label);
+  try {
+    await work();
+  } catch (error) {
+    console.error(`::error title=Installer::Failed stage ${label}`);
+    throw error;
+  } finally {
+    seconds[label] = Math.round(performance.now() - start) / 1000;
+    mkdirSync("reports/perf", { recursive: true });
+    writeFileSync("reports/perf/installer-stages.json", JSON.stringify(seconds));
+  }
+}
+await stage("clean", async () => {
+  install(artifact);
+  await launch("Clean candidate", true);
+  checkDb(5, true);
+  await launch("Candidate restart");
+  checkDb(5);
+  await uninstall();
+});
+await stage("upgrade3", async () => {
+  isolateProfile();
+  install(installer("previous"));
+  await launch("Phase 3 before upgrade");
   checkDb(3, true);
   install(artifact, true);
-  await launch();
+  await launch("Upgraded candidate");
   checkDb(5);
   console.log("::notice title=Upgrade::Upgrade from Phase 3 retained the test note");
   await uninstall();
-} else console.log("::warning::Previous artifact unavailable. Upgrade NOT VERIFIED");
+});
 
-// The checks above run first. Preserve their synthetic profiles and use empty
-// application data for each comparison. WebView runtime caches may be warm.
+// Keep every fresh sample serial and in the original order. Only the upgrade
+// shares a profile. WebView runtime caches may be warm.
 if (process.argv.includes("--measure")) {
-  const baseline = JSON.parse(readFileSync("benchmarks/baselines.json", "utf8"))[process.platform];
-  const name =
-    existsSync("reference") &&
-    readdirSync("reference").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
-  const candidates = [];
-  if (name) {
-    const file = resolve("reference", name);
-    assert.equal(sha(file), baseline.sha256, "Unexpected reference installer");
-    candidates.push(["before", file]);
-  } else
-    console.log("::warning::Reference installer unavailable. Paired native timing NOT VERIFIED");
-  const name41 =
-    existsSync("reference41") &&
-    readdirSync("reference41").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
-  if (name41) {
-    const file = resolve("reference41", name41);
-    const ref = JSON.parse(readFileSync("benchmarks/phase41.json", "utf8"))[process.platform];
-    assert.equal(sha(file), ref.sha256, "Unexpected Phase 4.1 installer");
-    candidates.push(["phase41", file]);
-  } else console.log("::warning::Phase 4.1 pair NOT VERIFIED");
-  const name5 =
-    existsSync("reference5") &&
-    readdirSync("reference5").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
-  if (name5) {
-    const file = resolve("reference5", name5);
-    const ref = JSON.parse(readFileSync("benchmarks/phase5.json", "utf8"))[process.platform];
-    assert.equal(sha(file), ref.sha256, "Unexpected Phase 5 installer");
-    candidates.push(["phase5", file]);
-  } else console.log("::warning::Phase 5 pair NOT VERIFIED");
-  const name6 =
-    existsSync("reference6") &&
-    readdirSync("reference6").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
-  if (name6) {
-    const file = resolve("reference6", name6);
-    const ref = JSON.parse(readFileSync("benchmarks/phase6.json", "utf8"))[process.platform];
-    assert.equal(sha(file), ref.sha256, "Unexpected Phase 6 installer");
-    candidates.push(["phase6", file]);
-  } else console.log("::warning::Phase 6 pair NOT VERIFIED");
-  const name7 =
-    existsSync("reference7") &&
-    readdirSync("reference7").find((n) => n.endsWith(win ? ".exe" : ".dmg"));
-  if (name7) {
-    const file = resolve("reference7", name7);
-    const ref = JSON.parse(readFileSync("benchmarks/phase7.json", "utf8"))[process.platform];
-    assert.equal(sha(file), ref.sha256, "Unexpected Phase 7 installer");
-    candidates.push(["phase7", file]);
-  } else console.log("::warning::Phase 7 pair NOT VERIFIED");
-  candidates.push(["after", artifact]);
-  for (const [label, file] of candidates) {
-    if (existsSync(data)) renameSync(data, data + "-fixture-" + randomUUID());
-    if (existsSync(config)) renameSync(config, config + "-fixture-" + randomUUID());
-    install(file);
-    try {
-      await measure(exe, database, label);
-    } finally {
-      await uninstall();
-    }
+  const candidates = [
+    ["before", "reference", "baselines"],
+    ["phase41", "reference41", "phase41"],
+    ...[5, 6, 7].map((n) => [`phase${n}`, `reference${n}`, `phase${n}`]),
+    ["after"],
+  ];
+  for (const [label, folder, metadata] of candidates) {
+    await stage(label, async () => {
+      const file = folder ? installer(folder) : artifact;
+      if (metadata) {
+        const ref = JSON.parse(readFileSync(`benchmarks/${metadata}.json`, "utf8"))[
+          process.platform
+        ];
+        assert.equal(sha(file), ref.sha256, `Unexpected installer for ${label}`);
+      }
+      isolateProfile();
+      install(file);
+      try {
+        await measure(exe, database, label);
+      } finally {
+        await uninstall();
+      }
+    });
   }
 }
+console.log(`::notice title=Installer stage seconds::${JSON.stringify(seconds)}`);

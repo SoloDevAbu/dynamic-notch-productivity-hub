@@ -1,3 +1,4 @@
+import "./validation.test.mjs";
 import { summarize } from "./ci-summary.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -32,7 +33,7 @@ test("production signing stays manual and isolated from development caches", () 
   assert.match(checks, /cancel-in-progress: true/);
   assert.match(
     checks,
-    /github.event_name == 'push' && github.ref == 'refs\/heads\/main' && steps.deps.outputs.cache-hit/,
+    /\(github.event_name == 'push' \|\| github.event_name == 'schedule'\) && github.ref == 'refs\/heads\/main' && steps.deps.outputs.cache-hit/,
   );
   for (const target of ["aarch64-apple-darwin", "x86_64-pc-windows-msvc"])
     assert.ok(checks.includes(`target: ${target}`));

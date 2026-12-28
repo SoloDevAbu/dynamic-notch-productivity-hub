@@ -6,7 +6,17 @@ permissions:
   contents: read
 
 jobs:
+  fresh:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/desktop.yml
+    with:
+      extended: true
   sign:
+    needs: fresh
     if: github.ref == 'refs/heads/main'
     environment: release-signing
     strategy:
