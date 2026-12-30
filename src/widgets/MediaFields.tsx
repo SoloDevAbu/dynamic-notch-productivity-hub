@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Sheet } from "../hub/ui";
 import type { Media, Plan } from "../hub/fileTools";
 import { bytes } from "../hub/api";
 export default function MediaFields({
@@ -12,9 +14,10 @@ export default function MediaFields({
     frame = plan.op === "frame";
   function select(k: keyof Media, label: string, items: (string | number)[], names?: string[]) {
     return (
-      <label className="row">
+      <div className="row">
         {label}
         <select
+          aria-label={label}
           value={String(m[k])}
           onChange={(e) => update({ ...m, [k]: items[e.target.selectedIndex] })}
         >
@@ -24,7 +27,7 @@ export default function MediaFields({
             </option>
           ))}
         </select>
-      </label>
+      </div>
     );
   }
   function num(k: keyof Media, label: string, max = 86400, min = 0) {
@@ -100,7 +103,46 @@ export default function MediaFields({
         </>
       )}
       {check("lowPower", "Limit codecs to one thread")}
-      <small>Requires offline media kit · up to 2 threads per codec</small>
+      <MediaKitHelp />
     </>
+  );
+}
+
+export function MediaKitHelp({ missing = false }: { missing?: boolean }) {
+  const [open, show] = useState(false);
+  return (
+    <div className="kit-help">
+      <span className={missing ? "warning" : undefined}>
+        {missing
+          ? "Install the offline Media Kit."
+          : "Offline Media Kit · up to 2 threads per codec"}
+      </span>
+      <button type="button" aria-haspopup="dialog" onClick={() => show(true)}>
+        {missing ? "See installation guide" : "Kit setup"}
+      </button>
+      {open && (
+        <Sheet placement="guide" title="Install the offline Media Kit" close={() => show(false)}>
+          <ol>
+            <li>
+              Get a trusted Media Kit for your system. It’s supplied separately. For a source build,
+              use <code>scripts/media-kit.sh</code> and take both programs from <code>kit/bin</code>
+              .
+            </li>
+            <li>
+              Have an administrator create the folder below and copy both programs into it as
+              regular files.
+              <strong>Windows · ffmpeg.exe and ffprobe.exe</strong>
+              <code>C:\Program Files\Dynamic Notch Media\bin</code>
+              <strong>macOS · ffmpeg and ffprobe</strong>
+              <code>/Library/Application Support/Dynamic Notch Media/bin</code>
+            </li>
+            <li>
+              Make sure both files can run. Reopen the clip from File Shelf and check that its
+              duration appears. Run Dynamic Notch as your usual user.
+            </li>
+          </ol>
+        </Sheet>
+      )}
+    </div>
   );
 }

@@ -118,3 +118,47 @@
 .panel .file-tools > .tools > select {
   max-width: none;
 }
+
+.kit-help {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 6px;
+  color: #aaaab3;
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.panel .file-tools .kit-help > button {
+  width: auto;
+  height: auto;
+  min-height: 22px;
+  padding-inline: 4px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.options[data-placement="guide"] {
+  width: min(424px, 92vw);
+  padding: 12px;
+}
+.options[data-placement="guide"] ol {
+  padding: 3px 6px 2px 22px;
+  list-style: decimal;
+  line-height: 1.46;
+  font-size: 12px;
+  color: #cccbd3;
+}
+.options[data-placement="guide"] li + li {
+  margin-top: 8px;
+}
+.options[data-placement="guide"] strong {
+  display: block;
+  color: white;
+  margin-block: 4px;
+}
+.options[data-placement="guide"] code {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

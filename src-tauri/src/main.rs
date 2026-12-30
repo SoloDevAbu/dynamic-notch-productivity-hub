@@ -140,6 +140,7 @@ fn resize(
     height: f64,
     radius: f64,
     visible: bool,
+    shelf_reveal: Option<bool>,
 ) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Overlay only".into());
@@ -156,8 +157,20 @@ fn resize(
     }
     let d = s.environment.selected.clone();
     let frame = d.frame(&s.settings, width, height, radius)?;
+    #[cfg(windows)]
+    let host = if shelf_reveal == Some(true) {
+        d.shelf_host(&s.settings, frame)
+    } else {
+        frame
+    };
     drop(s);
-    platform::place(&window, frame, &d)?;
+    #[cfg(windows)]
+    platform::place(&window, frame, host)?;
+    #[cfg(not(windows))]
+    {
+        let _ = shelf_reveal;
+        platform::place(&window, frame, &d)?;
+    }
     if !window.is_visible().unwrap_or(false) {
         window.show().map_err(|e| e.to_string())?;
         mark("shown");
@@ -318,8 +331,16 @@ fn main() {
             }
             Ok(())
         })
+        // Wry routes each drop to either the window or the webview, depending
+        // on the host. Keep filesystem access on the native side in both cases.
+        .on_webview_event(|view, event| {
+            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if view.label() == "main" {
+                    hub::dropped(view.app_handle(), paths);
+                }
+            }
+        })
         .on_window_event(|window, event| match event {
-            // Wry dispatches WindowContent drops to the window, not child WebViews.
             tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. })
                 if window.label() == "main" =>
             {

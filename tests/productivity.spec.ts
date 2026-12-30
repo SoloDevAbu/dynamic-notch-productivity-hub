@@ -149,3 +149,82 @@ test("notes autosave, markdown safety, export, persistence and shortcut", async 
   await page.keyboard.press("Control+Alt+n");
   await expect(body).toBeFocused();
 });
+
+test("hover reveals a stable shelf and the centered actions dismiss on backdrop and Escape", async ({
+  page,
+}, info) => {
+  const notch = page.locator(".notch");
+  await button(page, "idle").click();
+  await expect(notch).toHaveAttribute("data-phase", "idle");
+  await page.mouse.move(540, 10);
+  await expect(notch).toHaveAttribute("data-mode", "expanded");
+  const sizes = await notch.evaluate(async (element) => {
+    const samples = [];
+    for (let n = 0; n < 18; n++) {
+      const panel = element.querySelector(".panel");
+      if (panel) samples.push([panel.clientWidth, panel.clientHeight].join("x"));
+      await new Promise(requestAnimationFrame);
+    }
+    return [...new Set(samples)];
+  });
+  expect(sizes).toEqual(["536x370"]);
+  await expect(notch).toHaveAttribute("data-phase", "expanded");
+  await button(page, "More actions").first().click();
+  const menu = page.getByRole("dialog");
+  await expect(menu).toBeVisible();
+  const bounds = await menu.boundingBox();
+  const panel = await notch.boundingBox();
+  if (!bounds || !panel) throw new Error("Missing shelf geometry");
+  expect(Math.abs(bounds.x + bounds.width / 2 - panel.x - panel.width / 2)).toBeLessThan(2);
+  expect(Math.abs(bounds.y + bounds.height / 2 - panel.y - panel.height / 2)).toBeLessThan(2);
+  const last = await menu.getByText("Remove", { exact: true }).boundingBox();
+  if (!last) throw new Error("Missing shelf actions");
+  expect(bounds.y + bounds.height - last.y - last.height).toBeLessThan(16);
+  await expect(menu.getByText("Open", { exact: true })).toHaveCSS("justify-content", "flex-start");
+  await notch.screenshot({ path: info.outputPath("shelf-actions.png") });
+  await page.mouse.click(panel.x + 25, panel.y + 60);
+  await expect(menu).toHaveCount(0);
+  await expect(notch).toHaveAttribute("data-mode", "expanded");
+  await page.getByText("Project brief.pdf").click({ button: "right" });
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(notch).toHaveAttribute("data-mode", "expanded");
+});
+
+test("drop onto collapsed notch, open Video studio and read the offline guide", async ({
+  page,
+}, info) => {
+  const notch = page.locator(".notch");
+  await button(page, "idle").click();
+  await expect(notch).toHaveAttribute("data-phase", "idle");
+  const dataTransfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["sample"], "Sample clip.mp4", { type: "video/mp4" }));
+    return data;
+  });
+  await page.mouse.move(540, 10);
+  await notch.dispatchEvent("dragover", { dataTransfer });
+  await expect(notch).toHaveAttribute("data-mode", "drop");
+  await notch.dispatchEvent("drop", { dataTransfer });
+  await expect(notch).toHaveAttribute("data-mode", "expanded");
+  await page.getByText("Sample clip.mp4", { exact: true }).click({ button: "right" });
+  await page.getByRole("dialog").getByText("Quick File Tools").click();
+  const op = page.getByRole("combobox", { name: "Operation" });
+  await expect(op).toHaveValue("video");
+  for (const name of ["Operation", "Container", "Quality"]) {
+    const select = page.getByRole("combobox", { name, exact: true });
+    const row = select.locator("..");
+    await row.click({ position: { x: 10, y: 12 } });
+    await expect(select).not.toBeFocused();
+    await expect(select).toHaveCSS("background-position", "calc(100% - 8px) 50%");
+  }
+  await page.getByLabel("Container").selectOption("mov");
+  await notch.screenshot({ path: info.outputPath("shelf-video.png") });
+  await button(page, "See installation guide").click();
+  const guide = page.getByRole("dialog", { name: "Install the offline Media Kit" });
+  await expect(guide).toContainText("ffprobe.exe");
+  await expect(guide).toContainText("/Library/Application Support/Dynamic Notch Media/bin");
+  await notch.screenshot({ path: info.outputPath("media-kit-guide.png") });
+  await button(page, "Close menu").click();
+  await expect(page.getByLabel("Container")).toHaveValue("mov");
+});

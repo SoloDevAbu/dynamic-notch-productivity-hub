@@ -14,6 +14,7 @@ type Event =
   | "hide"
   | "show"
   | "drop"
+  | "acceptDrop"
   | "endDrop"
   | "outside"
   | "lock"
@@ -96,7 +97,10 @@ export function createEngine() {
       // Compact faces can share dimensions, leaving no resize to finish.
       phase:
         s.mode === "hidden" ||
-        (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode))
+        (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode)) ||
+        (["expanded", "drop"].includes(s.mode) &&
+          ["expanded", "drop"].includes(mode) &&
+          s.phase === s.mode)
           ? mode
           : "transitioning",
       generation: s.generation + 1,
@@ -181,10 +185,20 @@ export function createEngine() {
           move("drop");
         }
         break;
+      case "acceptDrop":
+        if (mode === "drop") {
+          // An OS drag can suppress pointerenter. Release over the target
+          // establishes presence until the next real leave.
+          inside = true;
+          move("expanded");
+        }
+        break;
       case "endDrop":
         if (mode === "drop") {
-          if (beforeDrop === "expanded") move("expanded");
-          else rest();
+          if (beforeDrop === "expanded") {
+            move("expanded");
+            collapseLater();
+          } else rest();
         }
         break;
       case "lock":

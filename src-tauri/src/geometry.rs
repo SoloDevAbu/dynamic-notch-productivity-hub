@@ -50,6 +50,23 @@ impl Display {
         platform::measure(&mut d);
         d
     }
+    // The WebView can stay at its final size while Windows clips input
+    // and painting. Fall back to a moving window near a clamped edge.
+    #[cfg(any(windows, test))]
+    pub fn shelf_host(&self, s: &Settings, frame: Frame) -> Frame {
+        let Ok(host) = self.frame(s, s.panel_width.into(), s.panel_height.into(), 0.) else {
+            return frame;
+        };
+        if frame.width <= host.width
+            && frame.height <= host.height
+            && frame.y == host.y
+            && (frame.x - host.x - (host.width - frame.width) / 2).abs() <= 1
+        {
+            host
+        } else {
+            frame
+        }
+    }
     pub fn frame(&self, s: &Settings, w: f64, h: f64, r: f64) -> Result<Frame, String> {
         if !(1.0..=900.0).contains(&w)
             || !(1.0..=640.0).contains(&h)
@@ -144,6 +161,25 @@ mod tests {
         let f = d.frame(&s, 800., 500., 20.).unwrap();
         assert_eq!((f.x, f.y), (-1600, 880));
         assert!(d.frame(&s, f64::NAN, 300., 12.).is_err());
+    }
+    #[test]
+    fn shelf_reveal_keeps_host_stable_only_when_centered() {
+        let d = Display {
+            width: 1280,
+            height: 720,
+            scale: 1.5,
+            ..Default::default()
+        };
+        let mut s = Settings::default();
+        let small = d.frame(&s, 200., 45., 15.).unwrap();
+        let large = d.frame(&s, 462., 315., 25.).unwrap();
+        let host = d.shelf_host(&s, small);
+        assert_eq!(host, d.shelf_host(&s, large));
+        assert!(host.width > large.width);
+        assert_eq!(small.x - host.x, (host.width - small.width) / 2);
+        s.offset_x = 1100;
+        let edge = d.frame(&s, 200., 45., 15.).unwrap();
+        assert_eq!(d.shelf_host(&s, edge), edge);
     }
     #[test]
     fn prefer_physical_and_fallback() {

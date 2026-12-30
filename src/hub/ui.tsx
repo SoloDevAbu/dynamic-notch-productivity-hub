@@ -1,5 +1,5 @@
 import { useVisibleImage } from "../hub/images";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Search,
   ChevronLeft,
@@ -86,6 +86,7 @@ export function Pages({ page }: { page: ReturnType<typeof usePage> }) {
   ) : null;
 }
 export function Sheet({
+  placement,
   children,
   close,
   title,
@@ -93,20 +94,52 @@ export function Sheet({
   children: ReactNode;
   close: () => void;
   title: string;
+  placement?: "shelf" | "guide";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const release = engine.hold();
+  useLayoutEffect(() => {
     const el = ref.current;
-    el?.showModal();
+    if (!el) return;
+    const release = engine.hold();
+    // Modal dialogs live in the viewport's top layer. In preview the
+    // viewport also contains the desktop, so center on the notch itself.
+    const notch = placement && el.closest(".notch");
+    const position = () => {
+      if (!notch) return;
+      const rect = notch.getBoundingClientRect();
+      el.style.left = `${rect.left + rect.width / 2}px`;
+      el.style.top = `${rect.top + rect.height / 2}px`;
+      el.style.maxHeight = `${Math.max(0, rect.height - 20)}px`;
+    };
+    const observer = notch ? new ResizeObserver(position) : null;
+    if (notch) {
+      position();
+      observer?.observe(notch);
+      window.addEventListener("resize", position);
+    }
+    el.showModal();
     return () => {
-      el?.close();
+      observer?.disconnect();
+      window.removeEventListener("resize", position);
+      el.close();
       release();
     };
-  }, []);
+  }, [placement]);
   return (
     <dialog
       className="options"
+      data-placement={placement}
+      onClick={(e) => {
+        if (!placement || e.target !== e.currentTarget) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        )
+          close();
+      }}
       ref={ref}
       aria-label={title}
       onCancel={close}
@@ -158,7 +191,11 @@ export function Menu({
 }) {
   const [confirm, set] = useState(false);
   return (
-    <Sheet title={item.title || item.kind} close={close}>
+    <Sheet
+      title={item.title || item.kind}
+      close={close}
+      placement={module === "shelf" ? "shelf" : undefined}
+    >
       {confirm ? (
         <>
           <p>

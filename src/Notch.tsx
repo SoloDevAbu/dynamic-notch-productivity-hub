@@ -141,16 +141,18 @@ export function Notch() {
   const { height, width: w, borderBottomLeftRadius: radius } = target;
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
+  const wide = expanded || mode === "drop";
+  const reveal = expanded && !reduced;
   // biome-ignore lint/correctness/useExhaustiveDependencies: display and offset changes require native repositioning even at identical dimensions.
   useEffect(() => {
     if (!native) {
       if (!shown || reduced) engine.finish(generation);
       return;
     }
-    if (phase !== "transitioning" || !shown || reduced)
+    if (phase !== "transitioning" || !shown || reduced || mode === "drop")
       void syncFrame({ width: w, height, radius, visible: shown });
     if (!shown || reduced) engine.finish(generation);
-  }, [phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
+  }, [mode, phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
   useEffect(() => {
     if (!expanded) focus(false);
   }, [expanded]);
@@ -211,15 +213,21 @@ export function Notch() {
       animate={target}
       transition={transition(s, reduced)}
       onUpdate={(frame) => {
+        if (!native) return;
+        const current = useHub.getState();
         if (
-          native &&
-          useHub.getState().mode !== "hidden" &&
+          current.mode !== "hidden" &&
+          current.mode !== "drop" &&
           typeof frame.width === "number" &&
           typeof frame.height === "number"
         ) {
           void syncFrame({
             width: frame.width,
             height: frame.height,
+            shelfReveal:
+              current.widget === "shelf" &&
+              current.phase === "transitioning" &&
+              (current.mode === "expanded" || frame.height > 64),
             radius: Number(frame.borderBottomLeftRadius ?? radius),
             visible: true,
           });
@@ -242,23 +250,31 @@ export function Notch() {
       onDoubleClick={s.gesture === "double" ? activate : undefined}
       onDragEnter={(e) => {
         e.preventDefault();
-        engine.send("drop");
+        if (!native) engine.send("drop");
       }}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!native && mode !== "drop") engine.send("drop");
+        if (e.dataTransfer)
+          e.dataTransfer.dropEffect = useHub.getState().mode === "drop" ? "copy" : "none";
+      }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) engine.send("endDrop");
+        // Swapping the idle face can fire DOM dragleave while the OS still
+        // owns a live drag. Only the native surface may end that session.
+        if (!native && !e.currentTarget.contains(e.relatedTarget as Node | null))
+          engine.send("endDrop");
       }}
       onDrop={(e) => {
         e.preventDefault();
-        if (
-          import.meta.env.MODE !== "desktop" &&
-          mode === "drop" &&
-          e.dataTransfer?.files?.length
-        ) {
+        // The OS delivers native paths to Rust. A browser drop can arrive before
+        // React has committed dragenter, or immediately after a child dragleave.
+        if (import.meta.env.MODE !== "desktop" && e.dataTransfer?.files?.length) {
+          engine.send("drop");
+          if (useHub.getState().mode !== "drop") return;
           const files = Array.from(e.dataTransfer.files);
+          engine.send("acceptDrop");
           void import("./preview/mock").then((m) => m.drop(files)).catch(failure);
-        }
-        engine.send("endDrop");
+        } else if (!native) engine.send("endDrop");
       }}
     >
       {!(expanded || mode === "drop") && (
@@ -268,12 +284,33 @@ export function Notch() {
       <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
         <motion.div
           className="face"
-          key={mode === "activity" ? "compact" : mode}
-          style={{ paddingTop: d?.inset ?? 0 }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          key={mode === "activity" ? "compact" : mode === "hovered" ? "idle" : mode}
+          // Keep the contents at their final geometry while the outer shell
+          // reveals them. An exiting layer retains its own dimensions too.
+          style={{
+            paddingTop: d?.inset ?? 0,
+            ...(wide && {
+              width: w,
+              height,
+              left: "50%",
+              marginLeft: -w / 2,
+              containerType: "size",
+            }),
+          }}
+          initial={{ opacity: 0, y: reveal ? -6 : 0 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: reveal
+              ? {
+                  delay: (0.09 * 100) / s.speed,
+                  duration: (0.16 * 100) / s.speed,
+                  ease: "easeOut",
+                }
+              : undefined,
+          }}
           exit={{ opacity: 0, pointerEvents: "none" }}
-          transition={{ duration: reduced ? 0 : 0.12 }}
+          transition={{ duration: reduced ? 0 : 0.09 }}
         >
           {expanded ? (
             <Panel reduced={reduced} />

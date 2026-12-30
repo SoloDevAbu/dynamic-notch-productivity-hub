@@ -37,7 +37,7 @@ import {
   type Op,
 } from "../hub/fileTools";
 import { Fields, useConfig } from "./ToolFields";
-import MediaFields from "./MediaFields";
+import MediaFields, { MediaKitHelp } from "./MediaFields";
 import "./fileTools.css";
 export { ToolSettings } from "./ToolFields";
 const set = useTools.setState;
@@ -114,6 +114,13 @@ function Pager({
     </div>
   ) : null;
 }
+function ToolWarning({ error }: { error: string }) {
+  return error.includes("offline media kit") ? (
+    <MediaKitHelp missing />
+  ) : (
+    <p className="warning">{error}</p>
+  );
+}
 function Inspection({ item, extract = false }: { item: Input; extract?: boolean }) {
   const [offset, turn] = useState(0);
   const [info, setInfo] = useState<Info>();
@@ -133,7 +140,7 @@ function Inspection({ item, extract = false }: { item: Input; extract?: boolean 
       live = false;
     };
   }, [item, offset]);
-  if (error) return <p className="warning">{error}</p>;
+  if (error) return <ToolWarning error={error} />;
   if (!info) return null;
   if (info.streams)
     return (
@@ -316,7 +323,7 @@ function Outputs({ job }: { job: string }) {
             <span className="caption">
               <strong title={v.source}>{v.name ?? v.source}</strong>
               {v.error ? (
-                <p className="warning">{v.error}</p>
+                <ToolWarning error={v.error} />
               ) : (
                 <small>
                   {bytes(v.before)} → {bytes(v.after)}{" "}
@@ -525,7 +532,7 @@ export default function FileTools() {
             {history}
           </div>
           <div className="results" key={plan.op}>
-            <label className="row">
+            <div className="row">
               Operation
               <select
                 aria-label="Operation"
@@ -538,7 +545,7 @@ export default function FileTools() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
             <Inspection
               key={first.token}
               item={first}

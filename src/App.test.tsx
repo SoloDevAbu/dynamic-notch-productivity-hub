@@ -131,3 +131,23 @@ test("settings switch updates the store and preview persistence", () => {
   expect(state().mode).toBe("hidden");
   expect(JSON.parse(localStorage.getItem("notch-preview") ?? "{}").enabled).toBe(false);
 });
+
+test("a file drag supersedes collapse, then a completed drop reveals the shelf", () => {
+  hub.send("enter");
+  vi.advanceTimersByTime(initial.hoverDelay);
+  hub.send("leave");
+  hub.send("drop");
+  hub.send("outside");
+  vi.advanceTimersByTime(initial.collapseDelay * 2);
+  expect(state().mode).toBe("drop");
+  hub.send("acceptDrop");
+  vi.advanceTimersByTime(initial.collapseDelay * 2);
+  expect(state().mode).toBe("expanded");
+  hub.send("leave");
+  vi.advanceTimersByTime(initial.collapseDelay);
+  expect(state().mode).toBe("idle");
+  hub.configure({ ...initial, drag: false });
+  hub.send("drop");
+  hub.send("acceptDrop");
+  expect(state().mode).toBe("idle");
+});

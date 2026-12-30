@@ -112,25 +112,46 @@ pub fn fullscreen(m: &Monitor) -> bool {
         && rect.bottom >= p.y + s.height as i32
 }
 #[cfg(windows)]
-pub fn place(window: &WebviewWindow, f: Frame, _: &Display) -> Result<(), String> {
-    use windows::Win32::{Foundation::HWND, Graphics::Gdi::*, UI::WindowsAndMessaging::*};
+pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String> {
+    use windows::Win32::{
+        Foundation::{HWND, RECT},
+        Graphics::Gdi::*,
+        UI::WindowsAndMessaging::*,
+    };
     let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
-    // One atomic move/resize without activation. Windows owns the region on success.
+    // Keep WebView2 from stretching the last rendered frame on each spring tick.
+    // The native region still follows the visible surface for mouse and file drops.
     unsafe {
-        SetWindowPos(
-            hwnd,
-            None,
-            f.x,
-            f.y,
-            f.width,
-            f.height,
-            SWP_NOACTIVATE | SWP_NOZORDER,
-        )
-        .map_err(|e| e.to_string())?;
+        let mut rect = RECT::default();
+        if GetWindowRect(hwnd, &mut rect).is_err()
+            || (
+                rect.left,
+                rect.top,
+                rect.right - rect.left,
+                rect.bottom - rect.top,
+            ) != (host.x, host.y, host.width, host.height)
+        {
+            SetWindowPos(
+                hwnd,
+                None,
+                host.x,
+                host.y,
+                host.width,
+                host.height,
+                SWP_NOACTIVATE | SWP_NOZORDER,
+            )
+            .map_err(|e| e.to_string())?;
+        }
         let r = f.radius.min(f.height / 2).min(f.width / 2);
-        let region = CreateRoundRectRgn(0, -r, f.width + 1, f.height + 1, 2 * r, 2 * r);
-        if !region.0.is_null() && SetWindowRgn(hwnd, Some(region), true) == 0 {
+        let left = f.x - host.x;
+        let region = CreateRoundRectRgn(left, -r, left + f.width + 1, f.height + 1, 2 * r, 2 * r);
+        if region.0.is_null() {
+            return Err("Could not create overlay region".into());
+        }
+        // Windows takes ownership only on success.
+        if SetWindowRgn(hwnd, Some(region), true) == 0 {
             let _ = DeleteObject(region.into());
+            return Err("Could not apply overlay region".into());
         }
     }
     Ok(())
