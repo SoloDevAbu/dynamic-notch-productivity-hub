@@ -180,7 +180,24 @@ test("hover reveals a stable shelf and the centered actions dismiss on backdrop 
   const last = await menu.getByText("Remove", { exact: true }).boundingBox();
   if (!last) throw new Error("Missing shelf actions");
   expect(bounds.y + bounds.height - last.y - last.height).toBeLessThan(16);
-  await expect(menu.getByText("Open", { exact: true })).toHaveCSS("justify-content", "flex-start");
+  // Measure the rendered columns. Browsers serialize start alignment differently.
+  const columns = await menu.locator(":scope > button").evaluateAll((rows) =>
+    rows.map((row) => {
+      const icon = row.querySelector("svg");
+      if (!icon) throw new Error("Missing action icon");
+      const label = document.createRange();
+      label.selectNodeContents(row);
+      label.setStartAfter(icon);
+      return { icon: icon.getBoundingClientRect().left, text: label.getBoundingClientRect().left };
+    }),
+  );
+  expect(columns.length).toBeGreaterThan(2);
+  for (const column of columns) {
+    expect(column.icon - bounds.x).toBeLessThan(30);
+    expect(column.text).toBeGreaterThan(column.icon);
+    expect(Math.abs(column.icon - columns[0].icon)).toBeLessThan(1);
+    expect(Math.abs(column.text - columns[0].text)).toBeLessThan(1);
+  }
   await notch.screenshot({ path: info.outputPath("shelf-actions.png") });
   await page.mouse.click(panel.x + 25, panel.y + 60);
   await expect(menu).toHaveCount(0);
