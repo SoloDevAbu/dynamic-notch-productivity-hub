@@ -139,6 +139,7 @@ fn resize(
     width: f64,
     height: f64,
     radius: f64,
+    external: bool,
     visible: bool,
 ) -> Result<(), String> {
     if window.label() != "main" {
@@ -156,7 +157,11 @@ fn resize(
     }
     let d = s.environment.selected.clone();
     let frame = d.frame(&s.settings, width, height, radius)?;
-    let host = d.with_shoulders(frame);
+    let host = if external {
+        d.with_shoulders(frame)
+    } else {
+        frame
+    };
     drop(s);
     #[cfg(windows)]
     platform::place(&window, frame, host)?;

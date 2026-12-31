@@ -9,6 +9,37 @@ async function state(page: Page, mode: string) {
   await expect(notch).toHaveAttribute("data-mode", mode);
   await expect(notch).toHaveAttribute("data-phase", mode);
 }
+async function checkCurves(page: Page, idle = false) {
+  const profile = await page.locator(".notch").evaluate((shell, idle) => {
+    const { width } = shell.getBoundingClientRect();
+    const path = new Path2D(getComputedStyle(shell).clipPath.split('"')[1]);
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) throw Error("Canvas unavailable");
+    // Adjacent pairs probe just inside and outside each bend.
+    const points = idle
+      ? [
+          [12, 1],
+          [12, 8],
+          [19, 14],
+          [19, 20],
+          [30, 29],
+          [24, 29],
+        ]
+      : [
+          [-12, 1],
+          [-12, 14],
+          [-4, 6],
+          [-4, 32],
+        ];
+    return points.map(([x, y]) => [
+      context.isPointInPath(path, x, y),
+      context.isPointInPath(path, width - x, y),
+    ]);
+  }, idle);
+  expect(profile).toHaveLength(idle ? 6 : 4);
+  for (const [i, sides] of profile.entries()) expect(sides).toEqual([i % 2 === 0, i % 2 === 0]);
+}
+
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 test("offline visual states and widget switching", async ({ page, context, baseURL }, info) => {
   const external: string[] = [];
@@ -22,6 +53,7 @@ test("offline visual states and widget switching", async ({ page, context, baseU
   await state(page, "expanded");
   await expect(page.getByText("Project brief.pdf")).toBeVisible();
   await page.locator(".photo").evaluate((img: HTMLImageElement) => img.decode());
+  await checkCurves(page);
   await capture(page, info, "expanded");
   await button(page, "Quick Notes").click();
   await expect(page.getByText("Design ideas")).toBeVisible();
@@ -31,6 +63,7 @@ test("offline visual states and widget switching", async ({ page, context, baseU
   for (const mode of ["idle", "compact", "drop", "activity"]) {
     await button(page, mode).click();
     await state(page, mode);
+    if (mode === "idle" || mode === "compact") await checkCurves(page, mode === "idle");
     await capture(page, info, mode);
   }
   await expect(page.getByText("Sample transfer")).toBeVisible();
@@ -126,6 +159,13 @@ test("slow and fast reveals stay centered and monotone in both directions", asyn
         for (let i = 0; i < 150; i++) {
           await new Promise(requestAnimationFrame);
           const rect = shell.getBoundingClientRect();
+          const path = getComputedStyle(shell).clipPath;
+          const coords = path.match(/-?[\d.]+/g)?.map(Number);
+          if (!coords) throw Error("Missing notch contour");
+          // The first and last points are the two ends of the top edge.
+          const span = coords[0] + coords[coords.length - 2];
+          if (Math.abs(span - rect.width) > 0.1)
+            throw Error(`Contour drift at ${rect.width}: ${path}`);
           sizes.push([rect.width, rect.height, rect.x + rect.width / 2]);
           if (shell.getAttribute("data-phase") === mode) break;
         }

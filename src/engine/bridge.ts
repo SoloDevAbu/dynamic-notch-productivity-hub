@@ -11,6 +11,7 @@ type Bounds = {
   width: number;
   height: number;
   radius: number;
+  external: boolean;
   visible: boolean;
 };
 interface Commands {
@@ -185,6 +186,7 @@ export async function syncFrame(bounds: Bounds) {
       const scale = environment?.selected.scale ?? 1;
       const key = [
         frame.visible,
+        frame.external,
         settings.offsetX,
         settings.offsetY,
         ...[frame.width, frame.height, frame.radius].map((n) => Math.round(n * scale)),

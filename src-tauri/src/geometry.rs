@@ -50,12 +50,12 @@ impl Display {
         platform::measure(&mut d);
         d
     }
-    // Reserve space for the two 14 CSS pixel shoulders. Keep the content
+    // Reserve space for the two 24 CSS pixel shoulders. Keep the content
     // centered, including at fractional DPI and near a display boundary.
     pub fn with_shoulders(&self, frame: Frame) -> Frame {
         let left = frame.x - self.x;
         let right = (self.width as f64 * self.scale).round() as i32 - left - frame.width;
-        let extra = ((14. * self.scale).ceil() as i32)
+        let extra = ((24. * self.scale).ceil() as i32)
             .min(left)
             .min(right)
             .max(0);
@@ -172,8 +172,8 @@ mod tests {
         let small = d.frame(&s, 200., 45., 15.).unwrap();
         let large = d.frame(&s, 462., 315., 25.).unwrap();
         let host = d.with_shoulders(small);
-        assert_eq!(host.width, small.width + 42);
-        assert_eq!(d.with_shoulders(large).width, large.width + 42);
+        assert_eq!(host.width, small.width + 72);
+        assert_eq!(d.with_shoulders(large).width, large.width + 72);
         assert_eq!(small.x - host.x, (host.width - small.width) / 2);
         s.offset_x = 1100;
         let edge = d.frame(&s, 200., 45., 15.).unwrap();

@@ -17,7 +17,7 @@ import {
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
 import { Puppy } from "./Puppy";
-import { animationHost, dimensions, transition } from "./engine/animation";
+import { animationHost, dimensions, outline, transition } from "./engine/animation";
 import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
@@ -143,6 +143,7 @@ export function Notch() {
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
   const wide = expanded || mode === "drop";
+  const external = !!d?.cutout || (mode !== "idle" && mode !== "hovered");
   const timing = transition(s, reduced);
   const host = useRef<ReturnType<typeof animationHost> | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reposition for display and offset changes even at identical dimensions.
@@ -150,13 +151,26 @@ export function Notch() {
     if (native) {
       host.current = animationHost(
         host.current,
-        { width: w, height, radius },
+        { width: w, height, radius, external },
         shown && !reduced && phase === "transitioning" && mode !== "drop",
       );
       void syncFrame({ ...host.current, visible: shown });
     }
     if (!shown || reduced) engine.finish(generation);
-  }, [mode, phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
+  }, [
+    mode,
+    phase,
+    w,
+    height,
+    radius,
+    external,
+    shown,
+    generation,
+    reduced,
+    d,
+    s.offsetX,
+    s.offsetY,
+  ]);
   useEffect(() => {
     if (!expanded) focus(false);
   }, [expanded]);
@@ -214,7 +228,7 @@ export function Notch() {
         top: native ? 0 : Math.min(s.offsetY, Math.max(0, innerHeight - height)),
       }}
       initial={false}
-      animate={target}
+      animate={{ ...target, "--contour": outline(w, height, radius, external) }}
       transition={timing}
       onAnimationComplete={() => engine.finish(generation)}
       onPointerEnter={() => engine.send("enter")}

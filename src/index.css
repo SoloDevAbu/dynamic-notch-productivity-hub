@@ -35,6 +35,13 @@ input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* Interpolate the path on the same clock as width and height. An
+   independent compositor animation can get ahead of the layout. */
+@property --contour {
+  syntax: "*";
+  inherits: false;
+  initial-value: none;
+}
 .notch {
   position: absolute;
   top: 0;
@@ -42,7 +49,7 @@ input:focus-visible {
   color: white;
   isolation: isolate;
   container-type: size;
-  box-shadow: 0 10px 30px #08052017;
+  clip-path: var(--contour);
 }
 .notch:not([data-mode="expanded"]) {
   cursor: pointer;
@@ -67,21 +74,12 @@ input:focus-visible {
   border-radius: inherit;
   overflow: clip;
 }
-.notch::before,
-.notch::after {
+/* The shell clips this extra paint to its continuous shoulder profile. */
+.notch::before {
   content: "";
   position: absolute;
-  top: 0;
-  right: calc(100% - 1px);
-  width: 15px;
-  height: min(50%, 16px);
+  inset: 0 -24px;
   background: inherit;
-  mask-image: radial-gradient(ellipse 100% 100% at bottom left, transparent 95%, black 100%);
-}
-.notch::after {
-  right: auto;
-  left: calc(100% - 1px);
-  transform: scaleX(-1);
 }
 .compact {
   display: flex;

@@ -149,7 +149,7 @@ pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String
             return Err("Could not create overlay region".into());
         }
         if left > 0 {
-            let top = CreateRectRgn(0, 0, host.width, (left * 2).min(host.height / 2));
+            let top = CreateRectRgn(0, 0, host.width, (left * 3).min(host.height / 2));
             if !top.0.is_null() {
                 let _ = CombineRgn(Some(region), Some(region), Some(top), RGN_OR);
                 let _ = DeleteObject(top.into());

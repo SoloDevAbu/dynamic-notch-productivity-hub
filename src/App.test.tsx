@@ -154,8 +154,8 @@ test("a file drag supersedes collapse, then a completed drop reveals the shelf",
 });
 
 test("a single native host covers the entire reveal, reversal and collapse", () => {
-  const small = { width: 174, height: 30, radius: 15 };
-  const large = { width: 536, height: 370, radius: 30 };
+  const small = { width: 174, height: 30, radius: 15, external: false };
+  const large = { width: 536, height: 370, radius: 30, external: true };
   const opening = animationHost(small, large, true);
   expect(opening.width).toBe(large.width);
   expect(animationHost(opening, small, true)).toEqual(opening);
