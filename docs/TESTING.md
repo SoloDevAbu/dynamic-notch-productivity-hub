@@ -65,6 +65,13 @@ CI explicitly runs the ignored system_clipboard test on disposable Windows and m
 
 On actual machines, drag multiple files and folders into the collapsed notch, cancel a drag, drop a row into Finder or Explorer and another app, and verify the source still exists. Repeat in managed mode. Move a reference and reopen the panel. With synthetic data only, check exclusion behavior, image and file restoration, pause and resume, global note hotkey delivery, editor focus, draft recovery on restart, and canceled and conflicting exports. Verify the installed packages offline. These checks require interactive desktop sessions.
 
+### Notch interactions
+
+- Hover, leave and re-enter during both directions at 50%, 100% and 180% speed. Verify that the mouth stays inside the idle shape and that the top curves meet the screen on both sides. Check display scaling, a camera cutout and reduced motion.
+- Leave the notch idle for one minute. Watch for a smile, a yawn and sleep. Check that animation stops after the short sleep pulses and that hovering wakes the puppy.
+- Open the actions for Clipboard Manager, Quick Notes and Quick Launcher. Compare their alignment with File Shelf, then click inside the notch outside the menu. Check native dropdown chevrons at narrow and normal widths.
+- In a new reminder, toggle the calendar twice, try a leap day, edit the time and confirm. Reopen, change the day, then dismiss with Escape. Check the original value is intact.
+
 ### File Shelf interactions
 
 Exercise the following with synthetic media and an empty disposable profile on both native targets. The browser cases in `tests/productivity.spec.ts` check the layout, dismissal and guide flow. OS drag negotiation and picker stacking require native checks.

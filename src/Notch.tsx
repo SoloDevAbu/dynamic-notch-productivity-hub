@@ -1,6 +1,6 @@
 import { CompactUtility } from "./utilities/Compact";
 import { useLive } from "./live/api";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as motion from "motion/react-m";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import {
@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
-import { dimensions, transition } from "./engine/animation";
+import { Puppy } from "./Puppy";
+import { animationHost, dimensions, transition } from "./engine/animation";
 import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
@@ -142,15 +143,18 @@ export function Notch() {
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
   const wide = expanded || mode === "drop";
-  const reveal = expanded && !reduced;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: display and offset changes require native repositioning even at identical dimensions.
+  const timing = transition(s, reduced);
+  const host = useRef<ReturnType<typeof animationHost> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reposition for display and offset changes even at identical dimensions.
   useEffect(() => {
-    if (!native) {
-      if (!shown || reduced) engine.finish(generation);
-      return;
+    if (native) {
+      host.current = animationHost(
+        host.current,
+        { width: w, height, radius },
+        shown && !reduced && phase === "transitioning" && mode !== "drop",
+      );
+      void syncFrame({ ...host.current, visible: shown });
     }
-    if (phase !== "transitioning" || !shown || reduced || mode === "drop")
-      void syncFrame({ width: w, height, radius, visible: shown });
     if (!shown || reduced) engine.finish(generation);
   }, [mode, phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
   useEffect(() => {
@@ -211,28 +215,7 @@ export function Notch() {
       }}
       initial={false}
       animate={target}
-      transition={transition(s, reduced)}
-      onUpdate={(frame) => {
-        if (!native) return;
-        const current = useHub.getState();
-        if (
-          current.mode !== "hidden" &&
-          current.mode !== "drop" &&
-          typeof frame.width === "number" &&
-          typeof frame.height === "number"
-        ) {
-          void syncFrame({
-            width: frame.width,
-            height: frame.height,
-            shelfReveal:
-              current.widget === "shelf" &&
-              current.phase === "transitioning" &&
-              (current.mode === "expanded" || frame.height > 64),
-            radius: Number(frame.borderBottomLeftRadius ?? radius),
-            visible: true,
-          });
-        }
-      }}
+      transition={timing}
       onAnimationComplete={() => engine.finish(generation)}
       onPointerEnter={() => engine.send("enter")}
       onPointerLeave={() => engine.send("leave")}
@@ -277,58 +260,56 @@ export function Notch() {
         } else if (!native) engine.send("endDrop");
       }}
     >
-      {!(expanded || mode === "drop") && (
-        <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
-      )}
-      {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
-      <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
-        <motion.div
-          className="face"
-          key={mode === "activity" ? "compact" : mode === "hovered" ? "idle" : mode}
-          // Keep the contents at their final geometry while the outer shell
-          // reveals them. An exiting layer retains its own dimensions too.
-          style={{
-            paddingTop: d?.inset ?? 0,
-            ...(wide && {
+      <div className="notch-clip">
+        {!(expanded || mode === "drop") && (
+          <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
+        )}
+        {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
+        <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
+          <motion.div
+            className="face"
+            key={mode === "activity" ? "compact" : mode === "hovered" ? "idle" : mode}
+            // Keep the contents at their final geometry while the outer shell
+            // reveals them. An exiting layer retains its own dimensions too.
+            style={{
+              paddingTop: d?.inset ?? 0,
               width: w,
               height,
               left: "50%",
               marginLeft: -w / 2,
               containerType: "size",
-            }),
-          }}
-          initial={{ opacity: 0, y: reveal ? -6 : 0 }}
-          animate={{
-            opacity: 1,
-            y: 0,
-            transition: reveal
-              ? {
-                  delay: (0.09 * 100) / s.speed,
-                  duration: (0.16 * 100) / s.speed,
-                  ease: "easeOut",
-                }
-              : undefined,
-          }}
-          exit={{ opacity: 0, pointerEvents: "none" }}
-          transition={{ duration: reduced ? 0 : 0.09 }}
-        >
-          {expanded ? (
-            <Panel reduced={reduced} />
-          ) : mode === "drop" ? (
-            <div className="drop">
-              <FolderInput size={36} />
-              <strong>Add to File Shelf</strong>
-              <small>Originals stay where they are</small>
-            </div>
-          ) : mode === "compact" || mode === "activity" ? (
-            <Compact />
-          ) : (
-            <div className="idle">
-              <span />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
+            }}
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: {
+                delay: timing.duration * (wide ? 0.38 : 0.52),
+                duration: timing.duration * 0.43,
+                ease: "easeOut",
+              },
+            }}
+            exit={{
+              opacity: 0,
+              pointerEvents: "none",
+              transition: { duration: timing.duration * 0.22 },
+            }}
+          >
+            {expanded ? (
+              <Panel reduced={reduced} />
+            ) : mode === "drop" ? (
+              <div className="drop">
+                <FolderInput size={36} />
+                <strong>Add to File Shelf</strong>
+                <small>Originals stay where they are</small>
+              </div>
+            ) : mode === "compact" || mode === "activity" ? (
+              <Compact />
+            ) : (
+              <Puppy alert={mode === "hovered"} reduced={reduced} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </motion.div>
   );
 }

@@ -5,16 +5,12 @@ export function dimensions(mode: Mode, s: Settings, d: Display | undefined, view
   const idle = Math.max(s.width, (d?.cutout ?? 0) + 12);
   const wide = mode === "expanded" || mode === "drop";
   const compact = mode === "compact" || mode === "activity";
-  const width = wide
-    ? s.panelWidth
-    : compact
-      ? Math.max(idle, 288)
-      : idle + (mode === "hovered" ? 18 : 0);
+  const width = wide ? s.panelWidth : compact ? Math.max(idle, 288) : idle;
   const height = wide
     ? s.panelHeight + inset
     : compact
       ? 54 + inset
-      : Math.max(s.height, inset) + (mode === "hovered" ? 5 : 0);
+      : Math.max(s.height, inset + 22);
   return {
     width: Math.min(width, viewport, d?.width ?? Infinity),
     height: Math.min(height, d?.height ?? Infinity),
@@ -24,11 +20,24 @@ export function dimensions(mode: Mode, s: Settings, d: Display | undefined, view
 }
 export function transition(s: Settings, reduced: boolean) {
   if (reduced) return { duration: 0 };
-  const speed = s.speed / 100;
+  // Keep the fastest setting long enough to show intermediate frames. Both
+  // control points stay inside the unit square, even at maximum intensity.
+  const duration = 0.28 + (180 - s.speed) * 0.002;
   return {
-    type: "spring" as const,
-    stiffness: 440 * speed * speed,
-    damping: (43 - s.intensity * 0.12) * speed,
-    mass: 1,
+    type: "tween" as const,
+    duration,
+    ease: [0.34, 0, 0.48 - s.intensity * 0.0026, 1] as const,
+  };
+}
+
+type Size = { width: number; height: number; radius: number };
+// Reserve the larger surface before opening and release it only after
+// closing. An interrupted close can reuse the same host without resizing.
+export function animationHost(previous: Size | null, target: Size, moving: boolean) {
+  if (!moving || !previous) return target;
+  return {
+    width: Math.max(previous.width, target.width),
+    height: Math.max(previous.height, target.height),
+    radius: Math.min(previous.radius, target.radius),
   };
 }

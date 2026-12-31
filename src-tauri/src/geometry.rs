@@ -50,21 +50,19 @@ impl Display {
         platform::measure(&mut d);
         d
     }
-    // The WebView can stay at its final size while Windows clips input
-    // and painting. Fall back to a moving window near a clamped edge.
-    #[cfg(any(windows, test))]
-    pub fn shelf_host(&self, s: &Settings, frame: Frame) -> Frame {
-        let Ok(host) = self.frame(s, s.panel_width.into(), s.panel_height.into(), 0.) else {
-            return frame;
-        };
-        if frame.width <= host.width
-            && frame.height <= host.height
-            && frame.y == host.y
-            && (frame.x - host.x - (host.width - frame.width) / 2).abs() <= 1
-        {
-            host
-        } else {
-            frame
+    // Reserve space for the two 14 CSS pixel shoulders. Keep the content
+    // centered, including at fractional DPI and near a display boundary.
+    pub fn with_shoulders(&self, frame: Frame) -> Frame {
+        let left = frame.x - self.x;
+        let right = (self.width as f64 * self.scale).round() as i32 - left - frame.width;
+        let extra = ((14. * self.scale).ceil() as i32)
+            .min(left)
+            .min(right)
+            .max(0);
+        Frame {
+            x: frame.x - extra,
+            width: frame.width + 2 * extra,
+            ..frame
         }
     }
     pub fn frame(&self, s: &Settings, w: f64, h: f64, r: f64) -> Result<Frame, String> {
@@ -163,7 +161,7 @@ mod tests {
         assert!(d.frame(&s, f64::NAN, 300., 12.).is_err());
     }
     #[test]
-    fn shelf_reveal_keeps_host_stable_only_when_centered() {
+    fn shoulders_preserve_center_and_fit_at_edges() {
         let d = Display {
             width: 1280,
             height: 720,
@@ -173,13 +171,13 @@ mod tests {
         let mut s = Settings::default();
         let small = d.frame(&s, 200., 45., 15.).unwrap();
         let large = d.frame(&s, 462., 315., 25.).unwrap();
-        let host = d.shelf_host(&s, small);
-        assert_eq!(host, d.shelf_host(&s, large));
-        assert!(host.width > large.width);
+        let host = d.with_shoulders(small);
+        assert_eq!(host.width, small.width + 42);
+        assert_eq!(d.with_shoulders(large).width, large.width + 42);
         assert_eq!(small.x - host.x, (host.width - small.width) / 2);
         s.offset_x = 1100;
         let edge = d.frame(&s, 200., 45., 15.).unwrap();
-        assert_eq!(d.shelf_host(&s, edge), edge);
+        assert_eq!(d.with_shoulders(edge), edge);
     }
     #[test]
     fn prefer_physical_and_fallback() {

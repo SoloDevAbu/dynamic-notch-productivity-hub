@@ -12,7 +12,6 @@ type Bounds = {
   height: number;
   radius: number;
   visible: boolean;
-  shelfReveal?: boolean;
 };
 interface Commands {
   bootstrap: [undefined, Snapshot & { profiling: boolean }];
@@ -166,7 +165,7 @@ export function change(changes: Partial<Settings>) {
   }
 }
 
-// Only the newest animation frame matters while a native move is outstanding.
+// Only the newest host geometry matters while a native move is outstanding.
 let profiling = false;
 const evaluated = Math.round(performance.now());
 let moving = false;
@@ -186,7 +185,6 @@ export async function syncFrame(bounds: Bounds) {
       const scale = environment?.selected.scale ?? 1;
       const key = [
         frame.visible,
-        !!frame.shelfReveal,
         settings.offsetX,
         settings.offsetY,
         ...[frame.width, frame.height, frame.radius].map((n) => Math.round(n * scale)),

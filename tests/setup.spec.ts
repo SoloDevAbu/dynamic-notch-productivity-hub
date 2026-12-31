@@ -96,3 +96,49 @@ test("preferences, keyboard, persistence and scaled layouts", async ({ page }, i
   await expect(page.locator(".notch")).toHaveCSS("width", "390px");
   await capture(page, info, "windows-narrow");
 });
+
+test("slow and fast reveals stay centered and monotone in both directions", async ({
+  page,
+}, info) => {
+  const notch = page.locator(".notch");
+  await page.goto("/");
+  for (const speed of [50, 180]) {
+    await page.evaluate(
+      (speed) =>
+        localStorage.setItem(
+          "notch-preview",
+          JSON.stringify({ initial: "idle", hover: false, speed, intensity: 100 }),
+        ),
+      speed,
+    );
+    await page.reload();
+    await state(page, "idle");
+    await expect(page.locator(".idle")).toHaveAttribute("data-mood", "awake");
+    if (speed === 50) await capture(page, info, "puppy");
+    for (const mode of ["expanded", "idle"] as const) {
+      const samples = await notch.evaluate(async (shell, mode) => {
+        const sizes: number[][] = [];
+        const control = [...document.querySelectorAll<HTMLButtonElement>(".states button")].find(
+          (b) => b.textContent === mode,
+        );
+        if (!control) throw Error("Preview controls missing");
+        control.click();
+        for (let i = 0; i < 150; i++) {
+          await new Promise(requestAnimationFrame);
+          const rect = shell.getBoundingClientRect();
+          sizes.push([rect.width, rect.height, rect.x + rect.width / 2]);
+          if (shell.getAttribute("data-phase") === mode) break;
+        }
+        return sizes;
+      }, mode);
+      await state(page, mode);
+      const dir = mode === "expanded" ? 1 : -1;
+      for (let i = 1; i < samples.length; i++) {
+        for (const k of [0, 1])
+          expect(dir * (samples[i][k] - samples[i - 1][k])).toBeGreaterThanOrEqual(-0.1);
+        expect(Math.abs(samples[i][2] - 720)).toBeLessThan(1);
+      }
+      expect(samples.at(-1)?.slice(0, 2)).toEqual(mode === "expanded" ? [536, 370] : [174, 30]);
+    }
+  }
+});

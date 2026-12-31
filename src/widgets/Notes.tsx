@@ -11,6 +11,7 @@ import {
   Pen,
   Copy,
   Download,
+  Bell,
   Files,
   ArrowDownWideNarrow,
 } from "lucide-react";
@@ -328,6 +329,7 @@ export default function Notes() {
                 .catch(failure)
             }
           >
+            <Bell />
             Create reminder
           </button>
           <button type="button" onClick={() => load(menu.id, true)}>

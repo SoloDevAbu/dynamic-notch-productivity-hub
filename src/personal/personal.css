@@ -224,6 +224,9 @@
   .planner .tools select {
     max-width: 72px;
   }
+  .panel .planner-fields .tools select {
+    max-width: 94px;
+  }
   .panel .planner .tools button {
     padding-inline: 3px;
     min-width: 24px;

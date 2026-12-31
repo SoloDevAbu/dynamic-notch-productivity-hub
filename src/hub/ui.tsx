@@ -94,7 +94,7 @@ export function Sheet({
   children: ReactNode;
   close: () => void;
   title: string;
-  placement?: "shelf" | "guide";
+  placement?: "actions" | "guide" | "dialog";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -191,11 +191,7 @@ export function Menu({
 }) {
   const [confirm, set] = useState(false);
   return (
-    <Sheet
-      title={item.title || item.kind}
-      close={close}
-      placement={module === "shelf" ? "shelf" : undefined}
-    >
+    <Sheet title={item.title || item.kind} close={close} placement="actions">
       {confirm ? (
         <>
           <p>
@@ -229,6 +225,7 @@ export function Menu({
           </button>
           <button
             type="button"
+            className="destructive"
             onClick={() => {
               if (module === "notes" || item.managed) set(true);
               else {

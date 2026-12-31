@@ -119,8 +119,8 @@ pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String
         UI::WindowsAndMessaging::*,
     };
     let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
-    // Keep WebView2 from stretching the last rendered frame on each spring tick.
-    // The native region still follows the visible surface for mouse and file drops.
+    // The webview animates inside this stable host. Only the top edge needs
+    // the extra shoulder area, leaving the sides click-through.
     unsafe {
         let mut rect = RECT::default();
         if GetWindowRect(hwnd, &mut rect).is_err()
@@ -138,7 +138,7 @@ pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String
                 host.y,
                 host.width,
                 host.height,
-                SWP_NOACTIVATE | SWP_NOZORDER,
+                SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOCOPYBITS,
             )
             .map_err(|e| e.to_string())?;
         }
@@ -147,6 +147,13 @@ pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String
         let region = CreateRoundRectRgn(left, -r, left + f.width + 1, f.height + 1, 2 * r, 2 * r);
         if region.0.is_null() {
             return Err("Could not create overlay region".into());
+        }
+        if left > 0 {
+            let top = CreateRectRgn(0, 0, host.width, (left * 2).min(host.height / 2));
+            if !top.0.is_null() {
+                let _ = CombineRgn(Some(region), Some(region), Some(top), RGN_OR);
+                let _ = DeleteObject(top.into());
+            }
         }
         // Windows takes ownership only on success.
         if SetWindowRgn(hwnd, Some(region), true) == 0 {

@@ -38,7 +38,6 @@ input:focus-visible {
 .notch {
   position: absolute;
   top: 0;
-  overflow: clip;
   background: #000;
   color: white;
   isolation: isolate;
@@ -61,20 +60,28 @@ input:focus-visible {
 .face:has(.idle, .compact, .drop) {
   pointer-events: none;
 }
-.idle {
-  display: grid;
-  place-items: end center;
-  height: 100%;
-  padding-bottom: 7px;
+/* The shoulders sit outside the content box, preserving the full layout. */
+.notch-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: clip;
 }
-.idle span {
-  width: 31px;
-  height: 3px;
-  background: #29292b;
-  border-radius: 4px;
+.notch::before,
+.notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: calc(100% - 1px);
+  width: 15px;
+  height: min(50%, 16px);
+  background: inherit;
+  mask-image: radial-gradient(ellipse 100% 100% at bottom left, transparent 95%, black 100%);
 }
-[data-mode="hovered"] .idle span {
-  background: var(--accent);
+.notch::after {
+  right: auto;
+  left: calc(100% - 1px);
+  transform: scaleX(-1);
 }
 .compact {
   display: flex;

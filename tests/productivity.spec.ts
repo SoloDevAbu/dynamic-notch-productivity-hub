@@ -89,6 +89,17 @@ test("clipboard consent, history, keyboard, filters, pause and deletion", async 
   await page.getByLabel("Filter history").selectOption("url");
   await expect(entries).toHaveCount(1);
   await button(page, "More actions").click();
+  const menu = page.getByRole("dialog");
+  await expect(menu).toHaveAttribute("data-placement", "actions");
+  const bounds = await menu.boundingBox();
+  const overlay = await page.locator(".notch").boundingBox();
+  if (!bounds || !overlay) throw new Error("Missing clipboard geometry");
+  expect(Math.abs(bounds.x + bounds.width / 2 - overlay.x - overlay.width / 2)).toBeLessThan(2);
+  expect(bounds.height).toBeLessThan(overlay.height - 40);
+  await capture(page, info, "clipboard-actions");
+  await page.mouse.click(overlay.x + 30, overlay.y + 60);
+  await expect(menu).toHaveCount(0);
+  await button(page, "More actions").click();
   await button(page, "Remove").click();
   await expect(page.getByText("No matching copies")).toBeVisible();
   await page.getByLabel("Filter history").selectOption("");

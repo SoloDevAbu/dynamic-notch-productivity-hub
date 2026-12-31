@@ -140,7 +140,6 @@ fn resize(
     height: f64,
     radius: f64,
     visible: bool,
-    shelf_reveal: Option<bool>,
 ) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Overlay only".into());
@@ -157,20 +156,12 @@ fn resize(
     }
     let d = s.environment.selected.clone();
     let frame = d.frame(&s.settings, width, height, radius)?;
-    #[cfg(windows)]
-    let host = if shelf_reveal == Some(true) {
-        d.shelf_host(&s.settings, frame)
-    } else {
-        frame
-    };
+    let host = d.with_shoulders(frame);
     drop(s);
     #[cfg(windows)]
     platform::place(&window, frame, host)?;
     #[cfg(not(windows))]
-    {
-        let _ = shelf_reveal;
-        platform::place(&window, frame, &d)?;
-    }
+    platform::place(&window, host, &d)?;
     if !window.is_visible().unwrap_or(false) {
         window.show().map_err(|e| e.to_string())?;
         mark("shown");

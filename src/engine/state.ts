@@ -94,9 +94,12 @@ export function createEngine() {
     if (s.mode === mode) return;
     set({
       mode,
-      // Compact faces can share dimensions, leaving no resize to finish.
+      // A hover changes the expression, not the window dimensions.
       phase:
         s.mode === "hidden" ||
+        (["idle", "hovered"].includes(s.mode) &&
+          ["idle", "hovered"].includes(mode) &&
+          s.phase === s.mode) ||
         (["compact", "activity"].includes(s.mode) && ["compact", "activity"].includes(mode)) ||
         (["expanded", "drop"].includes(s.mode) &&
           ["expanded", "drop"].includes(mode) &&
