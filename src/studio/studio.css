@@ -87,25 +87,6 @@
   border-radius: 7px;
   padding: 3px;
 }
-.theme-sample {
-  height: 86px;
-  border-radius: 15px;
-  display: flex;
-  justify-content: center;
-  background: linear-gradient(120deg, #a393d9, #6394b6 55%, #edb489);
-}
-.theme-sample div {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: white;
-  padding: 12px 22px;
-  box-shadow: 0 6px 12px #14102626;
-}
-.theme-sample span {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
 .studio label {
   display: flex;
   align-items: center;

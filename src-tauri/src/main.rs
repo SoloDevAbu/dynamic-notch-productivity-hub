@@ -207,7 +207,16 @@ fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
         window.outer_position(),
         window.scale_factor()
     );
-    let ok = window.label() == "main"
+    #[cfg(windows)]
+    let caption_hidden = window.hwnd().is_ok_and(|hwnd| {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+        // Check the actual native style after focus and visibility changes.
+        unsafe { GetWindowLongW(HWND(hwnd.0), GWL_STYLE) as u32 & (WS_CAPTION | WS_SYSMENU).0 == 0 }
+    });
+    #[cfg(not(windows))]
+    let caption_hidden = true;
+    let ok = caption_hidden
+        && window.label() == "main"
         && window.is_visible().unwrap_or(false)
         && platform::on_top(&window)
         && !window.is_decorated().unwrap_or(true)
