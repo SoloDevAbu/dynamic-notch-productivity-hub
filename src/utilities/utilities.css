@@ -162,6 +162,9 @@
   stroke-width: 3;
   transform: rotate(-90deg);
 }
+.dial circle[pathLength] {
+  transition: stroke-dashoffset 300ms ease-out;
+}
 .dial small {
   color: #afadbc;
   font-size: clamp(10px, 7cqi, 13px);

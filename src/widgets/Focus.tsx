@@ -1,10 +1,7 @@
 import { useEffect } from "react";
-import * as motion from "motion/react-m";
-import { useReducedMotion } from "motion/react";
 import { Pause, Play, RotateCcw, SkipForward, Flag, X } from "lucide-react";
 import { Tool } from "../hub/ui";
 import { failure } from "../hub/api";
-import { useHub } from "../engine/state";
 import { active, clock, display, duration, stats, timerAction, useUtils } from "../utilities/api";
 
 function lap(ms: number) {
@@ -16,8 +13,6 @@ export default function Focus() {
   const t = useUtils((s) => s.timer),
     p = useUtils((s) => s.prefs.focus),
     history = useUtils((s) => s.stats);
-  const minimal = useReducedMotion(),
-    reduced = useHub((s) => s.settings.reduced);
   useEffect(() => {
     void stats().catch(failure);
   }, []);
@@ -49,15 +44,15 @@ export default function Focus() {
         <div className="dial">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle r="46" cx="50" cy="50" stroke="#242428" />
-            <motion.circle
+            <circle
               r="46"
               cx="50"
               cy="50"
               stroke="var(--accent)"
               strokeLinecap="round"
-              initial={false}
-              animate={{ pathLength: Math.max(0.006, watch ? progress : 1 - progress) }}
-              transition={{ duration: minimal || reduced ? 0 : 0.3 }}
+              pathLength={1}
+              strokeDasharray="1 1"
+              strokeDashoffset={1 - Math.max(0.006, watch ? progress : 1 - progress)}
             />
           </svg>
           <small>

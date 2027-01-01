@@ -182,3 +182,53 @@ test("slow and fast reveals stay centered and monotone in both directions", asyn
     }
   }
 });
+
+test("glass reverses mid-reveal, retires old faces and releases idle layers", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "notch-preview",
+      JSON.stringify({ initial: "idle", hover: false, material: "liquid", speed: 180 }),
+    );
+  });
+  await page.goto("/");
+  await state(page, "idle");
+  const shell = page.locator(".notch");
+  const result = await shell.evaluate(async (el) => {
+    const move = async (name: string) => {
+      const control = [...document.querySelectorAll<HTMLButtonElement>(".states button")].find(
+        (b) => b.textContent === name,
+      );
+      if (!control) throw Error("Missing preview control");
+      control.click();
+      await Promise.resolve();
+    };
+    // Seek the actual browser transitions. A busy CI runner might otherwise
+    // miss the entire reversal between Playwright commands.
+    await move("expanded");
+    const animations = el.getAnimations();
+    const rim = el.querySelector(".rim");
+    if (!rim) throw Error("Missing material rim");
+    for (const a of [...animations, ...rim.getAnimations()]) {
+      a.pause();
+      a.currentTime = 140;
+    }
+    const width = el.getBoundingClientRect().width;
+    const aligned = getComputedStyle(rim).getPropertyValue("d") === getComputedStyle(el).clipPath;
+    const activeFaces = el.querySelectorAll(".face:not([inert])").length;
+    await move("idle");
+    const reverse = el.getBoundingClientRect().width;
+    return { width, reverse, aligned, activeFaces };
+  });
+  expect(result.width).toBeGreaterThan(174);
+  expect(result.width).toBeLessThan(536);
+  expect(result.aligned).toBe(true);
+  expect(result.activeFaces).toBe(1);
+  expect(Math.abs(result.width - result.reverse)).toBeLessThan(1);
+  await state(page, "idle");
+  await expect(shell.locator(".face")).toHaveCount(1);
+  await expect(shell.locator(".face")).toHaveCSS("will-change", "auto");
+  await expect(shell.locator(".idle")).toBeVisible();
+  await expect
+    .poll(() => shell.evaluate((el) => el.getAnimations({ subtree: true }).length))
+    .toBe(0);
+});

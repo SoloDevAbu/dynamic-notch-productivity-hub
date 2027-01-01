@@ -1,12 +1,24 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronUp, Pin, Settings2, Boxes } from "lucide-react";
-import * as motion from "motion/react-m";
+import { afterMotion } from "../engine/animation";
 import "../hub/hub.css";
 import { extensions } from "../studio/packages";
 import { resolveWidget } from "./registry";
 import { change, openSettings } from "../engine/bridge";
 import { engine, useHub } from "../engine/state";
 import { visible } from "../settings/model";
+
+function WidgetLayer({ onExit, children }: { onExit?: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (onExit) return afterMotion(ref.current, onExit);
+  }, [onExit]);
+  return (
+    <div className="widget" ref={ref} inert={!!onExit}>
+      {children}
+    </div>
+  );
+}
 
 // A burst of switches must never stack every previous panel. Keep the outgoing
 // instance just for its fade. Keying both slots preserves an interrupted return.
@@ -22,18 +34,16 @@ function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
     const w = resolveWidget(key, raw);
     const exiting = key !== id;
     return (
-      <motion.div
+      <WidgetLayer
         key={key}
-        className="widget"
-        inert={exiting}
-        style={{ position: "absolute", inset: 0 }}
-        initial={reduced || layers.length === 1 ? false : { opacity: 0, y: 4 }}
-        animate={{ opacity: exiting ? 0 : 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.14 }}
-        onAnimationComplete={() => {
-          if (exiting)
-            setLayers((active) => (active.length > 1 && active[0] === key ? [active[1]] : active));
-        }}
+        onExit={
+          exiting
+            ? () =>
+                setLayers((active) =>
+                  active.length > 1 && active[0] === key ? [active[1]] : active,
+                )
+            : undefined
+        }
       >
         {w ? (
           <Suspense
@@ -50,7 +60,7 @@ function Widgets({ id, reduced }: { id: string; reduced: boolean }) {
             Choose widgets in settings
           </button>
         )}
-      </motion.div>
+      </WidgetLayer>
     );
   });
 }
