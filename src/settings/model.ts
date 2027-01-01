@@ -13,6 +13,7 @@ export type Settings = Omit<
 export const initial: Settings = defaults;
 export const choices = {
   initial: ["idle", "compact", "expanded"],
+  material: ["solid", "metallic", "obsidian", "aurora", "titanium", "liquid", "frosted"],
   navigation: ["icons", "labels", "top"],
   compactStyle: ["standard", "wide", "dense"],
   gesture: ["single", "double"],

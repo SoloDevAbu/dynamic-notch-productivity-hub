@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
+import { Material } from "./Material";
 import { Puppy } from "./Puppy";
 import { animationHost, dimensions, outline, transition } from "./engine/animation";
 import { failure, useData } from "./hub/api";
@@ -217,11 +218,12 @@ export function Notch() {
   return (
     <motion.div
       className="notch"
+      data-material={s.material}
       data-mode={mode}
       data-compact={s.compactStyle}
       data-phase={phase}
       style={{
-        backgroundColor: s.paint,
+        backgroundColor: s.material === "solid" ? s.paint : "transparent",
         left: "50%",
         x: "-50%",
         marginLeft: x,
@@ -274,6 +276,9 @@ export function Notch() {
         } else if (!native) engine.send("endDrop");
       }}
     >
+      {s.material !== "solid" && (
+        <Material width={w} height={height} radius={radius} external={external} />
+      )}
       <div className="notch-clip">
         {!(expanded || mode === "drop") && (
           <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />

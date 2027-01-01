@@ -25,6 +25,7 @@ pub struct Settings {
     panel_width: u32,
     panel_height: u32,
     radius: u32,
+    material: String,
     paint: String,
     navigation: String,
     compact_style: String,
@@ -96,6 +97,12 @@ impl Settings {
             })
         {
             return Err("Invalid studio settings".into());
+        }
+        if !matches!(
+            self.material.as_str(),
+            "solid" | "metallic" | "obsidian" | "aurora" | "titanium" | "liquid" | "frosted"
+        ) {
+            return Err("Unknown notch material".into());
         }
         if self.paint.len() != 7
             || !self.paint.starts_with('#')
@@ -352,6 +359,20 @@ pub fn save(app: &tauri::AppHandle, s: &Settings) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn materials_are_local_and_backwards_compatible() {
+        let old = Settings::migrate(serde_json::json!({"version":5})).unwrap();
+        assert_eq!(old.material, "solid");
+        for name in [
+            "metallic", "obsidian", "aurora", "titanium", "liquid", "frosted",
+        ] {
+            let mut settings = old.clone();
+            settings.material = name.into();
+            assert!(settings.validate().is_ok());
+        }
+        assert!(Settings::migrate(serde_json::json!({"material":"unknown"})).is_err());
+    }
+
     #[test]
     fn interrupted_or_full_disk_preserves_prior_settings() {
         let dir = tempfile::tempdir().unwrap();

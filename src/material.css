@@ -1,0 +1,170 @@
+[data-material="metallic"] {
+  --finish:
+    repeating-linear-gradient(0deg, #27301c20 0, transparent 1px, #fff6 1.4px, transparent 2px),
+    linear-gradient(100deg, #979e95, #f4f6ef 29%, #bdc6bc 51%, #e6e9de 70%, #a1a599);
+  --rim: #535a50;
+}
+[data-material="titanium"] {
+  --finish:
+    repeating-linear-gradient(0deg, #fff2 0, transparent 0.7px, #0002 1.1px, transparent 1.7px),
+    repeating-linear-gradient(1deg, #1111, transparent 3px, #fff2 4px),
+    linear-gradient(96deg, #292929 12%, #bdbab7 27%, #49494b 50%, #b9b6b3 73%, #252527 88%);
+  --rim: #131519;
+}
+[data-material="obsidian"] {
+  --finish:
+    linear-gradient(
+      140deg,
+      transparent 22%,
+      #242c50 28%,
+      #69729f 29%,
+      #181a2d 29.6%,
+      transparent 35%
+    ),
+    linear-gradient(
+      140deg,
+      transparent 65%,
+      #343a62 70%,
+      #535a89 70.6%,
+      #141729 71%,
+      transparent 76%
+    ),
+    #030306;
+  --rim: #6973a966;
+}
+[data-material="aurora"] {
+  --finish:
+    radial-gradient(ellipse 10% 180% at 50% 60%, #060b23 5%, transparent),
+    radial-gradient(ellipse 28% 145% at 50% 0, #060b23 38%, transparent),
+    radial-gradient(
+      ellipse 66% 175% at 108% -66%,
+      transparent 68%,
+      #09ffb94a 82%,
+      #47fbd8 93%,
+      #048e8b 97%,
+      transparent 106%
+    )
+    left / 50% 100% no-repeat,
+    radial-gradient(
+      ellipse 64% 177% at -8% -66%,
+      transparent 72%,
+      #3489ed 88%,
+      #9864ee 94%,
+      #53339a 98%,
+      transparent 106%
+    )
+    right / 50% 100% no-repeat,
+    linear-gradient(
+      115deg,
+      #05132d 12%,
+      #007778 28%,
+      #011737 40%,
+      #071334 56%,
+      #282f84 70%,
+      #080d30 83%
+    );
+  --rim: #5367a4aa;
+}
+[data-material="liquid"] {
+  --finish:
+    radial-gradient(ellipse 42% 50% at 50% 102%, #edffffb0, transparent 48%),
+    linear-gradient(180deg, #061d337a, #72bddd30 48%, #cff6ff4d 85%, #fff9), #28546c4d;
+  --rim: #fcffff;
+  --bloom: #99e4ff;
+}
+[data-material="frosted"] {
+  --finish: linear-gradient(170deg, #f8fdff98, #c0deeca8 56%, #e6f6ffbd), #7da6c28c;
+  --rim: #fffe;
+  --bloom: #fff;
+}
+.finish {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.finish::before {
+  content: "";
+  position: absolute;
+  inset: 0 -24px;
+  background: var(--finish);
+}
+:is([data-material="liquid"], [data-material="frosted"]) .finish::before {
+  backdrop-filter: blur(10px) saturate(1.25);
+}
+.finish svg,
+.prefs .finish svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--rim);
+  stroke-width: 1.5;
+}
+.finish .bloom {
+  stroke: var(--bloom, transparent);
+  stroke-width: 5px;
+}
+[data-material="liquid"] .bloom {
+  filter: blur(1.6px);
+  stroke-width: 7;
+  stroke-dasharray: 20 36 48 45;
+}
+[data-material="frosted"] .bloom {
+  filter: blur(3px);
+  stroke-width: 6px;
+}
+[data-phase="transitioning"] .finish svg {
+  visibility: hidden;
+}
+[data-material="liquid"] .rim {
+  filter: drop-shadow(0 1px 1px #18334c) drop-shadow(0 -1px 1px white);
+}
+
+[data-material] .idle {
+  position: relative;
+}
+:is([data-material="frosted"], [data-material="liquid"], [data-material="titanium"]) .idle svg {
+  filter: drop-shadow(0 1px 1px #0009);
+  paint-order: stroke fill;
+  stroke: #1c1714;
+  stroke-width: 1px;
+}
+[data-material="metallic"] .idle::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: min(58%, 128px);
+  height: 70%;
+  border-radius: 999px;
+  background: #171b18;
+  box-shadow:
+    0 0 0 1px #656c62,
+    0 1px 1px #fffc;
+}
+[data-material="metallic"] .idle svg {
+  grid-area: 1 / 1;
+  position: relative;
+  height: 84%;
+  transform: translateY(5%);
+}
+/* Maintain contrast behind text and active controls. */
+.notch:is([data-mode="expanded"], [data-mode="drop"], [data-mode="activity"], [data-mode="compact"])
+  .finish::before {
+  background: linear-gradient(#070a15a8, #060911dc), var(--finish);
+}
+.prefs .materials {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.prefs .materials span {
+  background: var(--finish);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.prefs .materials svg {
+  color: white;
+  background: #111a;
+  border-radius: 50%;
+  padding: 2px;
+  width: 17px;
+  height: 17px;
+}

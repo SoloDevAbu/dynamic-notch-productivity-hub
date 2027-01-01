@@ -21,7 +21,7 @@ export function dimensions(mode: Mode, s: Settings, d: Display | undefined, view
 // Trace one side from the desktop into the base and mirror it. The idle
 // profile spans 42% of the height above its inflection and 54% below it.
 // Taller panels ease into a vertical run before the lower corner.
-export function outline(width: number, height: number, radius: number, external: boolean) {
+export function contour(width: number, height: number, radius: number, external: boolean) {
   // On tall, narrow idle settings, keep the flare inside the window.
   const inset = external ? 0 : width * 0.107;
   const depth = Math.min(height / 2, 28, external ? Infinity : inset / 0.84);
@@ -41,7 +41,7 @@ export function outline(width: number, height: number, radius: number, external:
   const mid = (depth + join) / 2;
   // Matching commands also let Motion interpolate interrupted transitions.
   return [
-    `path("M ${left - flare} 0`,
+    `M ${left - flare} 0`,
     `C ${left - handle} 0 ${left - neck - bend} ${depth / 2} ${left - neck} ${depth}`,
     `C ${left} ${mid} ${left} ${join} ${left} ${join}`,
     `V ${height - r}`,
@@ -50,8 +50,12 @@ export function outline(width: number, height: number, radius: number, external:
     `C ${right - lower * 0.26} ${height} ${right - lead} ${height - r / 2} ${right} ${height - r}`,
     `V ${join}`,
     `C ${right} ${join} ${right} ${mid} ${right + neck} ${depth}`,
-    `C ${right + neck + bend} ${depth / 2} ${right + handle} 0 ${right + flare} 0 Z")`,
+    `C ${right + neck + bend} ${depth / 2} ${right + handle} 0 ${right + flare} 0 Z`,
   ].join(" ");
+}
+
+export function outline(width: number, height: number, radius: number, external: boolean) {
+  return `path("${contour(width, height, radius, external)}")`;
 }
 
 export function transition(s: Settings, reduced: boolean) {

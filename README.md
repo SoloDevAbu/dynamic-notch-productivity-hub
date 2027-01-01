@@ -6,6 +6,7 @@ An offline Tauri 2 desktop overlay for Windows x64 and Apple Silicon macOS. Vers
 
 - Run [video and audio jobs](docs/MULTIMEDIA.md) in Quick File Tools. **Install the separate offline media kit first.** No FFmpeg binaries ship in this candidate.
 - Build [workflows](docs/WORKFLOWS.md) in Settings and run them from Quick Actions. [Profiles](docs/PROFILES.md) switch the workspace without copying personal data.
+- In Settings → Appearance, choose Metallic, Obsidian, Aurora, Brushed Titanium, Liquid Glass or Frosted Glass. Glass uses local shading and transparency. The desktop behind the window determines the final tint. Select a solid colour or reset the style to remove the material.
 - Try Appearance, Extensions and Import & export in Settings. [Five example widgets](examples/widgets) demonstrate the [declarative format](docs/EXTENSIONS.md).
 - See [testing](docs/TESTING.md), [performance](docs/BENCHMARKS.md) [release limits](docs/KNOWN_LIMITATIONS.md) and the [V2 readiness review](docs/READINESS.md).
 

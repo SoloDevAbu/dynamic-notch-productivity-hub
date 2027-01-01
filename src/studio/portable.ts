@@ -34,6 +34,7 @@ export type Portable = {
   extensions?: Manifest[];
 };
 const theme = [
+  "material",
   "paint",
   "accent",
   "theme",

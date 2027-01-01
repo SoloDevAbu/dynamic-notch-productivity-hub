@@ -1,12 +1,21 @@
 import { useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { dimensions, outline } from "../engine/animation";
+import { Material } from "../Material";
 import { Puppy } from "../Puppy";
 import { change } from "../engine/bridge";
 import { useHub } from "../engine/state";
 import { choices, initial, type Settings } from "../settings/model";
 import { saveStudio, useStudio } from "./model";
 import "./studio.css";
+const finishes = {
+  metallic: "Metallic",
+  obsidian: "Obsidian",
+  aurora: "Aurora",
+  titanium: "Brushed Titanium",
+  liquid: "Liquid Glass",
+  frosted: "Frosted Glass",
+};
 const themes: Record<string, string[]> = {
   "Pure Black": ["#000000", "#b5a2ff"],
   Midnight: ["#0d152a", "#7ed6ff"],
@@ -26,14 +35,23 @@ function Preview({ settings: s }: { settings: Settings }) {
     <div className="theme-sample">
       <div
         className="sample-shell"
+        data-material={s.material}
         style={{
           width,
           height,
           paddingTop: screen?.inset ?? 0,
-          backgroundColor: s.paint,
+          backgroundColor: s.material === "solid" ? s.paint : "transparent",
           clipPath: outline(width, height, borderBottomLeftRadius, !!screen?.cutout),
         }}
       >
+        {s.material !== "solid" && (
+          <Material
+            width={width}
+            height={height}
+            radius={borderBottomLeftRadius}
+            external={!!screen?.cutout}
+          />
+        )}
         <Puppy alert={false} reduced={s.reduced || !!reduced} />
       </div>
       <div className="preview-caption">
@@ -98,14 +116,30 @@ export default function Look({ display = false }: { display?: boolean }) {
   return (
     <div className="studio">
       <Preview settings={s} />
-      <h3>Notch style</h3>
+      <h3>Materials</h3>
+      <div className="theme-grid materials">
+        {Object.entries(finishes).map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={s.material === id}
+            onClick={() => change({ material: id })}
+          >
+            <span data-material={id} aria-hidden="true">
+              <Check />
+            </span>
+            {name}
+          </button>
+        ))}
+      </div>
+      <h3>Solid colours</h3>
       <div className="theme-grid">
         {Object.entries(themes).map(([name, [paint, accent]]) => (
           <button
             type="button"
             key={name}
-            aria-pressed={s.paint === paint && s.accent === accent}
-            onClick={() => change({ paint, accent })}
+            aria-pressed={s.material === "solid" && s.paint === paint && s.accent === accent}
+            onClick={() => change({ material: "solid", paint, accent })}
           >
             <span style={{ background: paint, color: accent }} aria-hidden="true">
               <i />
@@ -123,6 +157,7 @@ export default function Look({ display = false }: { display?: boolean }) {
             value={s.paint}
             onChange={(e) =>
               change({
+                material: "solid",
                 paint: e.target.value.replace(/[\da-f]{2}/gi, (h) =>
                   Math.min(63, parseInt(h, 16)).toString(16).padStart(2, "0"),
                 ),
@@ -136,6 +171,7 @@ export default function Look({ display = false }: { display?: boolean }) {
           type="button"
           onClick={() =>
             change({
+              material: initial.material,
               paint: initial.paint,
               accent: initial.accent,
               navigation: "icons",
