@@ -161,3 +161,38 @@ test("a running timer survives a profile change and restart", async ({ page: p }
   await button(p, "Pause").click();
   await expect(button(p, "Resume")).toBeVisible();
 });
+
+test("materials match the live notch, persist and reset", async ({ page: p }, info) => {
+  await button(p, "Open settings").click();
+  await button(p, "Appearance").click();
+  const shell = p.locator(".notch");
+  const preview = p.locator(".sample-shell");
+  for (const [label, id] of Object.entries({
+    Metallic: "metallic",
+    Obsidian: "obsidian",
+    "Brushed Titanium": "titanium",
+    "Liquid Glass": "liquid",
+    "Frosted Glass": "frosted",
+    Aurora: "aurora",
+  })) {
+    const choice = button(p, label);
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    for (const node of [shell, preview]) {
+      await expect(node).toHaveAttribute("data-material", id);
+      const layer = node.locator(".finish");
+      await expect(layer).toBeVisible();
+      expect(
+        await layer.evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
+      ).toContain("gradient");
+    }
+  }
+  await p.locator(".prefs").screenshot({ path: info.outputPath("materials.png") });
+  await p.reload();
+  await expect(shell).toHaveAttribute("data-material", "aurora");
+  await button(p, "Open settings").click();
+  await button(p, "Appearance").click();
+  await button(p, "Reset style").click();
+  await expect(shell).toHaveAttribute("data-material", "solid");
+  await expect(preview.locator(".finish")).toHaveCount(0);
+});

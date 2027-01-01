@@ -102,6 +102,9 @@ test("settings normalization preserves all registered widgets", () => {
   expect(s.order).toHaveLength(12);
   expect(visible(s)).toHaveLength(10);
   expect(s.defaultWidget).toBe("clipboard");
+  expect(validate({}).material).toBe("solid");
+  expect(validate({ material: "invalid" }).material).toBe("solid");
+  expect(validate({ material: "aurora" }).material).toBe("aurora");
   expect(validate({ version: 99 })).toEqual(initial);
 });
 test("registration rejects duplicate identifiers and navigation skips disabled widgets", () => {

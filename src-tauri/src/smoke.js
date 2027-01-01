@@ -23,13 +23,13 @@
       // The smoke build redirects both preference files to a disposable directory.
       const transfer = changes => window.__TAURI_INTERNALS__.invoke("transfer_settings",{changes});
       const studio = JSON.stringify({version:1,flows:[],active:"Personal"});
-      const imported = await transfer({studio,paint:"#123333",navigation:"labels"});
-      if (imported.studio !== studio || imported.paint !== "#123333") throw Error("Studio import");
-      for(const invalid of [{paint:"#fffffe"},{startup:true},{studio:"{"}]){
+      const imported = await transfer({studio,material:"aurora",paint:"#123333",navigation:"labels"});
+      if (imported.material !== "aurora" || imported.studio !== studio || imported.paint !== "#123333") throw Error("Studio import");
+      for(const invalid of [{material:"unknown"},{paint:"#fffffe"},{startup:true},{studio:"{"}]){
         if(await transfer(invalid).then(()=>true,()=>false))throw Error("Invalid import accepted");
       }
       const restored = await transfer(null);
-      if(restored.studio!=="" || restored.paint!=="#000000") throw Error("Studio restore");
+      if(restored.material!=="solid" || restored.studio!=="" || restored.paint!=="#000000") throw Error("Studio restore");
       const initial = await live({ op: "init" });
       if (initial.prefs.media || initial.prefs.downloads || initial.prefs.battery)
         throw Error("Live consent");

@@ -7,6 +7,7 @@ import { effective, current, type Profile, type Studio } from "./model";
 import quickDefaults from "../personal/defaults.json";
 export const builtin = ["Personal", "Work", "Focus", "Creative", "Minimal"];
 export const surface = [
+  "material",
   "paint",
   "navigation",
   "compactStyle",

@@ -9,6 +9,7 @@
   "panelWidth": 536,
   "panelHeight": 370,
   "radius": 30,
+  "material": "solid",
   "paint": "#000000",
   "navigation":"icons",
   "compactStyle":"standard",
