@@ -8,7 +8,7 @@ The overlay uses accessory activation, status window level and all-Spaces, stati
 
 ## Windows x64
 
-Use a top-centered virtual notch within the monitor work area. SetWindowPos applies physical size and position without activating the window. A GDI region trims bottom corners. The tray provides access while the overlay is excluded from the taskbar. Full-screen detection compares the foreground window rectangle to the monitor and excludes shell windows. Borderless apps, auto-hidden taskbars and exclusive games can behave differently.
+Use a top-centered virtual notch within the monitor work area. SetWindowPos applies physical size and position without activation on initial placement and layout changes. Hover and collapse keep the WebView2 surface in place. A GDI region limits drawing and input to the current notch area. Large offsets are clamped so the entire panel can open around the same center. The tray provides access while the overlay is excluded from the taskbar. Full-screen detection compares the foreground window rectangle to the monitor and excludes shell windows. Borderless apps, auto-hidden taskbars and exclusive games can behave differently.
 
 ## Shared limits
 

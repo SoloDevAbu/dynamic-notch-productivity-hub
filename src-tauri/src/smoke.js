@@ -3,11 +3,49 @@
   window.addEventListener("unhandledrejection", event=>fail(event.reason));
   window.addEventListener("error", event=>fail(event.message));
   let clicked = false;
+  let cycling = false;
+  const bounds = () => window.__TAURI_INTERNALS__.invoke("smoke_bounds");
+  async function checkHover(notch, initial) {
+    const sameWindow = (sample) => initial.slice(0, 4).every((v, i) => v === sample[i]);
+    const check = async (expanded) => {
+      for (let i = 0; i < 80; i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const sample = await bounds();
+        if (!sameWindow(sample)) throw Error("Window moved during hover");
+        if (notch.dataset.phase !== (expanded ? "expanded" : "idle")) continue;
+        const [left, , right, , x, end, bottom] = sample;
+        const box = notch.getBoundingClientRect();
+        if (Math.abs(bottom - box.height * devicePixelRatio) > 2) continue;
+        if (Math.abs(x + end - (right - left)) > 2) throw Error("Uncentered input region");
+        if (!expanded && Math.abs(end - x - box.width * devicePixelRatio) > 2)
+          throw Error("Idle margin intercepts input");
+        if (expanded && end - x < box.width * devicePixelRatio - 2)
+          throw Error("Expanded region clips panel");
+        return;
+      }
+      throw Error("Hover region did not settle");
+    };
+    let resized = false;
+    const resize = () => { resized = true; };
+    await check(false);
+    window.addEventListener("resize", resize);
+    notch.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await check(true);
+    notch.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    await check(false);
+    window.removeEventListener("resize", resize);
+    if (resized) throw Error("WebView resized during hover");
+  }
   const interval = setInterval(async () => {
     const notch = document.querySelector("[data-mode]");
-    if (!notch || notch.dataset.phase === "transitioning") return;
-    if (!clicked && ["idle", "hovered"].includes(notch.dataset.mode) && innerWidth < 370) {
+    if (!notch || cycling || notch.dataset.phase === "transitioning") return;
+    if (!clicked && ["idle", "hovered"].includes(notch.dataset.mode) && notch.getBoundingClientRect().width < 370) {
+      cycling = true;
+      const initial = await bounds();
+      if (initial) await checkHover(notch, initial);
+      else if (innerWidth >= 370) throw Error("Expected compact window");
       clicked = true;
+      cycling = false;
       notch.click();
     }
     if (

@@ -1,4 +1,6 @@
-use crate::geometry::{Display, Frame};
+use crate::geometry::Display;
+#[cfg(not(windows))]
+use crate::geometry::Frame;
 use tauri::{Monitor, WebviewWindow};
 
 #[cfg(target_os = "macos")]
@@ -179,7 +181,15 @@ pub fn fullscreen(m: &Monitor) -> bool {
         && rect.bottom >= p.y + s.height as i32
 }
 #[cfg(windows)]
-pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String> {
+pub fn place(
+    window: &WebviewWindow,
+    overlay: crate::geometry::WindowsOverlay,
+) -> Result<(), String> {
+    let crate::geometry::WindowsOverlay {
+        host,
+        body: f,
+        shoulder,
+    } = overlay;
     use windows::Win32::{
         Foundation::{HWND, RECT},
         Graphics::Gdi::*,
@@ -210,13 +220,18 @@ pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String
             .map_err(|e| e.to_string())?;
         }
         let r = f.radius.min(f.height / 2).min(f.width / 2);
-        let left = f.x - host.x;
+        let left = f.x;
         let region = CreateRoundRectRgn(left, -r, left + f.width + 1, f.height + 1, 2 * r, 2 * r);
         if region.0.is_null() {
             return Err("Could not create overlay region".into());
         }
-        if left > 0 {
-            let top = CreateRectRgn(0, 0, host.width, (left * 3).min(host.height / 2));
+        if shoulder > 0 {
+            let top = CreateRectRgn(
+                left - shoulder,
+                0,
+                left + f.width + shoulder,
+                (shoulder * 3).min(f.height / 2),
+            );
             if !top.0.is_null() {
                 let _ = CombineRgn(Some(region), Some(region), Some(top), RGN_OR);
                 let _ = DeleteObject(top.into());

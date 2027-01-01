@@ -68,6 +68,13 @@ impl Default for Settings {
 }
 
 impl Settings {
+    #[cfg(any(windows, test))]
+    pub fn overlay_size(&self) -> (u32, u32) {
+        // Notch.tsx: the widest compact view is a task with an activity switcher.
+        let widest = 368 + 36 + if self.compact_style == "wide" { 72 } else { 0 };
+        (self.panel_width.max(widest), self.panel_height)
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         let json = serde_json::to_value(self).map_err(|e| e.to_string())?;
         let ranges: HashMap<String, [i64; 2]> =
