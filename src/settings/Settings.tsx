@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Fragment, lazy, Suspense } from "react";
 import {
   Music2,
   Download,
@@ -65,13 +65,13 @@ const Look = lazy(() => import("../studio/Look"));
 const Profiles = lazy(() => import("../studio/ProfileSettings"));
 const Flows = lazy(() => import("../studio/Flows"));
 const pages = {
-  Profiles: PanelsTopLeft,
-  Workflows: Layers,
   General: SlidersHorizontal,
   Appearance: Palette,
   Behaviour: MousePointer2,
   Display: Monitor,
   Widgets: PanelsTopLeft,
+  Profiles: PanelsTopLeft,
+  Workflows: Layers,
   Extensions: LayoutGrid,
   "File Shelf": Folder,
   Clipboard,
@@ -92,6 +92,13 @@ const pages = {
   About: Info,
 };
 type Page = keyof typeof pages;
+const groups: Partial<Record<Page, string>> = {
+  General: "Preferences",
+  Profiles: "Workspace",
+  "File Shelf": "Tools",
+  "Media Controls": "Activities",
+  "Import & export": "Data & support",
+};
 type BoolKey = {
   [K in keyof Preferences]: Preferences[K] extends boolean ? K : never;
 }[keyof Preferences];
@@ -335,6 +342,7 @@ function PageContent({ page }: { page: Page }) {
           <Suspense fallback={null}>
             <Look />
           </Suspense>
+          <h3>Interface</h3>
           <Choice id="theme" title="Settings theme" options={labels(choices.theme)} />
           <Row title="Accent colour">
             <div className="swatches">
@@ -356,11 +364,13 @@ function PageContent({ page }: { page: Page }) {
               />
             </div>
           </Row>
+          <h3>Size & shape</h3>
           <Range id="width" title="Collapsed width" />
           <Range id="height" title="Collapsed height" />
           <Range id="panelWidth" title="Expanded width" />
           <Range id="panelHeight" title="Expanded height" />
           <Range id="radius" title="Corner radius" />
+          <h3>Animation</h3>
           <Range id="speed" title="Animation speed" unit="%" />
           <Range id="intensity" title="Animation intensity" unit="%" />
           <Flag
@@ -545,25 +555,31 @@ export default function Settings({ close }: { close?: () => void }) {
   const body = (
     <div className="prefs" data-theme={theme}>
       <aside>
-        <strong>Dynamic Notch</strong>
+        <strong>
+          <i aria-hidden="true" />
+          Dynamic Notch
+        </strong>
         {(Object.keys(pages) as Page[]).map((key) => {
           const Icon = pages[key];
           return (
-            <button
-              type="button"
-              key={key}
-              aria-label={key}
-              aria-current={page === key ? "page" : undefined}
-              onClick={() => setPage(key)}
-            >
-              <Icon />
-              <span>{key}</span>
-              {page === key && <ChevronRight />}
-            </button>
+            <Fragment key={key}>
+              {groups[key] && <small>{groups[key]}</small>}
+              <button
+                type="button"
+                title={key}
+                aria-label={key}
+                aria-current={page === key ? "page" : undefined}
+                onClick={() => setPage(key)}
+              >
+                <Icon />
+                <span>{key}</span>
+                {page === key && <ChevronRight />}
+              </button>
+            </Fragment>
           );
         })}
       </aside>
-      <main key={page}>
+      <main key={page} data-page={page}>
         <header>
           <h2>{page}</h2>
           {close && (

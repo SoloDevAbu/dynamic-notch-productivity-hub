@@ -9,6 +9,37 @@ async function state(page: Page, mode: string) {
   await expect(notch).toHaveAttribute("data-mode", mode);
   await expect(notch).toHaveAttribute("data-phase", mode);
 }
+async function checkCurves(page: Page, idle = false) {
+  const profile = await page.locator(".notch").evaluate((shell, idle) => {
+    const { width } = shell.getBoundingClientRect();
+    const path = new Path2D(getComputedStyle(shell).clipPath.split('"')[1]);
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) throw Error("Canvas unavailable");
+    // Adjacent pairs probe just inside and outside each bend.
+    const points = idle
+      ? [
+          [12, 1],
+          [12, 8],
+          [19, 14],
+          [19, 20],
+          [30, 29],
+          [24, 29],
+        ]
+      : [
+          [-12, 1],
+          [-12, 14],
+          [-4, 6],
+          [-4, 32],
+        ];
+    return points.map(([x, y]) => [
+      context.isPointInPath(path, x, y),
+      context.isPointInPath(path, width - x, y),
+    ]);
+  }, idle);
+  expect(profile).toHaveLength(idle ? 6 : 4);
+  for (const [i, sides] of profile.entries()) expect(sides).toEqual([i % 2 === 0, i % 2 === 0]);
+}
+
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 test("offline visual states and widget switching", async ({ page, context, baseURL }, info) => {
   const external: string[] = [];
@@ -22,6 +53,7 @@ test("offline visual states and widget switching", async ({ page, context, baseU
   await state(page, "expanded");
   await expect(page.getByText("Project brief.pdf")).toBeVisible();
   await page.locator(".photo").evaluate((img: HTMLImageElement) => img.decode());
+  await checkCurves(page);
   await capture(page, info, "expanded");
   await button(page, "Quick Notes").click();
   await expect(page.getByText("Design ideas")).toBeVisible();
@@ -31,6 +63,7 @@ test("offline visual states and widget switching", async ({ page, context, baseU
   for (const mode of ["idle", "compact", "drop", "activity"]) {
     await button(page, mode).click();
     await state(page, mode);
+    if (mode === "idle" || mode === "compact") await checkCurves(page, mode === "idle");
     await capture(page, info, mode);
   }
   await expect(page.getByText("Sample transfer")).toBeVisible();
@@ -95,4 +128,57 @@ test("preferences, keyboard, persistence and scaled layouts", async ({ page }, i
   await page.setViewportSize({ width: 390, height: 680 });
   await expect(page.locator(".notch")).toHaveCSS("width", "390px");
   await capture(page, info, "windows-narrow");
+});
+
+test("slow and fast reveals stay centered and monotone in both directions", async ({
+  page,
+}, info) => {
+  const notch = page.locator(".notch");
+  await page.goto("/");
+  for (const speed of [50, 180]) {
+    await page.evaluate(
+      (speed) =>
+        localStorage.setItem(
+          "notch-preview",
+          JSON.stringify({ initial: "idle", hover: false, speed, intensity: 100 }),
+        ),
+      speed,
+    );
+    await page.reload();
+    await state(page, "idle");
+    await expect(page.locator(".idle")).toHaveAttribute("data-mood", "awake");
+    if (speed === 50) await capture(page, info, "puppy");
+    for (const mode of ["expanded", "idle"] as const) {
+      const samples = await notch.evaluate(async (shell, mode) => {
+        const sizes: number[][] = [];
+        const control = [...document.querySelectorAll<HTMLButtonElement>(".states button")].find(
+          (b) => b.textContent === mode,
+        );
+        if (!control) throw Error("Preview controls missing");
+        control.click();
+        for (let i = 0; i < 150; i++) {
+          await new Promise(requestAnimationFrame);
+          const rect = shell.getBoundingClientRect();
+          const path = getComputedStyle(shell).clipPath;
+          const coords = path.match(/-?[\d.]+/g)?.map(Number);
+          if (!coords) throw Error("Missing notch contour");
+          // The first and last points are the two ends of the top edge.
+          const span = coords[0] + coords[coords.length - 2];
+          if (Math.abs(span - rect.width) > 0.1)
+            throw Error(`Contour drift at ${rect.width}: ${path}`);
+          sizes.push([rect.width, rect.height, rect.x + rect.width / 2]);
+          if (shell.getAttribute("data-phase") === mode) break;
+        }
+        return sizes;
+      }, mode);
+      await state(page, mode);
+      const dir = mode === "expanded" ? 1 : -1;
+      for (let i = 1; i < samples.length; i++) {
+        for (const k of [0, 1])
+          expect(dir * (samples[i][k] - samples[i - 1][k])).toBeGreaterThanOrEqual(-0.1);
+        expect(Math.abs(samples[i][2] - 720)).toBeLessThan(1);
+      }
+      expect(samples.at(-1)?.slice(0, 2)).toEqual(mode === "expanded" ? [536, 370] : [174, 30]);
+    }
+  }
 });

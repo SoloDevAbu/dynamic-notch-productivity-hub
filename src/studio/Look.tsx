@@ -1,3 +1,7 @@
+import { useReducedMotion } from "motion/react";
+import { Check } from "lucide-react";
+import { dimensions, outline } from "../engine/animation";
+import { Puppy } from "../Puppy";
 import { change } from "../engine/bridge";
 import { useHub } from "../engine/state";
 import { choices, initial, type Settings } from "../settings/model";
@@ -13,6 +17,33 @@ const themes: Record<string, string[]> = {
 export function geometry(s: Settings) {
   const { width, height, panelWidth, panelHeight, offsetX, offsetY, radius } = s;
   return { width, height, panelWidth, panelHeight, offsetX, offsetY, radius };
+}
+function Preview({ settings: s }: { settings: Settings }) {
+  const screen = useHub((v) => v.environment?.selected);
+  const reduced = useReducedMotion();
+  const { width, height, borderBottomLeftRadius } = dimensions("idle", s, screen, Infinity);
+  return (
+    <div className="theme-sample">
+      <div
+        className="sample-shell"
+        style={{
+          width,
+          height,
+          paddingTop: screen?.inset ?? 0,
+          backgroundColor: s.paint,
+          clipPath: outline(width, height, borderBottomLeftRadius, !!screen?.cutout),
+        }}
+      >
+        <Puppy alert={false} reduced={s.reduced || !!reduced} />
+      </div>
+      <div className="preview-caption">
+        <span>Live preview</span>
+        <span>
+          {width} × {height} px
+        </span>
+      </div>
+    </div>
+  );
 }
 export default function Look({ display = false }: { display?: boolean }) {
   const s = useHub((v) => v.settings),
@@ -56,7 +87,9 @@ export default function Look({ display = false }: { display?: boolean }) {
         {text}{" "}
         <select aria-label={text} value={s[k]} onChange={(e) => change({ [k]: e.target.value })}>
           {choices[k].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {v[0].toUpperCase() + v.slice(1)}
+            </option>
           ))}
         </select>
       </label>
@@ -64,31 +97,25 @@ export default function Look({ display = false }: { display?: boolean }) {
   }
   return (
     <div className="studio">
-      <div className="theme-sample">
-        <div
-          style={{
-            background: s.paint,
-            borderRadius: `0 0 ${s.radius}px ${s.radius}px`,
-            width: Math.min(310, s.width + 90),
-            height: Math.max(46, s.height),
-          }}
-        >
-          <b style={{ color: s.accent }}>●</b> Focus session <span>24:00</span>
-        </div>
-      </div>
-      <div className="studio-line">
+      <Preview settings={s} />
+      <h3>Notch style</h3>
+      <div className="theme-grid">
         {Object.entries(themes).map(([name, [paint, accent]]) => (
           <button
             type="button"
             key={name}
-            style={{ background: paint, color: accent }}
+            aria-pressed={s.paint === paint && s.accent === accent}
             onClick={() => change({ paint, accent })}
           >
+            <span style={{ background: paint, color: accent }} aria-hidden="true">
+              <i />
+              <Check />
+            </span>
             {name}
           </button>
         ))}
       </div>
-      <div className="studio-line">
+      <div className="look-controls">
         <label>
           Surface{" "}
           <input
@@ -119,12 +146,20 @@ export default function Look({ display = false }: { display?: boolean }) {
           Reset style
         </button>
       </div>
-      <div className="studio-line">
+      <div className="look-controls">
         {option("gesture", "Click")}
-        <button type="button" onClick={() => change({ speed: 78, intensity: 12 })}>
+        <button
+          type="button"
+          aria-pressed={s.speed === 78 && s.intensity === 12}
+          onClick={() => change({ speed: 78, intensity: 12 })}
+        >
           Gentle
         </button>
-        <button type="button" onClick={() => change({ speed: 140, intensity: 55 })}>
+        <button
+          type="button"
+          aria-pressed={s.speed === 140 && s.intensity === 55}
+          onClick={() => change({ speed: 140, intensity: 55 })}
+        >
           Snappy
         </button>
         <button

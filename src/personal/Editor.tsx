@@ -1,3 +1,4 @@
+import { DueField } from "./DueField";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Pin, Trash2, Check } from "lucide-react";
 import { Tool } from "../hub/ui";
@@ -108,12 +109,16 @@ export default function Editor({ item, lists = [] }: { item: Item; lists?: strin
             )}
           </div>
           <div className="tools">
-            <input
-              aria-label={event ? "Starts" : "Due"}
-              type={item.all ? "date" : "datetime-local"}
-              value={item.all ? wall.slice(0, 10) : wall}
-              onChange={(e) => patch({ wall: e.target.value + (item.all ? "T00:00" : "") })}
-            />
+            {!event ? (
+              <DueField wall={wall} change={(wall) => patch({ wall })} />
+            ) : (
+              <input
+                aria-label="Starts"
+                type={item.all ? "date" : "datetime-local"}
+                value={item.all ? wall.slice(0, 10) : wall}
+                onChange={(e) => patch({ wall: e.target.value + (item.all ? "T00:00" : "") })}
+              />
+            )}
             {event ? (
               <label>
                 <input

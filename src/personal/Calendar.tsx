@@ -1,3 +1,4 @@
+import { range, shift } from "./dates";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Video, CalendarDays } from "lucide-react";
 import { SearchBox, Tool } from "../hub/ui";
@@ -5,21 +6,6 @@ import { native } from "../engine/bridge";
 import { blank, call, day, edit, join, usePage, usePersonal } from "./api";
 import Editor, { colors, date, time } from "./Editor";
 const weekday = new Intl.DateTimeFormat("en", { weekday: "short" });
-export function shift(d: Date, n: number) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-}
-export function range(d: Date, view: string, monday: boolean) {
-  const month = view === "Month";
-  const anchor = month ? new Date(d.getFullYear(), d.getMonth(), 1) : shift(d, 0);
-  const step = month ? 42 : view === "Week" ? 7 : view === "Upcoming" ? 30 : 1;
-  const start =
-    month || step === 7 ? shift(anchor, -((anchor.getDay() + 7 - Number(monday)) % 7)) : anchor;
-  return {
-    from: +start,
-    to: +shift(start, step),
-    days: Array.from({ length: step }, (_, i) => shift(start, i)),
-  };
-}
 export default function Calendar() {
   const [d, set] = useState(new Date()),
     [view, select] = useState("Month"),

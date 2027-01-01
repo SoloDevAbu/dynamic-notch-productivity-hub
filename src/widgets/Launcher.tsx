@@ -228,7 +228,11 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
         <span>{shortcut(prefs.shortcut)}</span>
       </div>
       {menu && (
-        <Sheet title={menu.label} close={() => setMenu(undefined)}>
+        <Sheet
+          placement={manage ? undefined : "actions"}
+          title={menu.label}
+          close={() => setMenu(undefined)}
+        >
           <button type="button" onClick={() => void run("open", menu)}>
             <ArrowUpRight />
             Open
@@ -256,7 +260,7 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
             </button>
           )}
           {menu.custom && (
-            <button type="button" onClick={() => void run("remove", menu)}>
+            <button className="destructive" type="button" onClick={() => void run("remove", menu)}>
               <Trash2 />
               Delete shortcut
             </button>
@@ -265,6 +269,7 @@ export function Launcher({ manage = false }: { manage?: boolean }) {
       )}
       {add && (
         <Sheet
+          placement={manage ? undefined : "dialog"}
           title="Add shortcut"
           close={() => {
             setAdd(false);

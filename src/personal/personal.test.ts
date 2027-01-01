@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { day, meeting, valid } from "./api";
-import { range } from "./Calendar";
+import { range } from "./dates";
 import { visibleActions } from "./Actions";
 import { ranked, category } from "../engine/activities";
 import defaults from "./defaults.json";

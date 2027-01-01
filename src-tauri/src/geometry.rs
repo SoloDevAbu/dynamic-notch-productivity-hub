@@ -50,6 +50,21 @@ impl Display {
         platform::measure(&mut d);
         d
     }
+    // Reserve space for the two 24 CSS pixel shoulders. Keep the content
+    // centered, including at fractional DPI and near a display boundary.
+    pub fn with_shoulders(&self, frame: Frame) -> Frame {
+        let left = frame.x - self.x;
+        let right = (self.width as f64 * self.scale).round() as i32 - left - frame.width;
+        let extra = ((24. * self.scale).ceil() as i32)
+            .min(left)
+            .min(right)
+            .max(0);
+        Frame {
+            x: frame.x - extra,
+            width: frame.width + 2 * extra,
+            ..frame
+        }
+    }
     pub fn frame(&self, s: &Settings, w: f64, h: f64, r: f64) -> Result<Frame, String> {
         if !(1.0..=900.0).contains(&w)
             || !(1.0..=640.0).contains(&h)
@@ -144,6 +159,25 @@ mod tests {
         let f = d.frame(&s, 800., 500., 20.).unwrap();
         assert_eq!((f.x, f.y), (-1600, 880));
         assert!(d.frame(&s, f64::NAN, 300., 12.).is_err());
+    }
+    #[test]
+    fn shoulders_preserve_center_and_fit_at_edges() {
+        let d = Display {
+            width: 1280,
+            height: 720,
+            scale: 1.5,
+            ..Default::default()
+        };
+        let mut s = Settings::default();
+        let small = d.frame(&s, 200., 45., 15.).unwrap();
+        let large = d.frame(&s, 462., 315., 25.).unwrap();
+        let host = d.with_shoulders(small);
+        assert_eq!(host.width, small.width + 72);
+        assert_eq!(d.with_shoulders(large).width, large.width + 72);
+        assert_eq!(small.x - host.x, (host.width - small.width) / 2);
+        s.offset_x = 1100;
+        let edge = d.frame(&s, 200., 45., 15.).unwrap();
+        assert_eq!(d.with_shoulders(edge), edge);
     }
     #[test]
     fn prefer_physical_and_fallback() {

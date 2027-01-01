@@ -86,7 +86,74 @@ pub use mac::*;
 pub fn measure(_: &mut Display) {}
 #[cfg(not(target_os = "macos"))]
 pub fn prepare(window: &WebviewWindow) -> Result<(), String> {
+    #[cfg(windows)]
+    frame::install(window)?;
     window.set_always_on_top(true).map_err(|e| e.to_string())
+}
+
+// Tao reconstructs the overlapped window styles on visibility and focus
+// changes. A transparent WebView can expose the caption behind its curves.
+#[cfg(windows)]
+mod frame {
+    use windows::Win32::{
+        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        UI::{
+            Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
+            WindowsAndMessaging::*,
+        },
+    };
+
+    fn frameless(index: i32, bits: u32) -> u32 {
+        if index == GWL_STYLE.0 {
+            (bits & !(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME).0) | WS_POPUP.0
+        } else {
+            bits & !WS_EX_WINDOWEDGE.0
+        }
+    }
+
+    unsafe extern "system" fn filter(
+        hwnd: HWND,
+        msg: u32,
+        wp: WPARAM,
+        lp: LPARAM,
+        id: usize,
+        _: usize,
+    ) -> LRESULT {
+        // WM_STYLECHANGING provides a writable STYLESTRUCT for this call only.
+        unsafe {
+            if msg == WM_STYLECHANGING && lp.0 != 0 {
+                let styles = &mut *(lp.0 as *mut STYLESTRUCT);
+                styles.styleNew = frameless(wp.0 as i32, styles.styleNew);
+            } else if msg == WM_NCDESTROY {
+                let _ = RemoveWindowSubclass(hwnd, Some(filter), id);
+            }
+            DefSubclassProc(hwnd, msg, wp, lp)
+        }
+    }
+
+    pub fn install(window: &tauri::WebviewWindow) -> Result<(), String> {
+        let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
+        // Installed once on the owning thread before the overlay is shown.
+        unsafe {
+            SetWindowSubclass(hwnd, Some(filter), 1, 0)
+                .ok()
+                .map_err(|e| e.to_string())?;
+            for index in [GWL_STYLE, GWL_EXSTYLE] {
+                let bits = GetWindowLongW(hwnd, index);
+                SetWindowLongW(hwnd, index, frameless(index.0, bits as u32) as i32);
+            }
+            SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+            .map_err(|e| e.to_string())
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -112,25 +179,53 @@ pub fn fullscreen(m: &Monitor) -> bool {
         && rect.bottom >= p.y + s.height as i32
 }
 #[cfg(windows)]
-pub fn place(window: &WebviewWindow, f: Frame, _: &Display) -> Result<(), String> {
-    use windows::Win32::{Foundation::HWND, Graphics::Gdi::*, UI::WindowsAndMessaging::*};
+pub fn place(window: &WebviewWindow, f: Frame, host: Frame) -> Result<(), String> {
+    use windows::Win32::{
+        Foundation::{HWND, RECT},
+        Graphics::Gdi::*,
+        UI::WindowsAndMessaging::*,
+    };
     let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
-    // One atomic move/resize without activation. Windows owns the region on success.
+    // The webview animates inside this stable host. Only the top edge needs
+    // the extra shoulder area, leaving the sides click-through.
     unsafe {
-        SetWindowPos(
-            hwnd,
-            None,
-            f.x,
-            f.y,
-            f.width,
-            f.height,
-            SWP_NOACTIVATE | SWP_NOZORDER,
-        )
-        .map_err(|e| e.to_string())?;
+        let mut rect = RECT::default();
+        if GetWindowRect(hwnd, &mut rect).is_err()
+            || (
+                rect.left,
+                rect.top,
+                rect.right - rect.left,
+                rect.bottom - rect.top,
+            ) != (host.x, host.y, host.width, host.height)
+        {
+            SetWindowPos(
+                hwnd,
+                None,
+                host.x,
+                host.y,
+                host.width,
+                host.height,
+                SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOCOPYBITS,
+            )
+            .map_err(|e| e.to_string())?;
+        }
         let r = f.radius.min(f.height / 2).min(f.width / 2);
-        let region = CreateRoundRectRgn(0, -r, f.width + 1, f.height + 1, 2 * r, 2 * r);
-        if !region.0.is_null() && SetWindowRgn(hwnd, Some(region), true) == 0 {
+        let left = f.x - host.x;
+        let region = CreateRoundRectRgn(left, -r, left + f.width + 1, f.height + 1, 2 * r, 2 * r);
+        if region.0.is_null() {
+            return Err("Could not create overlay region".into());
+        }
+        if left > 0 {
+            let top = CreateRectRgn(0, 0, host.width, (left * 3).min(host.height / 2));
+            if !top.0.is_null() {
+                let _ = CombineRgn(Some(region), Some(region), Some(top), RGN_OR);
+                let _ = DeleteObject(top.into());
+            }
+        }
+        // Windows takes ownership only on success.
+        if SetWindowRgn(hwnd, Some(region), true) == 0 {
             let _ = DeleteObject(region.into());
+            return Err("Could not apply overlay region".into());
         }
     }
     Ok(())

@@ -854,12 +854,12 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - xxhash-rust 0.8.21 — BSL-1.0
 - yoke 0.8.4 — Unicode-3.0
 - yoke-derive 0.8.4 — Unicode-3.0
-- zbus 5.19.0 — MIT
-- zbus 6.6.0 — MIT
-- zbus_macros 5.19.0 — MIT
-- zbus_macros 6.6.0 — MIT
+- zbus 5.19.2 — MIT
+- zbus 6.10.0 — MIT
+- zbus_macros 5.19.2 — MIT
+- zbus_macros 6.11.1 — MIT
 - zbus_names 4.3.5 — MIT
-- zbus_utils 6.2.0 — MIT
+- zbus_utils 6.2.2 — MIT
 - zcheapstr 1.4.0 — MIT
 - zerocopy 0.8.66 — BSD-2-Clause OR Apache-2.0 OR MIT
 - zerocopy-derive 0.8.66 — BSD-2-Clause OR Apache-2.0 OR MIT
@@ -874,12 +874,13 @@ Other OS variants of the native CLI, Biome, Tailwind Oxide, Rollup, esbuild and 
 - zlib-rs 0.6.9 — Zlib
 - zmij 1.0.23 — MIT
 - zocket 0.2.1 — MIT
-- zruntime 0.2.5 — MIT
+- zocket 0.3.0 — MIT
+- zruntime 0.3.1 — MIT
 - zune-core 0.5.4 — MIT OR Apache-2.0 OR Zlib
 - zune-jpeg 0.5.15 — MIT OR Apache-2.0 OR Zlib
-- zvariant 5.15.1 — MIT
+- zvariant 5.15.2 — MIT
 - zvariant_derive 5.15.1 — MIT
-- zvariant_utils 4.2.0 — MIT
+- zvariant_utils 4.2.1 — MIT
 
 ## Frontend attribution
 

@@ -19,6 +19,7 @@
         "focus": false,
         "focusable": false,
         "transparent": true,
+        "dragDropEnabled": true,
         "decorations": false,
         "alwaysOnTop": true,
         "visible": false,

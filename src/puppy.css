@@ -1,0 +1,75 @@
+.idle {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 100%;
+  color: #c5ebad;
+}
+.idle svg {
+  width: 100%;
+  height: 100%;
+  max-height: 42px;
+  max-width: 90%;
+  overflow: visible;
+}
+.idle :is(.ear, .pup, .pupil, .yawn) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.idle[data-mood="drowsy"] .pup {
+  transform: translateY(2px) rotate(4deg);
+}
+.idle[data-mood="asleep"] .pup {
+  transform: translateY(3px);
+}
+.idle[data-mood="curious"] .pup {
+  transform: rotate(-6deg);
+}
+.idle[data-motion="true"] .pup {
+  transition: transform 410ms ease-in-out;
+}
+.idle[data-motion="true"][data-mood="blink"] .pupil {
+  animation: blink 190ms ease-in-out;
+}
+.idle[data-motion="true"][data-mood="smile"] .ear {
+  transform-origin: top left;
+  animation: perk 420ms ease-out;
+}
+.idle[data-motion="true"] .yawn {
+  animation: yawn 2.4s ease-in-out;
+}
+.idle[data-motion="true"] .snooze {
+  animation: snooze 2.5s ease-in-out 3;
+}
+@keyframes blink {
+  50% {
+    transform: scaleY(0.09);
+  }
+}
+@keyframes perk {
+  45% {
+    transform: rotate(-26deg);
+  }
+}
+@keyframes yawn {
+  0%,
+  100% {
+    transform: scale(0.55, 0.23);
+  }
+  50% {
+    transform: scale(1, 1.14);
+  }
+}
+@keyframes snooze {
+  0% {
+    opacity: 0;
+    transform: translate(-3px, 4px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -3px);
+  }
+}

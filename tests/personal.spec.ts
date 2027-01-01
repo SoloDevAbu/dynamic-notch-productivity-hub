@@ -136,3 +136,37 @@ test("a note becomes a reminder draft without changing the source", async ({ pag
   await click("Quick Notes");
   await expect(p.getByText("Design ideas", { exact: true })).toBeVisible();
 });
+
+test("reminder picker toggles, dismisses and preserves the selected wall time", async ({
+  page: p,
+}, info) => {
+  await button(p, "Reminders").click();
+  await button(p, "New reminder").click();
+  const trigger = button(p, "Choose due date");
+  const popup = p.getByRole("dialog", { name: "Reminder date and time" });
+  const due = field(p, "Due");
+  await due.fill("2028-01-31T15:35");
+  await trigger.click();
+  await expect(popup).toBeVisible();
+  await trigger.click();
+  await expect(popup).toHaveCount(0);
+  await trigger.click();
+  await button(p, "Next month").click();
+  await expect(button(p, "2028-02-29")).toHaveAttribute("aria-pressed", "true");
+  await field(p, "Due time").fill("09:47");
+  await shot(p, info, "reminder-picker");
+  await button(p, "Done").click();
+  await expect(due).toHaveValue("2028-02-29T09:47");
+  await trigger.click();
+  await p.keyboard.press("ArrowRight");
+  await expect(button(p, "2028-03-01")).toHaveAttribute("aria-pressed", "true");
+  await p.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(due).toHaveValue("2028-02-29T09:47");
+  await trigger.click();
+  await button(p, "Pin task").click();
+  await expect(popup).toHaveCount(0);
+  for (const name of ["Priority", "Repeat", "Task list"]) {
+    await expect(field(p, name)).toHaveCSS("background-position", "calc(100% - 8px) 50%");
+  }
+});

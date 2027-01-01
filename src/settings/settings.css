@@ -14,6 +14,11 @@ dialog::backdrop {
   backdrop-filter: blur(8px);
 }
 .prefs {
+  --surface: color-mix(in srgb, var(--bg) 96%, var(--ink));
+  --glass: color-mix(in srgb, var(--surface) 82%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 18%, transparent);
+  --highlight: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  container-type: inline-size;
   --bg: #fbfbfc;
   --side: #efeff2;
   --ink: #19191f;
@@ -21,7 +26,7 @@ dialog::backdrop {
   --line: #e3e3e8;
   color-scheme: light;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: clamp(202px, 19vw, 240px) minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
   background: var(--bg);
@@ -51,8 +56,8 @@ dialog .prefs {
   }
 }
 .prefs aside {
-  padding: 24px 13px;
-  background: var(--side);
+  padding: 20px 12px;
+  background: radial-gradient(ellipse at 0 0, var(--tint), transparent 62%), var(--side);
   border-right: 1px solid var(--line);
   overflow: auto;
 }
@@ -68,15 +73,14 @@ dialog .prefs {
   border-radius: 50%;
   box-shadow: 0 1px 4px #0002;
 }
-.prefs aside button span,
-.widget-row strong {
-  flex: 1;
-}
+
 .prefs aside strong {
-  display: block;
-  margin: 4px 12px 26px;
+  display: flex;
+  margin: 2px 9px 24px;
   font-size: 16px;
   letter-spacing: -0.5px;
+  align-items: center;
+  gap: 10px;
 }
 .swatches button,
 .swatches input {
@@ -96,23 +100,25 @@ dialog .prefs {
 }
 .prefs aside button {
   width: 100%;
-  padding: 9px 12px;
+  padding: 9px 10px;
   border-radius: 9px;
   font-weight: 500;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   text-align: left;
+  font-size: 13px;
+  gap: 9px;
 }
 .prefs aside button[aria-current] {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--tint);
+  font-weight: 650;
 }
 .prefs header button,
 .widget-row button:not(.switch) {
   padding: 6px;
   border-radius: 7px;
 }
-.prefs button:not(.switch, .reset):hover {
-  background: var(--line);
-}
+
 .prefs svg {
   width: 17px;
   height: 17px;
@@ -121,16 +127,22 @@ dialog .prefs {
   overflow: auto;
   padding: 0 30px 24px;
 }
+.prefs aside,
+.prefs main {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dim) 36%, transparent) transparent;
+}
 .prefs header {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   justify-content: space-between;
-  padding: 23px 0 16px;
+  padding: 22px 0 17px;
+  backdrop-filter: blur(20px);
 }
 .prefs h2 {
-  font-size: 23px;
+  font-size: 25px;
   letter-spacing: -0.8px;
   font-weight: 620;
 }
@@ -214,21 +226,275 @@ dialog .prefs {
   margin-top: 12px;
   user-select: text;
 }
+.prefs aside small,
+.prefs main h3 {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--dim);
+}
+.prefs aside small {
+  margin: 21px 12px 8px;
+}
+.prefs aside svg {
+  color: var(--dim);
+  flex: none;
+}
+
+.prefs main {
+  padding-inline: max(24px, calc((100% - 920px) / 2));
+  padding-bottom: 42px;
+  min-width: 0;
+}
+.prefs main h3 {
+  margin: 22px 0 9px;
+}
+.prefs .row,
+.prefs .widget-row,
+.prefs details {
+  background: var(--glass);
+  padding: 13px 16px;
+  font-size: 13px;
+  min-height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.prefs :is(.row, .widget-row, details):has(+ :is(.row, .widget-row, details)) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.prefs :is(.row, .widget-row, details) + :is(.row, .widget-row, details) {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.prefs .slider input {
+  width: clamp(90px, 27cqw, 270px);
+  height: 5px;
+}
+.prefs .slider output {
+  background: var(--bg);
+  padding: 5px;
+  border-radius: 7px;
+  text-align: center;
+  color: var(--ink);
+  width: 66px;
+}
+.prefs .swatches input {
+  appearance: none;
+  background: conic-gradient(#f98, #ed9, #7eb, #7af, #e8e, #f98);
+  padding: 4px;
+}
+.prefs input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.prefs input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: inherit;
+}
+.prefs main select {
+  appearance: none;
+  padding-inline: 10px 29px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%238c8c9b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+.theme-sample {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: clamp(132px, 18cqw, 194px);
+  background: url("./dusk.svg") center / 100% 100%;
+  border-radius: 17px;
+  box-shadow:
+    inset 0 0 0 1px #ffffff20,
+    0 8px 20px #130b3012;
+}
+.sample-shell {
+  position: relative;
+  flex: none;
+}
+.sample-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 -24px;
+  background: inherit;
+  z-index: -1;
+}
+.prefs .sample-shell svg {
+  width: 100%;
+  height: 100%;
+}
+.preview-caption {
+  position: absolute;
+  inset: auto 14px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.preview-caption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 30px;
+  padding: 5px 10px;
+  background: #1b163959;
+  border: 1px solid #ffffff38;
+  backdrop-filter: blur(14px);
+}
+.preview-caption span:first-child::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #8ff3bf;
+  border-radius: 100%;
+}
+.prefs .studio:has(.theme-grid) {
+  gap: 0;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.prefs .theme-grid button {
+  background: var(--glass);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  padding: 6px 6px 9px;
+}
+.theme-grid span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+}
+.theme-grid i {
+  width: 45%;
+  height: 6px;
+  border-radius: 6px;
+  background: currentColor;
+  box-shadow: 0 0 14px currentColor;
+}
+.prefs .theme-grid svg {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+}
+.theme-grid button:not([aria-pressed="true"]) svg {
+  display: none;
+}
+.prefs .theme-grid [aria-pressed="true"],
+.prefs .look-controls [aria-pressed="true"] {
+  border-color: var(--highlight);
+  background: var(--tint);
+}
+.look-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+}
+.look-controls + .look-controls {
+  border-top: none;
+  border-radius: 0 0 13px 13px;
+}
+.prefs .look-controls :is(button, select, input) {
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  min-width: 0;
+  height: 31px;
+}
+.prefs .look-controls button:last-child {
+  margin-left: auto;
+  color: var(--highlight);
+  background: transparent;
+  border-color: transparent;
+}
+.prefs aside button span,
+.prefs .widget-row strong {
+  flex: 1;
+}
+.prefs button:not(.switch, .reset):hover {
+  background: var(--line);
+}
+.prefs aside [aria-current] svg {
+  color: var(--highlight);
+}
+.prefs aside strong i {
+  display: block;
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 62% 46%, white 0 5%, transparent 7%),
+    radial-gradient(circle at 38% 46%, white 0 5%, transparent 7%),
+    radial-gradient(ellipse 34% 61% at top, #151420 99%, transparent),
+    linear-gradient(135deg, var(--accent), #7851ce);
+  box-shadow:
+    inset 0 1px #ffffff66,
+    0 4px 12px #11093822;
+}
+@container (max-width: 900px) {
+  .look-controls {
+    gap: 7px;
+    padding: 10px;
+  }
+  .prefs .look-controls label {
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    gap: 4px;
+  }
+  .look-controls select {
+    width: 100%;
+  }
+  .prefs .look-controls label:has(input),
+  .prefs .look-controls input,
+  .prefs .look-controls select {
+    flex: none;
+  }
+  .look-controls button {
+    align-self: end;
+  }
+}
 @media (max-width: 680px) {
   .prefs {
-    grid-template-columns: 55px 1fr;
+    grid-template-columns: 55px minmax(0, 1fr);
     font-size: 13px;
   }
+  .prefs aside small,
   .prefs aside button span,
   .prefs aside strong,
   .prefs aside svg + span + svg {
     display: none;
   }
   .prefs aside {
-    padding: 18px 6px;
+    padding: 12px 6px;
   }
   .prefs main {
-    padding: 0 13px 16px;
+    padding: 0 14px 16px;
+  }
+  .prefs aside button {
+    justify-content: center;
   }
   .widget-row > div {
     gap: 2px;
@@ -238,5 +504,23 @@ dialog .prefs {
   }
   .slider {
     gap: 3px;
+  }
+}
+
+@container (max-width: 520px) {
+  .theme-grid {
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  }
+  .prefs .row {
+    flex-wrap: wrap;
+  }
+  .prefs .slider input {
+    width: 22cqw;
+  }
+}
+@media (forced-colors: active) {
+  .prefs main select {
+    appearance: auto;
+    background-image: none;
   }
 }

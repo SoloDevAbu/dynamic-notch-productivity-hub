@@ -94,7 +94,7 @@ export function Fields({ o, change, plan, update }: Props) {
   }
   function select(k: "format" | "resize" | "naming", label: string, items: Record<string, string>) {
     return (
-      <label className="row">
+      <div className="row">
         {label}
         <select aria-label={label} value={o[k]} onChange={(e) => change({ [k]: e.target.value })}>
           {Object.entries(items).map(([id, text]) => (
@@ -103,7 +103,7 @@ export function Fields({ o, change, plan, update }: Props) {
             </option>
           ))}
         </select>
-      </label>
+      </div>
     );
   }
   return (
@@ -260,16 +260,20 @@ export function Fields({ o, change, plan, update }: Props) {
             </div>
           )}
           {op === "rotate" && (
-            <label className="row">
+            <div className="row">
               Clockwise
-              <select value={plan.degrees} onChange={(e) => update({ degrees: +e.target.value })}>
+              <select
+                aria-label="Clockwise"
+                value={plan.degrees}
+                onChange={(e) => update({ degrees: +e.target.value })}
+              >
                 {[90, 180, 270].map((n) => (
                   <option key={n} value={n}>
                     {n}°
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           )}
           {(["pages", "remove", "rotate", "reorder"].includes(plan.op) ||
             (op === "split" && !plan.every)) && (

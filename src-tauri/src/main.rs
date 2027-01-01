@@ -139,6 +139,7 @@ fn resize(
     width: f64,
     height: f64,
     radius: f64,
+    external: bool,
     visible: bool,
 ) -> Result<(), String> {
     if window.label() != "main" {
@@ -156,8 +157,16 @@ fn resize(
     }
     let d = s.environment.selected.clone();
     let frame = d.frame(&s.settings, width, height, radius)?;
+    let host = if external {
+        d.with_shoulders(frame)
+    } else {
+        frame
+    };
     drop(s);
-    platform::place(&window, frame, &d)?;
+    #[cfg(windows)]
+    platform::place(&window, frame, host)?;
+    #[cfg(not(windows))]
+    platform::place(&window, host, &d)?;
     if !window.is_visible().unwrap_or(false) {
         window.show().map_err(|e| e.to_string())?;
         mark("shown");
@@ -198,7 +207,16 @@ fn smoke_passed(window: WebviewWindow, failure: Option<String>) {
         window.outer_position(),
         window.scale_factor()
     );
-    let ok = window.label() == "main"
+    #[cfg(windows)]
+    let caption_hidden = window.hwnd().is_ok_and(|hwnd| {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+        // Check the actual native style after focus and visibility changes.
+        unsafe { GetWindowLongW(HWND(hwnd.0), GWL_STYLE) as u32 & (WS_CAPTION | WS_SYSMENU).0 == 0 }
+    });
+    #[cfg(not(windows))]
+    let caption_hidden = true;
+    let ok = caption_hidden
+        && window.label() == "main"
         && window.is_visible().unwrap_or(false)
         && platform::on_top(&window)
         && !window.is_decorated().unwrap_or(true)
@@ -318,8 +336,16 @@ fn main() {
             }
             Ok(())
         })
+        // Wry routes each drop to either the window or the webview, depending
+        // on the host. Keep filesystem access on the native side in both cases.
+        .on_webview_event(|view, event| {
+            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if view.label() == "main" {
+                    hub::dropped(view.app_handle(), paths);
+                }
+            }
+        })
         .on_window_event(|window, event| match event {
-            // Wry dispatches WindowContent drops to the window, not child WebViews.
             tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. })
                 if window.label() == "main" =>
             {

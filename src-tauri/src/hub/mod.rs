@@ -127,7 +127,12 @@ pub fn dropped(app: &AppHandle, paths: &[PathBuf]) {
     {
         return;
     }
-    let paths = paths.to_owned();
+    // Explorer can supply extended local drive paths. Strip the prefix only
+    // when safe. Network shares and device paths still fail the local check.
+    let paths = paths
+        .iter()
+        .map(|path| dunce::simplified(path).to_owned())
+        .collect();
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         match db(&handle).and_then(|mut d| d.store()?.add_many(paths)) {
@@ -246,7 +251,11 @@ fn run(app: &AppHandle, request: Request) -> Result<Value> {
         Backup { restore } => return backup::run(app, restore),
         Configure { module, changes } => return configure(app, module, changes),
         Pick { folders } => {
-            let dialog = app.dialog().file();
+            // A native owner keeps the modal picker above the topmost overlay.
+            let owner = app
+                .get_webview_window("main")
+                .ok_or("Shelf window unavailable")?;
+            let dialog = app.dialog().file().set_parent(&owner);
             let paths = if folders {
                 dialog.blocking_pick_folders()
             } else {

@@ -1,9 +1,10 @@
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
-import { cleanup, render, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, render, fireEvent, screen } from "@testing-library/react";
 import { createEngine, useHub } from "./engine/state";
 import { initial, validate, visible } from "./settings/model";
 import { registry, buildRegistry } from "./widgets/registry";
-import { dimensions, transition } from "./engine/animation";
+import { Puppy } from "./Puppy";
+import { animationHost, dimensions, transition } from "./engine/animation";
 import Settings from "./settings/Settings";
 
 let hub: ReturnType<typeof createEngine>;
@@ -113,7 +114,7 @@ test("registration rejects duplicate identifiers and navigation skips disabled w
   hub.select("notes");
   expect(state().widget).toBe("shelf");
 });
-test("reduced motion removes springs, display bounds constrain expansion", () => {
+test("reduced motion skips animation, display bounds constrain expansion", () => {
   expect(transition(initial, true)).toEqual({ duration: 0 });
   expect(dimensions("expanded", initial, undefined, 330).width).toBe(330);
   expect(
@@ -123,11 +124,65 @@ test("reduced motion removes springs, display bounds constrain expansion", () =>
       { name: "Mac", id: "mac", width: 1500, height: 900, cutout: 200, inset: 38, scale: 2 },
       1500,
     ).height,
-  ).toBe(38);
+  ).toBe(60);
 });
 test("settings switch updates the store and preview persistence", () => {
   render(<Settings />);
   fireEvent.click(screen.getByRole("switch", { name: "Enable notch" }));
   expect(state().mode).toBe("hidden");
   expect(JSON.parse(localStorage.getItem("notch-preview") ?? "{}").enabled).toBe(false);
+});
+
+test("a file drag supersedes collapse, then a completed drop reveals the shelf", () => {
+  hub.send("enter");
+  vi.advanceTimersByTime(initial.hoverDelay);
+  hub.send("leave");
+  hub.send("drop");
+  hub.send("outside");
+  vi.advanceTimersByTime(initial.collapseDelay * 2);
+  expect(state().mode).toBe("drop");
+  hub.send("acceptDrop");
+  vi.advanceTimersByTime(initial.collapseDelay * 2);
+  expect(state().mode).toBe("expanded");
+  hub.send("leave");
+  vi.advanceTimersByTime(initial.collapseDelay);
+  expect(state().mode).toBe("idle");
+  hub.configure({ ...initial, drag: false });
+  hub.send("drop");
+  hub.send("acceptDrop");
+  expect(state().mode).toBe("idle");
+});
+
+test("a single native host covers the entire reveal, reversal and collapse", () => {
+  const small = { width: 174, height: 30, radius: 15, external: false };
+  const large = { width: 536, height: 370, radius: 30, external: true };
+  const opening = animationHost(small, large, true);
+  expect(opening.width).toBe(large.width);
+  expect(animationHost(opening, small, true)).toEqual(opening);
+  expect(animationHost(opening, small, false)).toEqual(small);
+  expect(dimensions("idle", initial, undefined, 1080)).toEqual(
+    dimensions("hovered", initial, undefined, 1080),
+  );
+  expect(transition({ ...initial, speed: 180 }, false).duration).toBeGreaterThanOrEqual(0.28);
+});
+
+test("the puppy reacts to hover and settles after one minute with no timers left", () => {
+  const { container, rerender } = render(<Puppy reduced={false} alert={false} />);
+  const mood = () => container.firstElementChild?.getAttribute("data-mood");
+  expect(mood()).toBe("awake");
+  act(() => vi.advanceTimersByTime(8000));
+  expect(mood()).toBe("smile");
+  act(() => vi.advanceTimersByTime(26000));
+  expect(mood()).toBe("yawn");
+  act(() => vi.advanceTimersByTime(26000));
+  expect(mood()).toBe("asleep");
+  expect(vi.getTimerCount()).toBe(0);
+  rerender(<Puppy reduced={false} alert />);
+  expect(mood()).toBe("smile");
+  rerender(<Puppy reduced={false} alert={false} />);
+  expect(mood()).toBe("awake");
+  rerender(<Puppy reduced alert={false} />);
+  act(() => vi.advanceTimersByTime(90000));
+  expect(mood()).toBe("awake");
+  expect(vi.getTimerCount()).toBe(0);
 });

@@ -68,7 +68,13 @@ test("profiles preserve notes and switch by key", async ({ page: p }, info) => {
 test("theme, icon and motion preferences persist", async ({ page: p }, info) => {
   await button(p, "Open settings").click();
   await button(p, "Appearance").click();
+  const sample = p.locator(".sample-shell");
+  await expect(sample.locator(".idle svg")).toBeVisible();
+  await expect(sample).toHaveCSS("clip-path", /^path/);
+  await p.getByLabel("Collapsed width", { exact: true }).fill("202");
+  await expect(sample).toHaveCSS("width", "202px");
   await button(p, "Midnight").click();
+  await expect(sample).toHaveCSS("background-color", "rgb(13, 21, 42)");
   await p.getByLabel("Navigation", { exact: true }).selectOption("labels");
   await button(p, "Gentle").click();
   await p.screenshot({ path: info.outputPath("appearance.png") });

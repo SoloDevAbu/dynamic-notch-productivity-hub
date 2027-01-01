@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" preserveAspectRatio="none">
+<title>Violet mountains at dusk</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1">
+<stop stop-color="#413b89"/><stop offset=".42" stop-color="#ad84c8"/><stop offset=".73" stop-color="#ffd2b4"/><stop offset="1" stop-color="#846fb6"/>
+</linearGradient>
+<radialGradient id="haze"><stop stop-color="#ffdfaf" stop-opacity=".9"/><stop offset="1" stop-color="#ff947e" stop-opacity="0"/></radialGradient>
+<linearGradient id="hill"><stop stop-color="#231e55"/><stop offset=".65" stop-color="#715799"/><stop offset="1" stop-color="#332463"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H960V200H0z"/>
+<ellipse cx="700" cy="126" rx="365" ry="133" fill="url(#haze)"/>
+<path fill="#fff" opacity=".6" d="M77 28h2v2h-2zM175 44h2v2h-2zM239 13h1v1h-1zM280 57h2v2h-2zM637 36h2v2h-2zM772 20h2v2h-2zM889 37h1v1h-1zM359 35h1v1h-1z"/>
+<path fill="#a577ac" opacity=".6" d="M0 82L102 57 175 93 236 77 321 110 394 88 461 119 503 104 538 112 584 99 634 118 740 99 814 113 960 57V200H0Z"/>
+<path fill="url(#hill)" d="M0 53L45 64 92 53 137 80 173 86 269 119 325 106 376 128 454 145 515 129 560 134 592 119 691 141 771 103 809 105 852 82 897 69 960 80V200H0Z"/>
+<path fill="#33295f" d="M0 88Q106 91 167 126T322 152L397 180 503 163 602 168 744 134 780 138 899 92 960 98V200H0Z"/>
+<path fill="#171633" d="M0 96L68 121 101 124 169 155 280 173 405 200H960V98L884 111 799 149 726 158 671 172 555 179 435 200H0Z"/>
+</svg>

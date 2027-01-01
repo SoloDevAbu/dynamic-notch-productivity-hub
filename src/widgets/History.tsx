@@ -5,6 +5,7 @@ import {
   Image,
   Code,
   File,
+  Bell,
   Files,
   Pause,
   Play,
@@ -34,7 +35,11 @@ function Preview({ item, close }: { item: Item; close: () => void }) {
       .catch(failure);
   }, [item.id]);
   return (
-    <Sheet title={`${item.kind.toUpperCase()} · ${stamp(item.created)}`} close={close}>
+    <Sheet
+      placement="dialog"
+      title={`${item.kind.toUpperCase()} · ${stamp(item.created)}`}
+      close={close}
+    >
       {item.kind === "image" ? (
         body && <img src={body} alt="Clipboard preview" />
       ) : (
@@ -202,6 +207,7 @@ export default function History() {
                   .catch(failure)
               }
             >
+              <Bell />
               Create reminder
             </button>
           )}

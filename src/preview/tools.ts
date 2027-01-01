@@ -53,7 +53,13 @@ export function simulate(r: Request) {
               .map((i) => ({
                 token: id,
                 name: i.title,
-                kind: /^(png|webp|jpg|jpeg|tif|tiff|bmp|gif)$/i.test(i.kind) ? "image" : i.kind,
+                kind: /^(png|webp|jpg|jpeg|tif|tiff|bmp|gif)$/i.test(i.kind)
+                  ? "image"
+                  : /^(mp4|mov|mkv|avi|webm)$/i.test(i.kind)
+                    ? "video"
+                    : /^(wav|flac|m4a|aac|opus|ogg|mp3)$/i.test(i.kind)
+                      ? "audio"
+                      : i.kind,
                 size: i.size,
               })),
           )
@@ -83,6 +89,8 @@ export function simulate(r: Request) {
       return alpine;
     case "inspect": {
       const kind = inputs.find((i) => i.token === r.token)?.kind;
+      if ((kind === "video" || kind === "audio") && r.token !== "demo")
+        throw new Error("Install the offline media kit · see user guide");
       if (kind === "video" || kind === "audio")
         return {
           duration: 90,

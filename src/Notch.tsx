@@ -1,6 +1,6 @@
 import { CompactUtility } from "./utilities/Compact";
 import { useLive } from "./live/api";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as motion from "motion/react-m";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import {
@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
-import { dimensions, transition } from "./engine/animation";
+import { Puppy } from "./Puppy";
+import { animationHost, dimensions, outline, transition } from "./engine/animation";
 import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
@@ -141,16 +142,35 @@ export function Notch() {
   const { height, width: w, borderBottomLeftRadius: radius } = target;
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: display and offset changes require native repositioning even at identical dimensions.
+  const wide = expanded || mode === "drop";
+  const external = !!d?.cutout || (mode !== "idle" && mode !== "hovered");
+  const timing = transition(s, reduced);
+  const host = useRef<ReturnType<typeof animationHost> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reposition for display and offset changes even at identical dimensions.
   useEffect(() => {
-    if (!native) {
-      if (!shown || reduced) engine.finish(generation);
-      return;
+    if (native) {
+      host.current = animationHost(
+        host.current,
+        { width: w, height, radius, external },
+        shown && !reduced && phase === "transitioning" && mode !== "drop",
+      );
+      void syncFrame({ ...host.current, visible: shown });
     }
-    if (phase !== "transitioning" || !shown || reduced)
-      void syncFrame({ width: w, height, radius, visible: shown });
     if (!shown || reduced) engine.finish(generation);
-  }, [phase, w, height, radius, shown, generation, reduced, d, s.offsetX, s.offsetY]);
+  }, [
+    mode,
+    phase,
+    w,
+    height,
+    radius,
+    external,
+    shown,
+    generation,
+    reduced,
+    d,
+    s.offsetX,
+    s.offsetY,
+  ]);
   useEffect(() => {
     if (!expanded) focus(false);
   }, [expanded]);
@@ -208,23 +228,8 @@ export function Notch() {
         top: native ? 0 : Math.min(s.offsetY, Math.max(0, innerHeight - height)),
       }}
       initial={false}
-      animate={target}
-      transition={transition(s, reduced)}
-      onUpdate={(frame) => {
-        if (
-          native &&
-          useHub.getState().mode !== "hidden" &&
-          typeof frame.width === "number" &&
-          typeof frame.height === "number"
-        ) {
-          void syncFrame({
-            width: frame.width,
-            height: frame.height,
-            radius: Number(frame.borderBottomLeftRadius ?? radius),
-            visible: true,
-          });
-        }
-      }}
+      animate={{ ...target, "--contour": outline(w, height, radius, external) }}
+      transition={timing}
       onAnimationComplete={() => engine.finish(generation)}
       onPointerEnter={() => engine.send("enter")}
       onPointerLeave={() => engine.send("leave")}
@@ -242,56 +247,83 @@ export function Notch() {
       onDoubleClick={s.gesture === "double" ? activate : undefined}
       onDragEnter={(e) => {
         e.preventDefault();
-        engine.send("drop");
+        if (!native) engine.send("drop");
       }}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!native && mode !== "drop") engine.send("drop");
+        if (e.dataTransfer)
+          e.dataTransfer.dropEffect = useHub.getState().mode === "drop" ? "copy" : "none";
+      }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) engine.send("endDrop");
+        // Swapping the idle face can fire DOM dragleave while the OS still
+        // owns a live drag. Only the native surface may end that session.
+        if (!native && !e.currentTarget.contains(e.relatedTarget as Node | null))
+          engine.send("endDrop");
       }}
       onDrop={(e) => {
         e.preventDefault();
-        if (
-          import.meta.env.MODE !== "desktop" &&
-          mode === "drop" &&
-          e.dataTransfer?.files?.length
-        ) {
+        // The OS delivers native paths to Rust. A browser drop can arrive before
+        // React has committed dragenter, or immediately after a child dragleave.
+        if (import.meta.env.MODE !== "desktop" && e.dataTransfer?.files?.length) {
+          engine.send("drop");
+          if (useHub.getState().mode !== "drop") return;
           const files = Array.from(e.dataTransfer.files);
+          engine.send("acceptDrop");
           void import("./preview/mock").then((m) => m.drop(files)).catch(failure);
-        }
-        engine.send("endDrop");
+        } else if (!native) engine.send("endDrop");
       }}
     >
-      {!(expanded || mode === "drop") && (
-        <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
-      )}
-      {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
-      <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
-        <motion.div
-          className="face"
-          key={mode === "activity" ? "compact" : mode}
-          style={{ paddingTop: d?.inset ?? 0 }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, pointerEvents: "none" }}
-          transition={{ duration: reduced ? 0 : 0.12 }}
-        >
-          {expanded ? (
-            <Panel reduced={reduced} />
-          ) : mode === "drop" ? (
-            <div className="drop">
-              <FolderInput size={36} />
-              <strong>Add to File Shelf</strong>
-              <small>Originals stay where they are</small>
-            </div>
-          ) : mode === "compact" || mode === "activity" ? (
-            <Compact />
-          ) : (
-            <div className="idle">
-              <span />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
+      <div className="notch-clip">
+        {!(expanded || mode === "drop") && (
+          <button type="button" className="hit" aria-label="Expand notch" disabled={!s.click} />
+        )}
+        {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
+        <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
+          <motion.div
+            className="face"
+            key={mode === "activity" ? "compact" : mode === "hovered" ? "idle" : mode}
+            // Keep the contents at their final geometry while the outer shell
+            // reveals them. An exiting layer retains its own dimensions too.
+            style={{
+              paddingTop: d?.inset ?? 0,
+              width: w,
+              height,
+              left: "50%",
+              marginLeft: -w / 2,
+              containerType: "size",
+            }}
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: {
+                delay: timing.duration * (wide ? 0.38 : 0.52),
+                duration: timing.duration * 0.43,
+                ease: "easeOut",
+              },
+            }}
+            exit={{
+              opacity: 0,
+              pointerEvents: "none",
+              transition: { duration: timing.duration * 0.22 },
+            }}
+          >
+            {expanded ? (
+              <Panel reduced={reduced} />
+            ) : mode === "drop" ? (
+              <div className="drop">
+                <FolderInput size={36} />
+                <strong>Add to File Shelf</strong>
+                <small>Originals stay where they are</small>
+              </div>
+            ) : mode === "compact" || mode === "activity" ? (
+              <Compact />
+            ) : (
+              <Puppy alert={mode === "hovered"} reduced={reduced} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </motion.div>
   );
 }

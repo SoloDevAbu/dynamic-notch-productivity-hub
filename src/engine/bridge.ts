@@ -7,7 +7,13 @@ import type { Activity } from "./activities";
 export const native = import.meta.env.MODE === "desktop";
 export const preferencesWindow = native && location.search.includes("settings");
 type Snapshot = { settings: Settings; environment: Environment };
-type Bounds = { width: number; height: number; radius: number; visible: boolean };
+type Bounds = {
+  width: number;
+  height: number;
+  radius: number;
+  external: boolean;
+  visible: boolean;
+};
 interface Commands {
   bootstrap: [undefined, Snapshot & { profiling: boolean }];
   resize: [Bounds, undefined];
@@ -48,9 +54,32 @@ export async function connect() {
           engine.present({ ...e.payload, expires: Date.now() + e.payload.duration }),
         ),
       );
-      for (const type of [TauriEvent.DRAG_ENTER, TauriEvent.DRAG_LEAVE, TauriEvent.DRAG_DROP]) {
+      // Listen only on the overlay. A resize can cause another drag-over
+      // without a matching enter, and quick drops can arrive in one turn.
+      let leave: ReturnType<typeof setTimeout> | undefined;
+      subscriptions.push(() => clearTimeout(leave));
+      for (const type of [
+        TauriEvent.DRAG_ENTER,
+        TauriEvent.DRAG_OVER,
+        TauriEvent.DRAG_LEAVE,
+        TauriEvent.DRAG_DROP,
+      ]) {
         registrations.push(
-          listen(type, () => engine.send(type === TauriEvent.DRAG_ENTER ? "drop" : "endDrop")),
+          listen(
+            type,
+            () => {
+              clearTimeout(leave);
+              if (type === TauriEvent.DRAG_LEAVE) {
+                // Resizing the native target can generate a transient leave.
+                // Keep it open long enough for the next motion or drop.
+                leave = setTimeout(() => engine.send("endDrop"), 200);
+                return;
+              }
+              if (useHub.getState().mode !== "drop") engine.send("drop");
+              if (type === TauriEvent.DRAG_DROP) engine.send("acceptDrop");
+            },
+            { target: "main" },
+          ),
         );
       }
     }
@@ -137,7 +166,7 @@ export function change(changes: Partial<Settings>) {
   }
 }
 
-// Only the newest animation frame matters while a native move is outstanding.
+// Only the newest host geometry matters while a native move is outstanding.
 let profiling = false;
 const evaluated = Math.round(performance.now());
 let moving = false;
@@ -157,6 +186,7 @@ export async function syncFrame(bounds: Bounds) {
       const scale = environment?.selected.scale ?? 1;
       const key = [
         frame.visible,
+        frame.external,
         settings.offsetX,
         settings.offsetY,
         ...[frame.width, frame.height, frame.radius].map((n) => Math.round(n * scale)),

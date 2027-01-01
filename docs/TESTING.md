@@ -65,6 +65,22 @@ CI explicitly runs the ignored system_clipboard test on disposable Windows and m
 
 On actual machines, drag multiple files and folders into the collapsed notch, cancel a drag, drop a row into Finder or Explorer and another app, and verify the source still exists. Repeat in managed mode. Move a reference and reopen the panel. With synthetic data only, check exclusion behavior, image and file restoration, pause and resume, global note hotkey delivery, editor focus, draft recovery on restart, and canceled and conflicting exports. Verify the installed packages offline. These checks require interactive desktop sessions.
 
+### Notch interactions
+
+- Hover, leave and re-enter during both directions at 50%, 100% and 180% speed. Verify that the mouth stays inside the idle shape and that the top curves meet the screen on both sides. Check display scaling, a camera cutout and reduced motion.
+- Leave the notch idle for one minute. Watch for a smile, a yawn and sleep. Check that animation stops after the short sleep pulses and that hovering wakes the puppy.
+- Open the actions for Clipboard Manager, Quick Notes and Quick Launcher. Compare their alignment with File Shelf, then click inside the notch outside the menu. Check native dropdown chevrons at narrow and normal widths.
+- In a new reminder, toggle the calendar twice, try a leap day, edit the time and confirm. Reopen, change the day, then dismiss with Escape. Check the original value is intact.
+
+### File Shelf interactions
+
+Exercise the following with synthetic media and an empty disposable profile on both native targets. The browser cases in `tests/productivity.spec.ts` check the layout, dismissal and guide flow. OS drag negotiation and picker stacking require native checks.
+
+- Hover from idle and leave during opening. Check the header, search field and icons stay at their final sizes, including at fractional display scaling. Repeat with reduced motion.
+- From Explorer or Finder drag a file and a directory onto the collapsed notch. Move into the middle of the expanded target before release. Check both rows appear exactly once and originals remain. Repeat with an already open shelf, then cancel a drag.
+- Choose Add files and Add folders. Each picker should appear in front of the notch. Cancel one and confirm the shelf is usable immediately.
+- Open More actions, dismiss via backdrop and Escape, then choose Quick File Tools on a video. Only the select control should open a menu. Click elsewhere in the same row to dismiss. Without a kit, open the installation guide offline, close it and confirm the previous selection remains.
+
 ## Phase 3 verification
 
 - Run the full suite above. Browser tests in tests/utilities.spec.ts cover the launcher, all timer modes, compact controls, switching, settings and monitor details. Playwright writes launcher, pomodoro, countdown, stopwatch, completion, timer-compact, system-monitor, system-compact and three settings images into test-results. These use browser fixtures. CI includes them in the checks archives.
