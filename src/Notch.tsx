@@ -1,8 +1,16 @@
 import { CompactUtility } from "./utilities/Compact";
 import { useLive } from "./live/api";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import * as motion from "motion/react-m";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { AnimatePresence, usePresence, useReducedMotion } from "motion/react";
 import {
   Timer,
   X,
@@ -18,7 +26,7 @@ import { engine, useHub } from "./engine/state";
 import { syncFrame, focus, native } from "./engine/bridge";
 import { Material } from "./Material";
 import { Puppy } from "./Puppy";
-import { animationHost, dimensions, outline, transition } from "./engine/animation";
+import { afterMotion, animationHost, dimensions, outline, transition } from "./engine/animation";
 import { failure, useData } from "./hub/api";
 import { Panel } from "./widgets/Panel";
 import { registry } from "./widgets/registry";
@@ -110,6 +118,21 @@ function Compact() {
   );
 }
 
+// Retain the outgoing face at its own size until its fade completes.
+// Its content must never intercept input while the next face is live.
+function Face({ style, children }: { style: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [present, remove] = usePresence();
+  useEffect(() => {
+    if (!present && remove) return afterMotion(ref.current, remove);
+  }, [present, remove]);
+  return (
+    <div ref={ref} className="face" inert={!present} style={style}>
+      {children}
+    </div>
+  );
+}
+
 export function Notch() {
   const s = useHub((state) => state.settings);
   const mode = useHub((state) => state.mode);
@@ -143,21 +166,30 @@ export function Notch() {
   const { height, width: w, borderBottomLeftRadius: radius } = target;
   const shown = mode !== "hidden";
   const expanded = mode === "expanded";
-  const wide = expanded || mode === "drop";
   const external = !!d?.cutout || (mode !== "idle" && mode !== "hovered");
   const timing = transition(s, reduced);
+  const shell = useRef<HTMLElement>(null);
   const host = useRef<ReturnType<typeof animationHost> | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reposition for display and offset changes even at identical dimensions.
-  useEffect(() => {
-    if (native) {
-      host.current = animationHost(
-        host.current,
-        { width: w, height, radius, external },
-        shown && !reduced && phase === "transitioning" && mode !== "drop",
-      );
-      void syncFrame({ ...host.current, visible: shown });
-    }
-    if (!shown || reduced) engine.finish(generation);
+  useLayoutEffect(() => {
+    const destination = { width: w, height, radius, external };
+    const fitHost = (size: typeof destination) => {
+      host.current = size;
+      void syncFrame({ ...size, visible: shown });
+    };
+    // A different activity can resize an already compact notch without
+    // changing mode. Hold the larger host until that transition ends too.
+    const reserved = animationHost(
+      host.current,
+      destination,
+      native && shown && !reduced && mode !== "drop",
+    );
+    if (native) fitHost(reserved);
+    if (reserved === destination && phase !== "transitioning") return;
+    return afterMotion(shell.current, () => {
+      if (reserved !== destination) fitHost(destination);
+      engine.finish(generation);
+    });
   }, [
     mode,
     phase,
@@ -216,23 +248,28 @@ export function Notch() {
   if (!shown) return null;
   const x = native ? 0 : Math.max((w - width) / 2, Math.min((width - w) / 2, s.offsetX));
   return (
-    <motion.div
+    // biome-ignore lint/a11y/useKeyWithClickEvents: The Expand notch button supplies keyboard activation. Its click bubbles here like clicks on the shoulders.
+    <section
+      ref={shell}
+      aria-label="Dynamic Notch"
       className="notch"
       data-material={s.material}
       data-mode={mode}
       data-compact={s.compactStyle}
       data-phase={phase}
-      style={{
-        backgroundColor: s.material === "solid" ? s.paint : "transparent",
-        left: "50%",
-        x: "-50%",
-        marginLeft: x,
-        top: native ? 0 : Math.min(s.offsetY, Math.max(0, innerHeight - height)),
-      }}
-      initial={false}
-      animate={{ ...target, "--contour": outline(w, height, radius, external) }}
-      transition={timing}
-      onAnimationComplete={() => engine.finish(generation)}
+      style={
+        {
+          backgroundColor: s.material === "solid" ? s.paint : "transparent",
+          left: "50%",
+          width: w,
+          height,
+          clipPath: outline(w, height, radius, external),
+          "--travel": `${timing.duration}s`,
+          "--curve": timing.ease,
+          marginLeft: x,
+          top: native ? 0 : Math.min(s.offsetY, Math.max(0, innerHeight - height)),
+        } as CSSProperties
+      }
       onPointerEnter={() => engine.send("enter")}
       onPointerLeave={() => engine.send("leave")}
       onPointerDown={() => {
@@ -285,8 +322,7 @@ export function Notch() {
         )}
         {/* Drops replace the panel synchronously so a departing panel cannot consume a second drop or announce a stale result. */}
         <AnimatePresence key={mode === "drop" ? "drop" : "surface"} initial={false}>
-          <motion.div
-            className="face"
+          <Face
             key={mode === "activity" ? "compact" : mode === "hovered" ? "idle" : mode}
             // Keep the contents at their final geometry while the outer shell
             // reveals them. An exiting layer retains its own dimensions too.
@@ -297,20 +333,6 @@ export function Notch() {
               left: "50%",
               marginLeft: -w / 2,
               containerType: "size",
-            }}
-            initial={{ opacity: 0 }}
-            animate={{
-              opacity: 1,
-              transition: {
-                delay: timing.duration * (wide ? 0.38 : 0.52),
-                duration: timing.duration * 0.43,
-                ease: "easeOut",
-              },
-            }}
-            exit={{
-              opacity: 0,
-              pointerEvents: "none",
-              transition: { duration: timing.duration * 0.22 },
             }}
           >
             {expanded ? (
@@ -326,9 +348,9 @@ export function Notch() {
             ) : (
               <Puppy alert={mode === "hovered"} reduced={reduced} />
             )}
-          </motion.div>
+          </Face>
         </AnimatePresence>
       </div>
-    </motion.div>
+    </section>
   );
 }

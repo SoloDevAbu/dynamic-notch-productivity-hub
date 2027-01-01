@@ -88,7 +88,11 @@
   inset: 0 -24px;
   background: var(--finish);
 }
-:is([data-material="liquid"], [data-material="frosted"]) .finish::before {
+/* Only the preview surfaces have a backdrop in the same document.
+   Skip the large blur while the clip is moving. */
+:is(.desktop, .prefs)
+  :is([data-material="liquid"], [data-material="frosted"]):not([data-phase="transitioning"])
+  .finish::before {
   backdrop-filter: blur(10px) saturate(1.25);
 }
 .finish svg,
@@ -114,10 +118,20 @@
   filter: blur(3px);
   stroke-width: 6px;
 }
-[data-phase="transitioning"] .finish svg {
+/* Keep the thin edge aligned to the reveal without filtering a new
+   full-size SVG on every frame. Older WebKit can still use the static rim. */
+.notch .rim {
+  transition: d var(--travel) var(--curve, ease);
+}
+[data-phase="transitioning"] .finish .bloom {
   visibility: hidden;
 }
-[data-material="liquid"] .rim {
+@supports not (d: path("M 0 0")) {
+  [data-phase="transitioning"] .finish .rim {
+    visibility: hidden;
+  }
+}
+[data-material="liquid"]:not([data-phase="transitioning"]) .rim {
   filter: drop-shadow(0 1px 1px #18334c) drop-shadow(0 -1px 1px white);
 }
 
@@ -147,10 +161,21 @@
   height: 84%;
   transform: translateY(5%);
 }
-/* Maintain contrast behind text and active controls. */
+/* Crossfade the shade instead of switching the whole texture on click. */
+.notch .finish::after {
+  content: "";
+  position: absolute;
+  inset: 0 -24px;
+  background: linear-gradient(#070a15a8, #060911dc);
+  opacity: 0;
+  transition: opacity calc(var(--travel) * 0.68) ease-in-out;
+}
+.notch .finish svg {
+  z-index: 1;
+}
 .notch:is([data-mode="expanded"], [data-mode="drop"], [data-mode="activity"], [data-mode="compact"])
-  .finish::before {
-  background: linear-gradient(#070a15a8, #060911dc), var(--finish);
+  .finish::after {
+  opacity: 1;
 }
 .prefs .materials {
   grid-template-columns: repeat(3, minmax(0, 1fr));

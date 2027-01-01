@@ -4,7 +4,7 @@ import { createEngine, useHub } from "./engine/state";
 import { initial, validate, visible } from "./settings/model";
 import { registry, buildRegistry } from "./widgets/registry";
 import { Puppy } from "./Puppy";
-import { animationHost, dimensions, transition } from "./engine/animation";
+import { afterMotion, animationHost, dimensions, transition } from "./engine/animation";
 import Settings from "./settings/Settings";
 
 let hub: ReturnType<typeof createEngine>;
@@ -188,4 +188,23 @@ test("the puppy reacts to hover and settles after one minute with no timers left
   act(() => vi.advanceTimersByTime(90000));
   expect(mood()).toBe("awake");
   expect(vi.getTimerCount()).toBe(0);
+});
+
+test("motion cancellation settles only the latest host and equal sizes need no wait", async () => {
+  const node = document.createElement("div");
+  const finish = vi.fn();
+  const finished = Promise.reject<Animation>(new DOMException("Cancelled", "AbortError"));
+  node.getAnimations = () => [{ finished } as Animation];
+  const stop = afterMotion(node, finish);
+  stop?.();
+  afterMotion(node, finish);
+  await Promise.allSettled([finished]);
+  expect(finish).toHaveBeenCalledTimes(1);
+  node.getAnimations = () => [];
+  afterMotion(node, finish);
+  expect(finish).toHaveBeenCalledTimes(2);
+  const large = { width: 374, height: 54, radius: 27, external: true };
+  const compact = { ...large, width: 302 };
+  expect(animationHost(large, compact, true)).toEqual(large);
+  expect(animationHost(compact, compact, true)).toBe(compact);
 });

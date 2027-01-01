@@ -1,7 +1,7 @@
 import { contour } from "./engine/animation";
 import "./material.css";
 
-// The moving shell provides the clip. The bevel follows the settled path
+// The moving shell provides the clip. The bevel follows the same path
 // without querying layout or resampling the desktop.
 export function Material({
   width,

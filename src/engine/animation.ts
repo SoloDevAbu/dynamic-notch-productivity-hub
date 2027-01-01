@@ -39,7 +39,7 @@ export function contour(width: number, height: number, radius: number, external:
   const lead = bend - neck;
   const handle = 0.15 * depth;
   const mid = (depth + join) / 2;
-  // Matching commands also let Motion interpolate interrupted transitions.
+  // Matching commands allow continuous path interpolation on reversal.
   return [
     `M ${left - flare} 0`,
     `C ${left - handle} 0 ${left - neck - bend} ${depth / 2} ${left - neck} ${depth}`,
@@ -64,9 +64,8 @@ export function transition(s: Settings, reduced: boolean) {
   // control points stay inside the unit square, even at maximum intensity.
   const duration = 0.28 + (180 - s.speed) * 0.002;
   return {
-    type: "tween" as const,
     duration,
-    ease: [0.34, 0, 0.48 - s.intensity * 0.0026, 1] as const,
+    ease: `cubic-bezier(0.32, 0, ${0.56 - s.intensity * 0.002}, 1)`,
   };
 }
 
@@ -74,11 +73,37 @@ type Size = { width: number; height: number; radius: number; external: boolean }
 // Reserve the larger surface before opening and release it only after
 // closing. An interrupted close can reuse the same host without resizing.
 export function animationHost(previous: Size | null, target: Size, moving: boolean) {
-  if (!moving || !previous) return target;
+  if (
+    !moving ||
+    !previous ||
+    (previous.width <= target.width &&
+      previous.height <= target.height &&
+      previous.radius >= target.radius &&
+      (!previous.external || target.external))
+  )
+    return target;
   return {
     width: Math.max(previous.width, target.width),
     height: Math.max(previous.height, target.height),
     radius: Math.min(previous.radius, target.radius),
     external: previous.external || target.external,
+  };
+}
+
+// Query only the element's own transitions, once per change. Equal endpoints,
+// reduced motion and first mounts can settle without waiting for an event.
+// Cancellation (e.g. reducing motion mid-flight) must release the layer too.
+export function afterMotion(element: HTMLElement | null, settle: () => void) {
+  const animations = element?.getAnimations() ?? [];
+  if (!animations.length) {
+    settle();
+    return;
+  }
+  let current = true;
+  void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+    if (current) settle();
+  });
+  return () => {
+    current = false;
   };
 }
