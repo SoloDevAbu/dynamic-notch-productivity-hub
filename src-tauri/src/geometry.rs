@@ -65,6 +65,42 @@ impl Display {
             ..frame
         }
     }
+    // WebView2 may present the previous surface once after SetWindowPos.
+    // Keep the HWND and its client origin fixed. Only the window-local
+    // region changes when the animated notch grows or shrinks.
+    #[cfg(any(windows, test))]
+    pub fn windows_overlay(
+        &self,
+        s: &Settings,
+        w: f64,
+        h: f64,
+        radius: f64,
+        external: bool,
+    ) -> Result<WindowsOverlay, String> {
+        let frame = self.frame(s, w, h, radius)?;
+        let (width, height) = s.overlay_size();
+        // Clamp the entire envelope once, including near work-area edges.
+        let panel = self.frame(s, w.max(width.into()), h.max(height.into()), 0.)?;
+        let host = self.with_shoulders(panel);
+        let body = Frame {
+            x: (host.width - frame.width) / 2,
+            y: 0,
+            ..frame
+        };
+        // Extra client space isn't a shoulder. Never extend the input
+        // region through the transparent margins of the collapsed notch.
+        let shoulder = if external {
+            body.x.min((24. * self.scale).ceil() as i32)
+        } else {
+            0
+        };
+        Ok(WindowsOverlay {
+            host,
+            body,
+            shoulder,
+        })
+    }
+
     pub fn frame(&self, s: &Settings, w: f64, h: f64, r: f64) -> Result<Frame, String> {
         if !(1.0..=900.0).contains(&w)
             || !(1.0..=640.0).contains(&h)
@@ -96,6 +132,14 @@ pub struct Frame {
     pub width: i32,
     pub height: i32,
     pub radius: i32,
+}
+
+#[cfg(any(windows, test))]
+#[derive(Debug, PartialEq)]
+pub struct WindowsOverlay {
+    pub host: Frame,
+    pub body: Frame,
+    pub shoulder: i32,
 }
 
 fn choose(displays: &[Display], primary: usize, mode: &str) -> usize {
@@ -179,6 +223,75 @@ mod tests {
         let edge = d.frame(&s, 200., 45., 15.).unwrap();
         assert_eq!(d.with_shoulders(edge), edge);
     }
+    #[test]
+    fn windows_keeps_one_origin_and_surface_through_hover_and_return() {
+        // 125% DPI, 32 -> 380 CSS pixels high, as in the recording.
+        let s = Settings::migrate(serde_json::json!({
+            "width": 202, "height": 32, "panelWidth": 582, "panelHeight": 380
+        }))
+        .unwrap();
+        let d = Display {
+            width: 1536,
+            height: 864,
+            scale: 1.25,
+            ..Default::default()
+        };
+        let idle = d.windows_overlay(&s, 202., 32., 16., false).unwrap();
+        let open = d.windows_overlay(&s, 582., 380., 26., true).unwrap();
+        assert_eq!(idle.host, open.host);
+        assert_eq!((idle.host.width, idle.host.height), (788, 475));
+        assert_eq!(
+            (idle.body.width, idle.body.height, idle.shoulder),
+            (253, 40, 0)
+        );
+        assert_eq!((open.body.x, open.shoulder), (30, 30));
+        let compact = d.windows_overlay(&s, 338., 54., 27., true).unwrap();
+        assert_eq!(compact.host, idle.host);
+        assert!(compact.body.x > compact.shoulder);
+        for layout in [idle, open, compact] {
+            assert!((2 * layout.body.x + layout.body.width - layout.host.width).abs() <= 1);
+        }
+    }
+
+    #[test]
+    fn windows_clamps_once_at_display_edges_for_all_modes() {
+        for scale in [1., 1.25, 1.5, 2.] {
+            for width in [380, 1280] {
+                for offset in [-1200, 0, 1200] {
+                    let d = Display {
+                        x: -2560,
+                        y: 80,
+                        width,
+                        height: 720,
+                        scale,
+                        ..Default::default()
+                    };
+                    let s = Settings::migrate(serde_json::json!({
+                        "offsetX":offset,"offsetY":600,"panelWidth":380,"compactStyle":"wide"
+                    }))
+                    .unwrap();
+                    let idle = d.windows_overlay(&s, 174., 30., 15., false).unwrap();
+                    assert_eq!(idle.shoulder, 0);
+                    for (w, h) in [(380., 370.), (476., 54.), (288., 42.)] {
+                        let view = d.windows_overlay(&s, w, h, 24., true).unwrap();
+                        assert_eq!(view.host, idle.host);
+                        let WindowsOverlay {
+                            host,
+                            body,
+                            shoulder,
+                        } = view;
+                        assert!(host.x >= d.x && host.y >= d.y);
+                        assert!(host.x + host.width <= d.x + (width as f64 * scale).round() as i32);
+                        assert!(host.y + host.height <= d.y + (720. * scale) as i32);
+                        assert!(body.x >= shoulder && body.x + body.width + shoulder <= host.width);
+                        assert!(body.height <= host.height);
+                        assert!(shoulder <= (24. * scale).ceil() as i32);
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn prefer_physical_and_fallback() {
         let displays = [

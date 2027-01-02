@@ -156,15 +156,20 @@ fn resize(
         return window.hide().map_err(|e| e.to_string());
     }
     let d = s.environment.selected.clone();
-    let frame = d.frame(&s.settings, width, height, radius)?;
-    let host = if external {
-        d.with_shoulders(frame)
-    } else {
-        frame
+    #[cfg(windows)]
+    let overlay = d.windows_overlay(&s.settings, width, height, radius, external)?;
+    #[cfg(not(windows))]
+    let host = {
+        let frame = d.frame(&s.settings, width, height, radius)?;
+        if external {
+            d.with_shoulders(frame)
+        } else {
+            frame
+        }
     };
     drop(s);
     #[cfg(windows)]
-    platform::place(&window, frame, host)?;
+    platform::place(&window, overlay)?;
     #[cfg(not(windows))]
     platform::place(&window, host, &d)?;
     if !window.is_visible().unwrap_or(false) {
@@ -188,6 +193,45 @@ fn interactive(window: WebviewWindow, active: bool) -> Result<(), String> {
         window.set_focus().map_err(|e| e.to_string())?
     }
     Ok(())
+}
+
+// The test build reads the actual HWND and input region, not just the
+// bounds requested by JS. No additional command ships in the application.
+#[cfg(feature = "smoke")]
+#[tauri::command]
+fn smoke_bounds(window: WebviewWindow) -> Result<Option<[i32; 7]>, String> {
+    if window.label() != "main" {
+        return Err("Overlay only".into());
+    }
+    #[cfg(windows)]
+    {
+        use windows::Win32::{
+            Foundation::{HWND, RECT},
+            Graphics::Gdi::{GetWindowRgnBox, RGN_ERROR},
+            UI::WindowsAndMessaging::GetWindowRect,
+        };
+        let hwnd = HWND(window.hwnd().map_err(|e| e.to_string())?.0);
+        let mut host = RECT::default();
+        let mut region = RECT::default();
+        // Both calls write to stack-owned RECTs while the overlay is alive.
+        unsafe {
+            GetWindowRect(hwnd, &mut host).map_err(|e| e.to_string())?;
+            if GetWindowRgnBox(hwnd, &mut region) == RGN_ERROR {
+                return Err("Overlay has no region".into());
+            }
+        }
+        Ok(Some([
+            host.left,
+            host.top,
+            host.right,
+            host.bottom,
+            region.left,
+            region.right,
+            region.bottom,
+        ]))
+    }
+    #[cfg(not(windows))]
+    Ok(None)
 }
 
 #[cfg(feature = "smoke")]
@@ -370,6 +414,7 @@ fn main() {
         resize,
         interactive,
         open_settings,
+        smoke_bounds,
         smoke_passed
     ]);
     #[cfg(not(feature = "smoke"))]
